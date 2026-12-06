@@ -312,17 +312,6 @@ em {
   line-height: 1.5;
   font-weight: 400;
 }
-.hero-visual-note {
-  position: absolute;
-  right: 4%;
-  bottom: 1rem;
-  margin: 0;
-  color: #eef2f9;
-  font-size: 0.7rem;
-  background: #091d45a6;
-  padding: 0.15rem 0.5rem;
-  border-radius: 2px;
-}
 .section {
   padding: 88px max(4%, calc((100% - 1280px) / 2));
 }
@@ -631,11 +620,6 @@ em {
   }
   .hero .button {
     width: 100%;
-  }
-  .hero-visual-note {
-    right: 5%;
-    bottom: calc(100% - 360px);
-    font-size: 0.65rem;
   }
   .section {
     padding: 56px 5%;
