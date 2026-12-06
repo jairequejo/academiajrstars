@@ -724,6 +724,7 @@ async function crearAlumno() {
           whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
       }
       window._lastInscripcionResult = {
+          studentId: nuevo_alumno.id,
           nombre,
           whatsappUrl,
           totalPagado: sumaTotal,

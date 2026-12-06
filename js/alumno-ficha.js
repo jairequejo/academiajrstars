@@ -130,6 +130,21 @@
     }
   }
 
+  async function loadPhoto(id, token) {
+    try {
+      const { data, error } = await window.supabaseClient.rpc('admin_foto_alumno', { p_student_id: id });
+      if (error || token !== request || !dialog.open || typeof data !== 'string' ||
+          data.length > 250000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) return;
+      const avatar = content.querySelector('.ficha-avatar');
+      if (!avatar) return;
+      const image = new Image();
+      image.src = data;
+      image.alt = 'Foto carné del alumno';
+      avatar.replaceChildren(image);
+      avatar.removeAttribute('aria-hidden');
+    } catch { /* La foto es opcional: la ficha funciona sin la migración. */ }
+  }
+
   function openStudent(id) {
     const student = alumnosData.find(a => a.id === id);
     if (!student) return showToast('Alumno no encontrado. Recarga el directorio.', 'error');
@@ -141,6 +156,7 @@
     if (!dialog.open) dialog.showModal();
     content.scrollTop = 0;
     loadAttendance(id, token);
+    loadPhoto(id, token);
   }
 
   document.getElementById('alumnos-list').addEventListener('click', e => {

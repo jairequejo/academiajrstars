@@ -348,6 +348,7 @@
     const fullName = [value('a-nombres'), value('a-apellidos')].filter(Boolean).join(' ');
     document.getElementById('inscripcion-resumen-alumno').textContent =
       [fullName || 'Sin nombre', value('a-dni') && 'DNI ' + value('a-dni')].filter(Boolean).join(' · ');
+    document.getElementById('inscripcion-resumen-foto').textContent = window.inscripcionFoto?.hasPhoto() ? 'Lista para guardar' : 'Sin foto (opcional)';
     const birth = birthDetails();
     document.getElementById('inscripcion-resumen-nacimiento').textContent =
       birth ? `${birth.date} · ${birth.age}` : 'Sin completar';
@@ -373,6 +374,7 @@
   }
 
   function renderStep(focus = true) {
+    if (step !== 0) window.inscripcionFoto?.stop();
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
     indicators.forEach((indicator, index) => {
       const btn = indicator.querySelector('.inscripcion-step-btn');
@@ -425,6 +427,7 @@
       'a-sede', 'a-categoria', 'a-horario', 'a-turno', 'a-grupo',
       'a-uniforme-nombre', 'a-uniforme-numero'
     ];
+    if (window.inscripcionFoto?.hasPhoto()) return true;
     if (nonEmptyIds.some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
     if ((uniformeQuiere?.value || 'no') === 'si') return true;
     if ((document.getElementById('a-pago-mat')?.value || '20.00') !== '20.00') return true;
@@ -456,7 +459,8 @@
     if (draftBanner) draftBanner.hidden = true;
   }
 
-  function applyDefaultValues() {
+  function applyDefaultValues({ keepPhoto = false } = {}) {
+    if (!keepPhoto) window.inscripcionFoto?.reset();
     form.reset();
     if (pagoMatInput) pagoMatInput.value = '20.00';
     if (pagoMesFijoInput) pagoMesFijoInput.value = '80.00';
@@ -606,6 +610,7 @@
 
   function advance() {
     if (saving || !validateStep(step)) return;
+    if (step === 0 && window.inscripcionFoto?.validate() === false) return;
     setMessage();
     step = Math.min(step + 1, panels.length - 1);
     saveDraft();
@@ -794,6 +799,12 @@
       if (!validateStep(index)) return;
     }
 
+    if (window.inscripcionFoto?.validate() === false) {
+      step = 0;
+      renderStep();
+      return;
+    }
+    window.inscripcionFoto?.stop();
     saving = true;
     setMessage();
     form.setAttribute('aria-busy', 'true');
@@ -805,10 +816,12 @@
       const created = await window.crearAlumno();
       if (created === true) {
         const result = window._lastInscripcionResult || {};
+        const photoResult = await window.inscripcionFoto?.save(result.studentId);
         clearDraftStorage();
-        applyDefaultValues();
+        applyDefaultValues({ keepPhoto: true });
         step = 0;
         showSuccessView(result);
+        if (photoResult) window.inscripcionFoto.showResult(photoResult);
       } else {
         setMessage(document.getElementById('toast')?.textContent || 'No se pudo completar el registro. Tus datos se conservan.');
       }

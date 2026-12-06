@@ -420,3 +420,25 @@ body.inscripcion-open { overflow: hidden; }
   .inscripcion-dialog .btn { padding: 0.7rem 1rem !important; }
   .inscripcion-success { padding: 1.15rem; }
 }
+
+/* Foto carné opcional, con guías que no se incluyen en la imagen guardada. */
+.inscripcion-photo{margin-top:1.5rem;border:2px solid #cbd5e1;border-radius:12px;background:#f8fafc}
+.inscripcion-photo>summary{padding:1rem;min-height:56px;font-size:1rem;font-weight:700;cursor:pointer;color:#153a79}
+.inscripcion-photo-body{padding:0 1rem 1rem}.inscripcion-photo-body>p{margin:.5rem 0 1rem}
+.inscripcion-photo-consent{display:flex;align-items:flex-start;gap:.8rem;padding:.75rem 0;line-height:1.5;font-size:1rem}
+.inscripcion-photo-consent input{width:24px;height:24px;flex:0 0 24px;margin:.1rem 0;accent-color:#153a79}
+.inscripcion-photo-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
+.inscripcion-photo-actions .btn,#foto-shutter{min-height:52px;font-size:1rem;white-space:normal}
+.inscripcion-photo-stage{position:relative;width:min(100%,240px);aspect-ratio:3/4;margin:1rem auto;background:#15243a;border:3px solid #153a79;border-radius:8px;overflow:hidden}
+.inscripcion-photo-stage canvas,.inscripcion-photo-stage video{display:block;width:100%;height:100%;object-fit:cover}
+.inscripcion-photo-stage video{position:absolute;inset:0}
+.inscripcion-photo-guide{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:4;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+.inscripcion-photo-guide ellipse,.inscripcion-photo-guide path:last-child{stroke-dasharray:10 8;stroke-width:3}
+.inscripcion-photo-stage.is-approved{border-color:#187446}.is-approved .inscripcion-photo-guide{display:none}
+.inscripcion-photo-adjust{display:grid;gap:.8rem;max-width:420px;margin:1rem auto}
+.inscripcion-photo-adjust label{display:grid;gap:.3rem;font-size:1rem;font-weight:600}
+.inscripcion-photo-adjust input{width:100%;height:44px;accent-color:#153a79}
+#foto-status{color:#153a79;font-weight:600}#inscripcion-success-photo{padding:1rem;background:#eef3fa;border-radius:8px;color:#153a79;font-size:1rem}
+@media(max-width:480px){.inscripcion-photo-actions{flex-direction:column}.inscripcion-photo-actions .btn{width:100%}}
+
+.inscripcion-photo [hidden]{display:none!important}
