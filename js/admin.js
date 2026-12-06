@@ -11,14 +11,14 @@ async function requireAdminSession() {
     return true;
   } catch {
     await window.supabaseClient?.auth?.signOut().catch(() => {});
-    window.location.replace('./login.html');
+    window.location.replace('./login');
     return false;
   }
 }
 
 async function logout() {
   await window.supabaseClient.auth.signOut();
-  window.location.replace('./login.html');
+  window.location.replace('./login');
 }
 
 function escapeAdminHtml(value) {
@@ -132,10 +132,43 @@ function extractQrCredential(value) {
   return raw.trim();
 }
 
+const ADMIN_DIAS_LARGO = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const ADMIN_MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const ADMIN_MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function formatFechaLargaEs(date = new Date()) {
+  const diaSemana = ADMIN_DIAS_LARGO[date.getDay()];
+  const dia = date.getDate();
+  const mes = ADMIN_MESES_LARGO[date.getMonth()];
+  const anio = date.getFullYear();
+  return `${diaSemana} ${dia} de ${mes} de ${anio}`;
+}
+
+function formatFechaCortaEs(date = new Date()) {
+  return `${date.getDate()} ${ADMIN_MESES_CORTOS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function getSaludoPorHora(date = new Date()) {
+  const hora = date.getHours();
+  if (hora >= 5 && hora < 12) return '¡Buenos días!';
+  if (hora >= 12 && hora < 19) return '¡Buenas tardes!';
+  return '¡Buenas noches!';
+}
+
+function updateInicioHeader(now = new Date()) {
+  const saludoEl = document.getElementById('inicio-saludo');
+  const fechaEl = document.getElementById('inicio-fecha');
+  const statFechaEl = document.getElementById('s-fecha');
+  if (saludoEl) saludoEl.textContent = `${getSaludoPorHora(now)} ¿Qué deseas hacer hoy?`;
+  if (fechaEl) fechaEl.textContent = formatFechaLargaEs(now);
+  if (statFechaEl) statFechaEl.textContent = formatFechaCortaEs(now);
+}
+
 async function loadStats() {
+  const hoy = new Date();
+  updateInicioHeader(hoy);
   try {
-    const hoy = new Date();
-    const hoyStr = hoy.toISOString().split('T')[0];
+    const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
     const { count: totalAlumnos } = await window.supabaseClient.from('students').select('id', {count: 'exact', head: true}).eq('is_active', true);
     const { count: presentesHoy } = await window.supabaseClient.from('attendance').select('id', {count: 'exact', head: true}).gte('created_at', `${hoyStr}T00:00:00`).lte('created_at', `${hoyStr}T23:59:59`);
@@ -143,7 +176,7 @@ async function loadStats() {
     document.getElementById('s-total').textContent = totalAlumnos || 0;
     document.getElementById('s-presentes').textContent = presentesHoy || 0;
     document.getElementById('s-ausentes').textContent = Math.max(0, (totalAlumnos || 0) - (presentesHoy || 0));
-    document.getElementById('s-fecha').textContent = hoyStr;
+    document.getElementById('s-fecha').textContent = formatFechaCortaEs(hoy);
   } catch (e) { console.error(e); }
 }
 
@@ -666,41 +699,37 @@ async function crearAlumno() {
           } catch (e) { console.error('No se pudo guardar orden de uniforme', e); }
       }
 
-      // Enviar WhatsApp al apoderado
-      if (telefono) {
-          const phoneParam = (telefono.length === 9) ? '51' + telefono : telefono;
-          let msg = `Hola! ⚽ Bienvenidos a la familia *JR Stars*.
+      // Preparar boleta WhatsApp para enlace directo (sin window.open tras awaits)
+      const sumaTotal = pagoMat + pagoUni + pagoPrimerMes;
+      const phoneDigits = telefono.replace(/\D/g, '');
+      let whatsappUrl = '';
+      if (phoneDigits) {
+          const phoneParam = (phoneDigits.length === 9) ? '51' + phoneDigits : phoneDigits;
+          let msg = `Hola! ⚽ Bienvenidos a la familia *JR Stars*.\n\n`;
+          msg += `👦 *Alumno:* ${nombre}\n\n`;
+          msg += `🧾 *Boleta de Inscripción:*\n`;
+          if (pagoMat > 0) msg += `✅ Matrícula: S/ ${pagoMat.toFixed(2)}\n`;
+          if (pagoUni > 0) msg += `✅ Uniforme: S/ ${pagoUni.toFixed(2)}\n`;
+          if (pagoPrimerMes > 0) msg += `✅ Entrenamiento (Mes actual): S/ ${pagoPrimerMes.toFixed(2)}\n`;
+          msg += `*Total Abonado:* S/ ${sumaTotal.toFixed(2)} (${metodo})\n\n`;
 
-`;
-          msg += `👦 *Alumno:* ${nombre}
-
-`;
-          msg += `🧾 *Boleta de Inscripción:*
-`;
-          if (pagoMat > 0) msg += `✅ Matrícula: S/ ${pagoMat.toFixed(2)}
-`;
-          if (pagoUni > 0) msg += `✅ Uniforme: S/ ${pagoUni.toFixed(2)}
-`;
-          if (pagoPrimerMes > 0) msg += `✅ Entrenamiento (Mes actual): S/ ${pagoPrimerMes.toFixed(2)}
-`;
-          const sumaTotal = pagoMat + pagoUni + pagoPrimerMes;
-          msg += `*Total Abonado:* S/ ${sumaTotal.toFixed(2)} (${metodo})
-
-`;
-          
           const formatterStr = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
           let mesSiguiente = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
           let mesSiguienteStr = formatterStr.format(mesSiguiente);
           mesSiguienteStr = mesSiguienteStr.charAt(0).toUpperCase() + mesSiguienteStr.slice(1);
-          
-          msg += `🗓️ Su próxima mensualidad regular (S/ ${pagoMes.toFixed(2)}) corresponde al mes de *${mesSiguienteStr}* (tienen hasta el 15 de cada mes para cancelar).
 
-`;
+          msg += `🗓️ Su próxima mensualidad regular (S/ ${pagoMes.toFixed(2)}) corresponde al mes de *${mesSiguienteStr}* (tienen hasta el 15 de cada mes para cancelar).\n\n`;
           msg += `¡A darle con todo en los entrenamientos! 🌟`;
-          
-          const whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
-          window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+          whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
       }
+      window._lastInscripcionResult = {
+          nombre,
+          whatsappUrl,
+          totalPagado: sumaTotal,
+          metodo,
+          telefono
+      };
 
       document.getElementById('a-nombres').value = '';
       document.getElementById('a-apellidos').value = '';
@@ -1360,7 +1389,7 @@ async function pagarMensualidad(id) {
             <h2 style="color:white; margin-bottom:10px; font-family:var(--font-cond);">¡Cobro Registrado!</h2>
             <p style="color:var(--gray); margin-bottom:25px; font-size:0.95rem;">Se cobraron <strong>S/ ${currentTotal.toFixed(2)}</strong> por ${qty} mes(es).</p>
             
-            ${phone ? `<a href="${whatsappLink}" target="_blank" class="btn btn-gold" style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; text-decoration:none;"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg#phone"></use></svg> Enviar Recibo por WhatsApp</a>` : `<p style="color:var(--red2); font-size:0.8rem; margin-bottom:15px;">El apoderado no tiene celular registrado.</p>`}
+            ${phone ? `<a href="${whatsappLink}" target="_blank" rel="noopener noreferrer" class="btn btn-gold" style="display:flex; justify-content:center; gap:10px; margin-bottom:15px; text-decoration:none;"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg#phone"></use></svg> Enviar Recibo por WhatsApp</a>` : `<p style="color:var(--red2); font-size:0.8rem; margin-bottom:15px;">El apoderado no tiene celular registrado.</p>`}
             
             <button type="button" class="btn btn-outline" style="width:100%;" id="cobro-btn-finalizar">Finalizar y Cerrar</button>
           </div>
@@ -1508,6 +1537,7 @@ function showBirthdayModal(hoy, manana) {
 
 // ── INIT ──────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
+  updateInicioHeader();
   requireAdminSession().then(isValid => {
     if (!isValid) return;
     const requestedSection = new URLSearchParams(window.location.search).get('section');
@@ -2113,7 +2143,7 @@ function renderEntrenadores() {
 }
 
 function copyMagicLink(token) {
-  const url = new URL('../entrenador/login.html', window.location.href);
+  const url = new URL('../entrenador/login', window.location.href);
   url.hash = new URLSearchParams({ token }).toString();
   navigator.clipboard.writeText(url.href).then(() => {
     showToast('Enlace copiado. Envíalo por WhatsApp.');

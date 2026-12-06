@@ -1,10 +1,17 @@
 // Preferencias locales del panel administrativo.
 const ADMIN_BOTTOM_NAV_KEY = 'jr_admin_bottom_nav_v1';
 const ADMIN_MESSAGE_TEMPLATE_KEY = 'jr_admin_cobranza_message_v1';
+const ADMIN_FONT_SCALE_KEY = 'jr_admin_font_scale_v1';
 const ADMIN_BOTTOM_NAV_DEFAULT = ['stats', 'alumnos', 'cobranzas', 'batidos', 'calendario'];
 
+const ADMIN_FONT_SCALES = [
+    { id: 'normal', label: 'Normal' },
+    { id: 'large', label: 'Grande' },
+    { id: 'xlarge', label: 'Muy grande' }
+];
+
 const ADMIN_NAV_CATALOG = {
-    stats: { label: 'Estadísticas', shortLabel: 'Stats', icon: 'chart' },
+    stats: { label: 'Inicio', shortLabel: 'Inicio', icon: 'chart' },
     alumnos: { label: 'Alumnos', shortLabel: 'Alumnos', icon: 'users' },
     cobranzas: { label: 'Cobranzas', shortLabel: 'Cobros', icon: 'cash' },
     batidos: { label: 'Caja y pagos', shortLabel: 'Caja', icon: 'wallet' },
@@ -291,7 +298,44 @@ async function updateAdminPwa() {
     }
 }
 
+function getAdminFontScale() {
+    const saved = readAdminPreference(ADMIN_FONT_SCALE_KEY, 'normal');
+    return ADMIN_FONT_SCALES.some(item => item.id === saved) ? saved : 'normal';
+}
+
+function applyAdminFontScale(scale = getAdminFontScale(), announce = false) {
+    const valid = ADMIN_FONT_SCALES.find(item => item.id === scale) || ADMIN_FONT_SCALES[0];
+    document.documentElement.dataset.fontScale = valid.id;
+    writeAdminPreference(ADMIN_FONT_SCALE_KEY, valid.id);
+
+    const topbarBtn = document.getElementById('topbar-font-scale');
+    const topbarState = document.getElementById('topbar-font-scale-state');
+    if (topbarState) topbarState.textContent = valid.label;
+    if (topbarBtn) {
+        topbarBtn.setAttribute('aria-label', `Tamaño de texto actual: ${valid.label}. Toca para cambiar`);
+        topbarBtn.dataset.fontScale = valid.id;
+    }
+
+    document.querySelectorAll('[data-font-scale-option]').forEach(btn => {
+        const isActive = btn.dataset.fontScaleOption === valid.id;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+    });
+
+    if (announce && typeof showToast === 'function') {
+        showToast(`Tamaño de texto: ${valid.label}`);
+    }
+}
+
+function cycleAdminFontScale() {
+    const current = getAdminFontScale();
+    const index = ADMIN_FONT_SCALES.findIndex(item => item.id === current);
+    const next = ADMIN_FONT_SCALES[(index + 1) % ADMIN_FONT_SCALES.length];
+    applyAdminFontScale(next.id, true);
+}
+
 function initAdminConfiguration() {
+    applyAdminFontScale(getAdminFontScale(), false);
     renderAdminBottomNav();
     renderAdminNavFields();
 
@@ -301,6 +345,11 @@ function initAdminConfiguration() {
         messageInput.addEventListener('input', updateCobranzaMessagePreview);
         updateCobranzaMessagePreview();
     }
+
+    document.getElementById('topbar-font-scale')?.addEventListener('click', cycleAdminFontScale);
+    document.querySelectorAll('[data-font-scale-option]').forEach(btn => {
+        btn.addEventListener('click', () => applyAdminFontScale(btn.dataset.fontScaleOption, true));
+    });
 
     document.getElementById('config-nav-save')?.addEventListener('click', saveAdminBottomNav);
     document.getElementById('config-nav-reset')?.addEventListener('click', resetAdminBottomNav);

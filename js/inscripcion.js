@@ -1,239 +1,825 @@
-// Interfaz de inscripción: usa crearAlumno() para conservar el guardado del admin.
+// Interfaz de inscripción paso a paso: sincronizada con crearAlumno() y amigable para adultos mayores.
 (() => {
   const dialog = document.getElementById('inscripcion-dialog');
   const form = document.getElementById('inscripcion-form');
-  const launch = document.getElementById('abrir-inscripcion');
-  if (!dialog || !form || !launch) return;
+  const launchers = [...document.querySelectorAll('[data-open-inscripcion]')];
+  if (!dialog || !form || !launchers.length) return;
+
+  const DRAFT_KEY = 'jr_inscripcion_draft_v1';
+  const UNIFORM_PRECIO = { completo: 60, polo: 40, short: 20, medias: 10 };
+  const UNIFORM_LABEL = { completo: 'Completo', polo: 'Polo', short: 'Short', medias: 'Medias' };
+  const UNIFORM_NECESITA = {
+    completo: { nombre: true, numero: true },
+    polo: { nombre: true, numero: true },
+    short: { nombre: false, numero: true },
+    medias: { nombre: false, numero: false }
+  };
+  const DRAFT_FIELD_IDS = [
+    'a-nombres', 'a-apellidos', 'a-dni', 'a-fecha-nacimiento',
+    'a-apoderado', 'a-telefono', 'a-telefono-alternativo', 'a-observacion',
+    'a-sede', 'a-categoria', 'a-horario', 'a-turno', 'a-grupo',
+    'a-pago-mat', 'a-uniforme-quiere', 'a-uniforme-tipo', 'a-uniforme-nombre',
+    'a-uniforme-numero', 'a-pago-uni', 'a-pago-primer', 'a-pago-mes',
+    'a-fecha-inicio', 'a-metodo'
+  ];
 
   const panels = [...form.querySelectorAll('[data-inscripcion-step]')];
   const indicators = [...form.querySelectorAll('.inscripcion-progress li')];
+  const stepButtons = [...form.querySelectorAll('[data-step-jump]')];
   const previous = document.getElementById('inscripcion-anterior');
   const next = document.getElementById('inscripcion-siguiente');
   const submit = document.getElementById('inscripcion-crear');
   const close = document.getElementById('inscripcion-cerrar');
   const message = document.getElementById('inscripcion-message');
   const content = form.querySelector('.inscripcion-content');
-  let step = 0;
-  let saving = false;
 
-  const today = new Date();
+  const draftBanner = document.getElementById('inscripcion-draft-banner');
+  const clearDraftBtn = document.getElementById('inscripcion-clear-draft');
+  const closeConfirm = document.getElementById('inscripcion-close-confirm');
+  const confirmStayBtn = document.getElementById('inscripcion-confirm-stay');
+  const confirmSaveCloseBtn = document.getElementById('inscripcion-confirm-save-close');
+  const confirmDiscardBtn = document.getElementById('inscripcion-confirm-discard');
+
+  const successSection = document.getElementById('inscripcion-success');
+  const successNameEl = document.getElementById('inscripcion-success-name');
+  const successPaymentEl = document.getElementById('inscripcion-success-payment');
+  const successWaEl = document.getElementById('inscripcion-success-wa');
+  const successNoPhoneEl = document.getElementById('inscripcion-success-no-phone');
+  const successAnotherBtn = document.getElementById('inscripcion-success-another');
+  const successListBtn = document.getElementById('inscripcion-success-list');
+
   const birthInput = document.getElementById('a-fecha-nacimiento');
+  const birthDay = document.getElementById('a-nac-dia');
+  const birthMonth = document.getElementById('a-nac-mes');
+  const birthYear = document.getElementById('a-nac-anio');
   const birthHint = document.getElementById('inscripcion-edad');
-  birthInput.max = [
-    today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')
-  ].join('-');
+  const categoriaSelect = document.getElementById('a-categoria');
 
-  function birthDetails() {
-    if (!birthInput.value || !birthInput.validity.valid) return null;
-    const [year, month, day] = birthInput.value.split('-').map(Number);
-    let age = today.getFullYear() - year;
-    if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age--;
-    const date = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
-    return { date, age: age === 1 ? '1 año' : `${age} años` };
-  }
-
-  function updateBirthHint() {
-    const birth = birthDetails();
-    birthHint.textContent = birth ? `Edad actual: ${birth.age}.` : 'Selecciona el día, mes y año de nacimiento del niño.';
-  }
-  birthInput.addEventListener('input', updateBirthHint);
-  birthInput.addEventListener('change', updateBirthHint);
-
-  
   const fechaInicioInput = document.getElementById('a-fecha-inicio');
   const pagoPrimerMesInput = document.getElementById('a-pago-primer');
   const pagoMesFijoInput = document.getElementById('a-pago-mes');
-  
-  function recalculatePrimerMes() {
-      if(!fechaInicioInput || !pagoPrimerMesInput || !pagoMesFijoInput) return;
-      if(!fechaInicioInput.value) return;
-      const baseDate = new Date(fechaInicioInput.value + 'T12:00:00Z');
-      const month = baseDate.getMonth();
-      const year = baseDate.getFullYear();
-      const lastDay = new Date(year, month + 1, 0).getDate();
-      const currentDay = baseDate.getDate();
-      const remainingDays = lastDay - currentDay + 1;
-      
-      const tarifaFija = parseFloat(pagoMesFijoInput.value) || 80.00;
-      let costo = (tarifaFija / lastDay) * remainingDays;
-      pagoPrimerMesInput.value = costo.toFixed(2);
-  }
-
-  if(fechaInicioInput && pagoPrimerMesInput && pagoMesFijoInput) {
-      fechaInicioInput.addEventListener('change', recalculatePrimerMes);
-      pagoMesFijoInput.addEventListener('input', recalculatePrimerMes);
-  }
-
-  // ── Uniforme: se pregunta si lo quiere, y recién ahí se pide tipo, nombre y número ──
+  const pagoMatInput = document.getElementById('a-pago-mat');
   const uniformeQuiere = document.getElementById('a-uniforme-quiere');
   const uniformeDetalle = document.getElementById('inscripcion-uniforme-detalle');
   const uniformeTipo = document.getElementById('a-uniforme-tipo');
   const uniformeNombre = document.getElementById('a-uniforme-nombre');
   const uniformeNumero = document.getElementById('a-uniforme-numero');
+  const uniformeNombreWrap = document.getElementById('inscripcion-uniforme-nombre-wrap');
+  const uniformeNumeroWrap = document.getElementById('inscripcion-uniforme-numero-wrap');
   const uniformePago = document.getElementById('a-pago-uni');
-  const UNIFORM_PRECIO = { completo: 60, polo: 40, short: 20, medias: 10 };
-  const UNIFORM_LABEL = { completo: 'Completo', polo: 'Polo', short: 'Short', medias: 'Medias' };
-  const UNIFORM_NECESITA = {
-      completo: { nombre: true,  numero: true },
-      polo:     { nombre: true,  numero: true },
-      short:    { nombre: false, numero: true },
-      medias:   { nombre: false, numero: false }
-  };
 
-  function updateUniformeUI() {
-      const quiere = uniformeQuiere?.value === 'si';
-      if (uniformeDetalle) uniformeDetalle.hidden = !quiere;
+  let step = 0;
+  let saving = false;
+  let lastLauncher = launchers[0];
 
-      const tipo = uniformeTipo?.value || 'completo';
-      const necesita = UNIFORM_NECESITA[tipo] || { nombre: false, numero: false };
-      if (uniformeNombre) uniformeNombre.required = quiere && necesita.nombre;
-      if (uniformeNumero) uniformeNumero.required = quiere && necesita.numero;
+  function getTodayLocalIso() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    return new Date(now.getTime() - offset * 60 * 1000).toISOString().split('T')[0];
   }
 
-  if (uniformeQuiere) {
-      uniformeQuiere.addEventListener('change', updateUniformeUI);
-      uniformeTipo?.addEventListener('change', () => {
-          const precio = UNIFORM_PRECIO[uniformeTipo.value] ?? 60;
-          if (uniformePago) uniformePago.value = precio.toFixed(2);
-          updateUniformeUI();
-      });
-      updateUniformeUI();
+  function populateBirthSelectors() {
+    const currentYear = new Date().getFullYear();
+    if (birthDay && birthDay.options.length <= 1) {
+      for (let d = 1; d <= 31; d++) {
+        const val = String(d).padStart(2, '0');
+        birthDay.add(new Option(String(d), val));
+      }
+    }
+    if (birthYear && birthYear.options.length <= 1) {
+      const maxYear = Math.min(currentYear - 2, 2024);
+      for (let y = maxYear; y >= 2008; y--) {
+        birthYear.add(new Option(String(y), String(y)));
+      }
+    }
+    if (birthInput) {
+      birthInput.max = getTodayLocalIso();
+    }
+  }
+
+  function birthDetails() {
+    if (!birthInput?.value) return null;
+    const parts = birthInput.value.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+    const [year, month, day] = parts;
+    const now = new Date();
+    let age = now.getFullYear() - year;
+    if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) {
+      age--;
+    }
+    if (age < 0 || age > 99) return null;
+    const date = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+    return { year, month, day, date, ageNum: age, age: age === 1 ? '1 año' : `${age} años` };
+  }
+
+  function autoSelectCategoriaFromYear(yearNum) {
+    if (!categoriaSelect || !Number.isFinite(yearNum)) return;
+    if (yearNum >= 2011 && yearNum <= 2023) {
+      const yearStr = String(yearNum);
+      if ([...categoriaSelect.options].some(opt => opt.value === yearStr)) {
+        categoriaSelect.value = yearStr;
+      }
+    }
+  }
+
+  function updateBirthHint() {
+    if (!birthHint) return;
+    const birth = birthDetails();
+    if (birth) {
+      const catText = (birth.year >= 2011 && birth.year <= 2023)
+        ? ` · Categoría: ${birth.year}`
+        : '';
+      birthHint.textContent = `Edad: ${birth.age}${catText}`;
+      birthHint.classList.add('has-age');
+    } else {
+      birthHint.textContent = 'Selecciona día, mes y año para ver la edad.';
+      birthHint.classList.remove('has-age');
+    }
+  }
+
+  function syncBirthInputFromSelectors() {
+    if (!birthDay || !birthMonth || !birthYear || !birthInput) return;
+    const dStr = birthDay.value;
+    const mStr = birthMonth.value;
+    const yStr = birthYear.value;
+
+    if (mStr && yStr) {
+      const maxDays = new Date(Number(yStr), Number(mStr), 0).getDate();
+      if (dStr && Number(dStr) > maxDays) {
+        birthDay.value = String(maxDays).padStart(2, '0');
+      }
+    }
+
+    if (birthDay.value && mStr && yStr) {
+      birthInput.value = `${yStr}-${mStr}-${birthDay.value}`;
+      autoSelectCategoriaFromYear(Number(yStr));
+    } else {
+      birthInput.value = '';
+    }
+    updateBirthHint();
+  }
+
+  function syncBirthSelectorsFromInput() {
+    if (!birthInput || !birthDay || !birthMonth || !birthYear) return;
+    const val = birthInput.value;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+      const [y, m, d] = val.split('-');
+      if (![...birthYear.options].some(opt => opt.value === y)) {
+        birthYear.add(new Option(y, y));
+      }
+      birthYear.value = y;
+      birthMonth.value = m;
+      birthDay.value = d;
+      autoSelectCategoriaFromYear(Number(y));
+    } else {
+      birthYear.value = '';
+      birthMonth.value = '';
+      birthDay.value = '';
+    }
+    updateBirthHint();
+  }
+
+  function syncChoiceCards(selectId) {
+    const select = document.getElementById(selectId);
+    const group = form.querySelector(`[data-sync-select="${selectId}"]`);
+    if (!select || !group) return;
+    const current = select.value;
+    group.querySelectorAll('.inscripcion-choice-card').forEach(card => {
+      const selected = card.dataset.choiceValue === current;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-checked', String(selected));
+    });
+  }
+
+  function syncAllChoiceCards() {
+    form.querySelectorAll('[data-sync-select]').forEach(group => {
+      syncChoiceCards(group.dataset.syncSelect);
+    });
+  }
+
+  function syncQuickAmountButtons() {
+    form.querySelectorAll('[data-quick-target]').forEach(btn => {
+      const target = document.getElementById(btn.dataset.quickTarget);
+      if (!target) return;
+      const targetVal = Number.parseFloat(target.value);
+      const btnVal = Number.parseFloat(btn.dataset.quickValue);
+      const active = Number.isFinite(targetVal) && Number.isFinite(btnVal) && Math.abs(targetVal - btnVal) < 0.01;
+      btn.classList.toggle('is-selected', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function recalculatePrimerMes() {
+    if (!fechaInicioInput || !pagoPrimerMesInput || !pagoMesFijoInput) return;
+    if (!fechaInicioInput.value) return;
+    const baseDate = new Date(fechaInicioInput.value + 'T12:00:00Z');
+    if (Number.isNaN(baseDate.getTime())) return;
+    const month = baseDate.getMonth();
+    const year = baseDate.getFullYear();
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    const currentDay = baseDate.getDate();
+    const remainingDays = Math.max(1, lastDay - currentDay + 1);
+
+    const parsedTarifa = Number.parseFloat(pagoMesFijoInput.value);
+    const tarifaFija = Number.isFinite(parsedTarifa) ? Math.max(0, parsedTarifa) : 80.00;
+    const costo = (tarifaFija / lastDay) * remainingDays;
+    pagoPrimerMesInput.value = costo.toFixed(2);
+    updateTotalSummary();
+  }
+
+  function updateUniformeUI() {
+    const quiere = uniformeQuiere?.value === 'si';
+    if (uniformeDetalle) uniformeDetalle.hidden = !quiere;
+
+    const tipo = uniformeTipo?.value || 'completo';
+    const necesita = UNIFORM_NECESITA[tipo] || { nombre: false, numero: false };
+    if (uniformeNombre) uniformeNombre.required = quiere && necesita.nombre;
+    if (uniformeNumero) uniformeNumero.required = quiere && necesita.numero;
+    if (uniformeNombreWrap) uniformeNombreWrap.hidden = !necesita.nombre;
+    if (uniformeNumeroWrap) uniformeNumeroWrap.hidden = !necesita.numero;
+
+    syncChoiceCards('a-uniforme-quiere');
+    syncChoiceCards('a-uniforme-tipo');
+    updateTotalSummary();
+  }
+
+  function parseAmount(el) {
+    const num = Number.parseFloat(el?.value);
+    return Number.isFinite(num) && num >= 0 ? num : 0;
+  }
+
+  function updateTotalSummary() {
+    const mat = parseAmount(pagoMatInput);
+    const mes = parseAmount(pagoPrimerMesInput);
+    const uni = (uniformeQuiere?.value === 'si') ? parseAmount(uniformePago) : 0;
+    const total = mat + mes + uni;
+
+    const matEl = document.getElementById('inscripcion-total-mat');
+    const mesEl = document.getElementById('inscripcion-total-mes');
+    const uniEl = document.getElementById('inscripcion-total-uni');
+    const hoyEl = document.getElementById('inscripcion-total-hoy');
+
+    if (matEl) matEl.textContent = `S/ ${mat.toFixed(2)}`;
+    if (mesEl) mesEl.textContent = `S/ ${mes.toFixed(2)}`;
+    if (uniEl) uniEl.textContent = `S/ ${uni.toFixed(2)}`;
+    if (hoyEl) hoyEl.textContent = `S/ ${total.toFixed(2)}`;
   }
 
   function setMessage(text = '') {
+    if (!message) return;
     message.textContent = text;
     message.hidden = !text;
   }
 
+  function setFieldError(field, errorText = '') {
+    if (!field) return;
+    const errEl = document.getElementById(`err-${field.id}`);
+    if (errorText) {
+      field.setAttribute('aria-invalid', 'true');
+      if (errEl) {
+        errEl.textContent = errorText;
+        errEl.hidden = false;
+      }
+    } else {
+      field.removeAttribute('aria-invalid');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.hidden = true;
+      }
+    }
+  }
+
+  function clearAllErrors() {
+    form.querySelectorAll('input, select, textarea').forEach(el => setFieldError(el, ''));
+    setMessage('');
+  }
+
+  function getFieldError(field) {
+    if (!field || field.closest('[hidden]')) return '';
+    const val = String(field.value ?? '').trim();
+
+    if (field.id === 'a-nombres') {
+      if (!val) return 'Escribe el nombre del niño para poder registrarlo.';
+      return '';
+    }
+    if (field.id === 'a-dni') {
+      if (val && !/^\d{8}$/.test(val)) return 'El DNI debe tener exactamente 8 números (o déjalo vacío).';
+      return '';
+    }
+    if (field.id === 'a-telefono' || field.id === 'a-telefono-alternativo') {
+      const digits = val.replace(/\D/g, '');
+      if (val && (digits.length < 7 || digits.length > 15)) {
+        return 'Ingresa un teléfono válido de 7 a 15 dígitos (o déjalo vacío).';
+      }
+      return '';
+    }
+    if (field.id === 'a-uniforme-nombre') {
+      if (field.required && !val) return 'Escribe el nombre que irá en el polo.';
+      return '';
+    }
+    if (field.id === 'a-uniforme-numero') {
+      if (field.required && !val) return 'Escribe el número del dorsal (0 a 99).';
+      if (val) {
+        const n = Number(val);
+        if (!Number.isInteger(n) || n < 0 || n > 99) return 'El número del dorsal debe estar entre 0 y 99.';
+      }
+      return '';
+    }
+    if (['a-pago-mat', 'a-pago-uni', 'a-pago-primer', 'a-pago-mes'].includes(field.id)) {
+      if (val === '' && field.required) return 'Ingresa un monto (puede ser 0 si es becado).';
+      if (val !== '') {
+        const n = Number(val);
+        if (!Number.isFinite(n) || n < 0) return 'El monto no puede ser negativo.';
+      }
+      return '';
+    }
+    if (field.id === 'a-fecha-inicio' && !val) {
+      return 'Elige la fecha de inicio.';
+    }
+    return '';
+  }
+
   function summary() {
-    const value = (id) => document.getElementById(id).value.trim();
+    const value = (id) => (document.getElementById(id)?.value || '').trim();
     const choice = (id) => {
       const select = document.getElementById(id);
-      return select.value ? select.selectedOptions[0].textContent.trim() : '';
+      return select && select.value ? select.selectedOptions[0].textContent.trim() : '';
     };
+    const fullName = [value('a-nombres'), value('a-apellidos')].filter(Boolean).join(' ');
     document.getElementById('inscripcion-resumen-alumno').textContent =
-      [[value('a-nombres'), value('a-apellidos')].filter(Boolean).join(' '), value('a-dni') && 'DNI ' + value('a-dni')].filter(Boolean).join(' · ');
+      [fullName || 'Sin nombre', value('a-dni') && 'DNI ' + value('a-dni')].filter(Boolean).join(' · ');
     const birth = birthDetails();
-    document.getElementById('inscripcion-resumen-nacimiento').textContent = birth ? `${birth.date} · ${birth.age}` : 'Sin completar';
+    document.getElementById('inscripcion-resumen-nacimiento').textContent =
+      birth ? `${birth.date} · ${birth.age}` : 'Sin completar';
     document.getElementById('inscripcion-resumen-apoderado').textContent =
       [value('a-apoderado'), value('a-telefono'), value('a-telefono-alternativo') && 'Alt. ' + value('a-telefono-alternativo')].filter(Boolean).join(' · ') || 'Sin completar';
     document.getElementById('inscripcion-resumen-observacion').textContent = value('a-observacion') || 'Sin completar';
     document.getElementById('inscripcion-resumen-deporte').textContent = [
-      choice('a-sede'), choice('a-categoria') && 'Categoría ' + choice('a-categoria'),
-      choice('a-horario'), choice('a-turno'), choice('a-grupo') && 'Grupo ' + choice('a-grupo')
-    ].filter(Boolean).join(' · ');
-    const quiereUniforme = document.getElementById('a-uniforme-quiere')?.value === 'si';
-    document.getElementById('inscripcion-resumen-uniforme').textContent = quiereUniforme
+      choice('a-sede'),
+      choice('a-categoria') && 'Categoría ' + choice('a-categoria'),
+      choice('a-horario'),
+      choice('a-turno'),
+      choice('a-grupo') && 'Grupo ' + choice('a-grupo')
+    ].filter(Boolean).join(' · ') || 'Por asignar';
+    const quiere = uniformeQuiere?.value === 'si';
+    document.getElementById('inscripcion-resumen-uniforme').textContent = quiere
       ? [
-          UNIFORM_LABEL[document.getElementById('a-uniforme-tipo')?.value] || 'Uniforme',
-          document.getElementById('a-uniforme-numero')?.value && '#' + document.getElementById('a-uniforme-numero').value,
-          document.getElementById('a-uniforme-nombre')?.value
+          UNIFORM_LABEL[uniformeTipo?.value] || 'Uniforme',
+          uniformeNumero?.value && '#' + uniformeNumero.value,
+          uniformeNombre?.value
         ].filter(Boolean).join(' · ')
       : 'No';
+    updateTotalSummary();
   }
 
   function renderStep(focus = true) {
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
     indicators.forEach((indicator, index) => {
-      if (index === step) indicator.setAttribute('aria-current', 'step');
-      else indicator.removeAttribute('aria-current');
+      const btn = indicator.querySelector('.inscripcion-step-btn');
+      if (index === step) {
+        indicator.setAttribute('aria-current', 'step');
+      } else {
+        indicator.removeAttribute('aria-current');
+      }
       indicator.classList.toggle('is-complete', index < step);
+      if (btn) {
+        btn.disabled = index > step;
+        btn.setAttribute('aria-disabled', String(index > step));
+      }
     });
-    previous.hidden = step === 0;
-    next.hidden = step === panels.length - 1;
-    submit.hidden = step !== panels.length - 1;
-    document.getElementById('inscripcion-step-count').textContent = `Paso ${step + 1} de ${panels.length}`;
+    if (previous) previous.hidden = step === 0;
+    if (next) next.hidden = step === panels.length - 1;
+    if (submit) submit.hidden = step !== panels.length - 1;
+    const countEl = document.getElementById('inscripcion-step-count');
+    if (countEl) countEl.textContent = `Paso ${step + 1} de ${panels.length}`;
     if (step === panels.length - 1) summary();
-    content.scrollTop = 0;
-    if (focus) panels[step].querySelector('.inscripcion-step-title').focus({ preventScroll: true });
+    if (content) content.scrollTop = 0;
+    if (focus) {
+      const titleEl = panels[step]?.querySelector('.inscripcion-step-title');
+      titleEl?.focus({ preventScroll: true });
+    }
   }
 
-  function validate(index) {
-    const fields = [...panels[index].querySelectorAll('input, select')];
+  function validateStep(index) {
+    const fields = [...panels[index].querySelectorAll('input, select, textarea')];
     for (const field of fields) {
-      field.setCustomValidity('');
-      if (field.id === 'a-nombres' && !field.value.trim()) field.setCustomValidity('Escribe los nombres del alumno.');
-      if (!field.checkValidity()) {
+      const errText = getFieldError(field);
+      if (errText) {
         step = index;
         renderStep(false);
-        field.setAttribute('aria-invalid', 'true');
-        field.reportValidity();
+        setFieldError(field, errText);
+        setMessage(`Revisa el campo marcado: ${errText}`);
+        field.scrollIntoView({ block: 'center', behavior: 'smooth' });
         field.focus();
         return false;
       }
-      field.removeAttribute('aria-invalid');
+      setFieldError(field, '');
     }
     return true;
   }
 
-  function advance() {
-    if (saving || !validate(step)) return;
-    setMessage();
-    step = Math.min(step + 1, panels.length - 1);
+  function hasUnsavedData() {
+    const nonEmptyIds = [
+      'a-nombres', 'a-apellidos', 'a-dni', 'a-fecha-nacimiento',
+      'a-apoderado', 'a-telefono', 'a-telefono-alternativo', 'a-observacion',
+      'a-sede', 'a-categoria', 'a-horario', 'a-turno', 'a-grupo',
+      'a-uniforme-nombre', 'a-uniforme-numero'
+    ];
+    if (nonEmptyIds.some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
+    if ((uniformeQuiere?.value || 'no') === 'si') return true;
+    if ((document.getElementById('a-pago-mat')?.value || '20.00') !== '20.00') return true;
+    if ((document.getElementById('a-pago-mes')?.value || '80.00') !== '80.00') return true;
+    if ((document.getElementById('a-metodo')?.value || 'Efectivo') !== 'Efectivo') return true;
+    return false;
+  }
+
+  function saveDraft() {
+    try {
+      if (!hasUnsavedData()) {
+        localStorage.removeItem(DRAFT_KEY);
+        if (draftBanner) draftBanner.hidden = true;
+        return;
+      }
+      const data = { step };
+      DRAFT_FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) data[id] = el.value;
+      });
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    } catch {
+      // Ignorar errores de almacenamiento privado.
+    }
+  }
+
+  function clearDraftStorage() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    if (draftBanner) draftBanner.hidden = true;
+  }
+
+  function applyDefaultValues() {
+    form.reset();
+    if (pagoMatInput) pagoMatInput.value = '20.00';
+    if (pagoMesFijoInput) pagoMesFijoInput.value = '80.00';
+    if (uniformeQuiere) uniformeQuiere.value = 'no';
+    if (uniformeTipo) uniformeTipo.value = 'completo';
+    if (uniformePago) uniformePago.value = '60.00';
+    if (fechaInicioInput) fechaInicioInput.value = getTodayLocalIso();
+    const metodoEl = document.getElementById('a-metodo');
+    if (metodoEl) metodoEl.value = 'Efectivo';
+
+    syncBirthSelectorsFromInput();
+    syncAllChoiceCards();
+    updateUniformeUI();
+    recalculatePrimerMes();
+    syncQuickAmountButtons();
+    updateTotalSummary();
+    clearAllErrors();
+  }
+
+  function restoreDraftIfPresent() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) {
+        applyDefaultValues();
+        if (draftBanner) draftBanner.hidden = true;
+        step = 0;
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') {
+        applyDefaultValues();
+        if (draftBanner) draftBanner.hidden = true;
+        step = 0;
+        return;
+      }
+
+      applyDefaultValues();
+      DRAFT_FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && Object.prototype.hasOwnProperty.call(data, id) && data[id] !== undefined) {
+          if (id === 'a-sede' && window.adminSedes?.setValue) {
+            window.adminSedes.setValue('a-sede', data[id]);
+          } else {
+            el.value = data[id];
+          }
+        }
+      });
+
+      syncBirthSelectorsFromInput();
+      syncAllChoiceCards();
+      updateUniformeUI();
+      syncQuickAmountButtons();
+      updateTotalSummary();
+
+      if (hasUnsavedData()) {
+        if (draftBanner) draftBanner.hidden = false;
+        const savedStep = Number(data.step);
+        step = Number.isInteger(savedStep) && savedStep >= 0 && savedStep < panels.length ? savedStep : 0;
+      } else {
+        clearDraftStorage();
+        step = 0;
+      }
+    } catch {
+      applyDefaultValues();
+      clearDraftStorage();
+      step = 0;
+    }
+  }
+
+  function showFormView() {
+    if (successSection) successSection.hidden = true;
+    form.hidden = false;
+    if (closeConfirm) closeConfirm.hidden = true;
+  }
+
+  function showSuccessView(result) {
+    form.hidden = true;
+    if (draftBanner) draftBanner.hidden = true;
+    if (closeConfirm) closeConfirm.hidden = true;
+    if (!successSection) return;
+
+    const total = Number(result?.totalPagado ?? 0);
+    const metodo = result?.metodo || 'Efectivo';
+    if (successNameEl) successNameEl.textContent = result?.nombre || 'Alumno registrado';
+    if (successPaymentEl) {
+      successPaymentEl.textContent = total > 0
+        ? `Pago registrado: S/ ${total.toFixed(2)} (${metodo})`
+        : 'Inscripción guardada sin cobro inicial.';
+    }
+
+    if (successWaEl && successNoPhoneEl) {
+      if (result?.whatsappUrl) {
+        successWaEl.href = result.whatsappUrl;
+        successWaEl.hidden = false;
+        successNoPhoneEl.hidden = true;
+      } else {
+        successWaEl.href = '#';
+        successWaEl.hidden = true;
+        successNoPhoneEl.hidden = false;
+      }
+    }
+
+    successSection.hidden = false;
+    successWaEl && !successWaEl.hidden
+      ? successWaEl.focus({ preventScroll: true })
+      : successAnotherBtn?.focus({ preventScroll: true });
+  }
+
+  function openInscripcionDialog(triggerEl) {
+    if (triggerEl) lastLauncher = triggerEl;
+    if (dialog.open) return;
+    populateBirthSelectors();
+    showFormView();
+    restoreDraftIfPresent();
+    dialog.showModal();
+    document.body.classList.add('inscripcion-open');
+    window.adminSedes?.load(true)?.then(() => {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data?.['a-sede']) window.adminSedes.setValue('a-sede', data['a-sede']);
+        }
+      } catch {}
+    });
     renderStep();
   }
 
-  launch.addEventListener('click', () => {
-    if (dialog.open) return;
-    dialog.showModal();
-    document.body.classList.add('inscripcion-open');
-    window.adminSedes.load(true);
-    updateBirthHint();
+  function attemptCloseDialog(event) {
+    if (saving) {
+      event?.preventDefault();
+      return;
+    }
+    if (successSection && !successSection.hidden) {
+      return dialog.close();
+    }
+    if (hasUnsavedData()) {
+      event?.preventDefault();
+      if (closeConfirm) {
+        closeConfirm.hidden = false;
+        confirmStayBtn?.focus();
+      }
+      return;
+    }
+    dialog.close();
+  }
+
+  function advance() {
+    if (saving || !validateStep(step)) return;
+    setMessage();
+    step = Math.min(step + 1, panels.length - 1);
+    saveDraft();
     renderStep();
+  }
+
+  // Inicialización de selectores de nacimiento y fecha inicio
+  populateBirthSelectors();
+  if (fechaInicioInput && !fechaInicioInput.value) {
+    fechaInicioInput.value = getTodayLocalIso();
+  }
+  syncBirthSelectorsFromInput();
+  syncAllChoiceCards();
+  updateUniformeUI();
+  recalculatePrimerMes();
+  syncQuickAmountButtons();
+  updateTotalSummary();
+
+  // Eventos de apertura/cierre
+  launchers.forEach(btn => {
+    btn.addEventListener('click', () => openInscripcionDialog(btn));
   });
-  close.addEventListener('click', () => { if (!saving) dialog.close(); });
-  dialog.addEventListener('cancel', (event) => { if (saving) event.preventDefault(); });
+  close?.addEventListener('click', () => attemptCloseDialog());
+  dialog.addEventListener('cancel', (event) => attemptCloseDialog(event));
   dialog.addEventListener('close', () => {
     document.body.classList.remove('inscripcion-open');
-    launch.focus({ preventScroll: true });
+    if (closeConfirm) closeConfirm.hidden = true;
+    lastLauncher?.focus({ preventScroll: true });
   });
-  previous.addEventListener('click', () => {
+
+  confirmStayBtn?.addEventListener('click', () => {
+    if (closeConfirm) closeConfirm.hidden = true;
+  });
+  confirmSaveCloseBtn?.addEventListener('click', () => {
+    saveDraft();
+    if (closeConfirm) closeConfirm.hidden = true;
+    dialog.close();
+  });
+  confirmDiscardBtn?.addEventListener('click', () => {
+    clearDraftStorage();
+    applyDefaultValues();
+    step = 0;
+    if (closeConfirm) closeConfirm.hidden = true;
+    dialog.close();
+  });
+  clearDraftBtn?.addEventListener('click', () => {
+    clearDraftStorage();
+    applyDefaultValues();
+    step = 0;
+    renderStep();
+    document.getElementById('a-nombres')?.focus();
+  });
+
+  // Navegación entre pasos (incluye clics en pasos completados)
+  previous?.addEventListener('click', () => {
     if (saving) return;
     setMessage();
     step = Math.max(0, step - 1);
+    saveDraft();
     renderStep();
   });
-  next.addEventListener('click', advance);
-  form.addEventListener('input', (event) => {
-    if (event.target.matches('input, select')) {
-      event.target.setCustomValidity('');
-      event.target.removeAttribute('aria-invalid');
+  next?.addEventListener('click', advance);
+
+  stepButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (saving) return;
+      const targetStep = Number(btn.dataset.stepJump);
+      if (!Number.isInteger(targetStep) || targetStep >= step) return;
       setMessage();
+      step = targetStep;
+      saveDraft();
+      renderStep();
+    });
+  });
+
+  // Sincronización de fecha de nacimiento en doble vía
+  [birthDay, birthMonth, birthYear].forEach(sel => {
+    sel?.addEventListener('change', () => {
+      syncBirthInputFromSelectors();
+      saveDraft();
+    });
+  });
+  birthInput?.addEventListener('input', () => {
+    syncBirthSelectorsFromInput();
+    saveDraft();
+  });
+  birthInput?.addEventListener('change', () => {
+    syncBirthSelectorsFromInput();
+    saveDraft();
+  });
+
+  // Sincronización de tarjetas visuales <-> selects reales
+  form.querySelectorAll('[data-sync-select] .inscripcion-choice-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const group = card.closest('[data-sync-select]');
+      const select = document.getElementById(group.dataset.syncSelect);
+      if (!select) return;
+      select.value = card.dataset.choiceValue ?? '';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+  form.querySelectorAll('[data-sync-select]').forEach(group => {
+    const select = document.getElementById(group.dataset.syncSelect);
+    select?.addEventListener('change', () => {
+      syncChoiceCards(select.id);
+      if (select.id === 'a-uniforme-quiere' || select.id === 'a-uniforme-tipo') {
+        updateUniformeUI();
+      }
+      saveDraft();
+    });
+  });
+
+  // Botones rápidos de montos
+  form.querySelectorAll('[data-quick-target]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.quickTarget);
+      if (!target) return;
+      target.value = btn.dataset.quickValue;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+      syncQuickAmountButtons();
+      updateTotalSummary();
+      saveDraft();
+    });
+  });
+
+  // Cálculos de pagos y uniforme
+  fechaInicioInput?.addEventListener('change', () => { recalculatePrimerMes(); saveDraft(); });
+  pagoMesFijoInput?.addEventListener('input', () => { recalculatePrimerMes(); syncQuickAmountButtons(); saveDraft(); });
+  pagoMatInput?.addEventListener('input', () => { syncQuickAmountButtons(); updateTotalSummary(); saveDraft(); });
+  pagoPrimerMesInput?.addEventListener('input', () => { updateTotalSummary(); saveDraft(); });
+  uniformePago?.addEventListener('input', () => { updateTotalSummary(); saveDraft(); });
+  uniformeTipo?.addEventListener('change', () => {
+    const precio = UNIFORM_PRECIO[uniformeTipo.value] ?? 60;
+    if (uniformePago) uniformePago.value = precio.toFixed(2);
+    updateUniformeUI();
+    saveDraft();
+  });
+
+  // Validación en tiempo real y en blur (sin burbujas nativas)
+  form.addEventListener('input', (event) => {
+    if (event.target.matches('input, select, textarea')) {
+      setFieldError(event.target, '');
+      setMessage('');
+      saveDraft();
+    }
+  });
+  form.addEventListener('change', (event) => {
+    if (event.target.matches('input, select, textarea')) {
+      saveDraft();
+    }
+  });
+  form.addEventListener('focusout', (event) => {
+    const field = event.target;
+    if (!field.matches('input, select, textarea')) return;
+    if (field.id === 'a-nombres' && !field.value.trim()) return;
+    const errText = getFieldError(field);
+    setFieldError(field, errText);
+  });
+
+  // Pantalla de éxito: acciones
+  successAnotherBtn?.addEventListener('click', () => {
+    applyDefaultValues();
+    clearDraftStorage();
+    step = 0;
+    showFormView();
+    renderStep(false);
+    document.getElementById('a-nombres')?.focus();
+  });
+  successListBtn?.addEventListener('click', () => {
+    dialog.close();
+    if (typeof window.goTo === 'function') {
+      window.goTo('alumnos');
     }
   });
 
+  // Envío final
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (saving) return;
-    if (step < panels.length - 1) { advance(); return; }
-    for (let index = 0; index < panels.length; index++) if (!validate(index)) return;
+    if (step < panels.length - 1) {
+      advance();
+      return;
+    }
+    for (let index = 0; index < panels.length; index++) {
+      if (!validateStep(index)) return;
+    }
 
     saving = true;
     setMessage();
     form.setAttribute('aria-busy', 'true');
-    const controls = [...form.querySelectorAll('input, select, button'), close];
+    const controls = [...form.querySelectorAll('input, select, textarea, button'), close];
     controls.forEach((control) => { control.disabled = true; });
-    submit.textContent = 'Creando inscripción…';
+    submit.textContent = 'Guardando alumno…';
+
     try {
       const created = await window.crearAlumno();
       if (created === true) {
-        form.reset();
-        updateBirthHint();
+        const result = window._lastInscripcionResult || {};
+        clearDraftStorage();
+        applyDefaultValues();
         step = 0;
-        renderStep(false);
-        dialog.close();
+        showSuccessView(result);
       } else {
-        setMessage(document.getElementById('toast')?.textContent || 'No se pudo completar la inscripción. Tus datos se conservan.');
+        setMessage(document.getElementById('toast')?.textContent || 'No se pudo completar el registro. Tus datos se conservan.');
       }
     } catch (error) {
       console.error(error);
-      setMessage('No se pudo completar la inscripción. Tus datos se conservan.');
+      setMessage('No se pudo completar el registro. Tus datos se conservan.');
     } finally {
       saving = false;
       controls.forEach((control) => { control.disabled = false; });
       form.removeAttribute('aria-busy');
-      submit.textContent = 'Crear inscripción';
+      submit.textContent = 'Guardar e inscribir';
     }
   });
 })();
-document.addEventListener('DOMContentLoaded', () => { const f_i = document.getElementById('a-fecha-inicio'); if (f_i) { const offset = new Date().getTimezoneOffset(); const myDate = new Date(new Date().getTime() - (offset*60*1000)); f_i.value = myDate.toISOString().split('T')[0]; } });

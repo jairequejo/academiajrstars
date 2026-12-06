@@ -6,37 +6,176 @@
   <meta name="robots" content="noindex, nofollow, noarchive"/>
   <title>JR Stars — Acceso Admin</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    @font-face{font-family:"Bebas Neue";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/bebas-neue-latin.woff2") format("woff2")}
+    @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("../fonts/inter-latin-var.woff2") format("woff2")}
+  </style>
 
   <!-- Tailwind CSS v3 CDN -->
   
   
 
   <style>
+    html { font-size: 16px; }
     body {
       background-color: #050505;
       color: #FFFFFF;
-    }
-
-    .slant-btn {
-      transform: skewX(-10deg);
-      transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-    .slant-btn-content {
-      display: block;
-      transform: skewX(10deg);
-    }
-    .slant-btn:hover {
-      box-shadow: 0 0 25px rgba(229, 25, 27, 0.5);
-      transform: skewX(-10deg) scale(1.02);
+      font-family: "Inter", system-ui, sans-serif;
     }
 
     .bento-card {
-      background-color: #0a0a0a;
-      border: 1px solid rgba(255,255,255,0.05);
+      background-color: #0f172a;
+      border: 2px solid #334155;
       border-radius: 1.5rem;
+    }
+
+    .login-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.01em;
+    }
+
+    .login-input {
+      width: 100%;
+      min-height: 54px;
+      padding: 0.85rem 1rem;
+      background-color: #020617;
+      border: 2px solid #94a3b8;
+      border-radius: 0.85rem;
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 500;
+      line-height: 1.4;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .login-input::placeholder {
+      color: #94a3b8;
+    }
+    .login-input:focus {
+      outline: 3px solid #ffc107;
+      outline-offset: 2px;
+      border-color: #ffffff;
+    }
+    .login-input[aria-invalid="true"] {
+      border-color: #f87171;
+    }
+
+    .login-pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .login-pw-wrap .login-input {
+      padding-right: 6.75rem;
+    }
+    .login-pw-toggle {
+      position: absolute;
+      right: 0.35rem;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: 44px;
+      min-width: 92px;
+      padding: 0.45rem 0.75rem;
+      background-color: #1e293b;
+      border: 1.5px solid #94a3b8;
+      border-radius: 0.65rem;
+      color: #f8fafc;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .login-pw-toggle:hover {
+      background-color: #334155;
+      border-color: #ffffff;
+    }
+    .login-pw-toggle:focus-visible {
+      outline: 3px solid #ffc107;
+      outline-offset: 2px;
+    }
+
+    .login-error-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      background-color: #450a0a;
+      border: 2px solid #f87171;
+      color: #fecaca;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 0.85rem;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1.25rem;
+      text-align: left;
+      line-height: 1.4;
+    }
+    .login-error-box.hidden {
+      display: none;
+    }
+
+    .login-submit {
+      width: 100%;
+      min-height: 56px;
+      margin-top: 1.5rem;
+      padding: 0.95rem 1.25rem;
+      background-color: #e5191b;
+      color: #ffffff;
+      border: 2px solid #e5191b;
+      border-radius: 0.95rem;
+      font-family: "Bebas Neue", Impact, sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.15s;
+    }
+    .login-submit:hover:not(:disabled) {
+      background-color: #c81315;
+      border-color: #ffffff;
+    }
+    .login-submit:focus-visible {
+      outline: 3px solid #ffc107;
+      outline-offset: 3px;
+    }
+    .login-submit:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .login-back-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      min-height: 48px;
+      margin-top: 1.25rem;
+      padding: 0.75rem 1rem;
+      border: 1.5px solid #475569;
+      border-radius: 0.85rem;
+      color: #f1f5f9;
+      background-color: rgba(255, 255, 255, 0.05);
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    .login-back-link:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      border-color: #cbd5e1;
+      color: #ffffff;
+    }
+    .login-back-link:focus-visible {
+      outline: 3px solid #ffc107;
+      outline-offset: 2px;
     }
 
     /* Ambient Background Effects */
@@ -49,7 +188,7 @@
       top: -20%; left: 50%;
       transform: translateX(-50%);
       width: 400px; height: 400px;
-      background-color: #e5191b; /* var(--brand) */
+      background-color: #e5191b;
       border-radius: 50%;
       filter: blur(100px);
       opacity: 0.15;
@@ -61,61 +200,74 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="JR Admin">
-  <link rel="icon" href="../img/favicons/favicon-admin.ico" type="image/x-icon">
   <link rel="icon" href="./icons/red-white/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="./icons/red-white/apple-touch-icon-admin.png" sizes="180x180">
   <link rel="manifest" href="./manifest.webmanifest">
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
-  <link rel="stylesheet" href="../css/admin-icons.css?v=20260904">
+  <link rel="stylesheet" href="../css/admin-icons.css?v=20261206a">
   <link rel="stylesheet" href="../css/tailwind.css">
 </head>
-<body class="min-h-screen flex items-center justify-center font-body antialiased selection:bg-brand selection:text-white p-4 relative overflow-hidden">
+<body class="min-h-screen flex items-center justify-center font-body antialiased selection:bg-brand selection:text-white p-4 relative overflow-x-hidden">
 
   <!-- Background Ambient -->
-  <div class="absolute inset-0 z-0">
+  <div class="absolute inset-0 z-0 pointer-events-none">
     <div class="bg-ambient-layer1"></div>
     <div class="bg-ambient-layer2"></div>
   </div>
 
-  <div class="bento-card w-full max-w-md p-5 sm:p-10 relative z-10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
+  <main class="bento-card w-full max-w-md p-6 sm:p-10 relative z-10 shadow-[0_0_50px_rgba(0,0,0,0.5)]">
 
     <!-- BRAND -->
     <div class="flex flex-col items-center text-center mb-8">
-      <img src="../img/escudo.png" alt="Escudo JR Stars" class="w-24 h-24 drop-shadow-[0_0_20px_rgba(229,25,27,0.3)] mb-4" onerror="this.onerror=null;this.style.display='none'">
-      <div class="font-display text-5xl italic tracking-wider leading-none">JR <span class="text-brand">STARS</span></div>
-      <div class="inline-block bg-white/5 border border-white/10 text-gray-400 font-bold text-[0.65rem] uppercase tracking-widest px-3 py-1 rounded-full mt-4">
+      <img src="../img/escudo-128.webp" alt="Escudo JR Stars" width="96" height="96" class="w-24 h-24 drop-shadow-[0_0_20px_rgba(229,25,27,0.3)] mb-4" onerror="this.onerror=null;this.style.display='none'">
+      <h1 class="font-display text-5xl italic tracking-wider leading-none text-white">JR <span class="text-brand">STARS</span></h1>
+      <div class="inline-block bg-white/10 border border-white/25 text-slate-100 font-bold text-xs uppercase tracking-widest px-3 py-1.5 rounded-full mt-4">
         Panel de Administración
       </div>
     </div>
 
     <!-- ERROR -->
-    <div id="login-error" class="hidden bg-brand/10 border border-brand/30 text-brand text-sm font-bold uppercase tracking-wide rounded-lg p-4 mb-6 text-center">
-      <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#error"></use></svg> Correo o contraseña incorrectos
+    <div id="login-error" class="login-error-box hidden" role="alert" aria-live="assertive">
+      <svg class="admin-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206a#error"></use></svg>
+      <span id="login-error-text">Correo o contraseña incorrectos</span>
     </div>
 
     <!-- FORM -->
-    <div class="space-y-5">
+    <form class="space-y-5" id="login-form" novalidate>
       <div>
-        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2" for="email">Correo electrónico</label>
-        <input class="w-full bg-[#111] border border-white/20 rounded-xl text-white font-body px-4 py-3 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-gray-600 transition-all" type="email" id="email" placeholder="admin@jrstars.com" autocomplete="email">
+        <label class="login-label" for="email">Correo electrónico</label>
+        <input class="login-input" type="email" id="email" name="email" placeholder="admin@jrstars.com" autocomplete="email" required>
       </div>
 
       <div>
-        <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2" for="password">Contraseña</label>
-        <input class="w-full bg-[#111] border border-white/20 rounded-xl text-white font-body px-4 py-3 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand placeholder:text-gray-600 transition-all" type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+        <label class="login-label" for="password">Contraseña</label>
+        <div class="login-pw-wrap">
+          <input class="login-input" type="password" id="password" name="password" placeholder="Escribe tu contraseña" autocomplete="current-password" required>
+          <button type="button" id="toggle-password" class="login-pw-toggle" aria-pressed="false" aria-label="Mostrar contraseña">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span id="toggle-password-label">Ver</span>
+          </button>
+        </div>
       </div>
 
-      <button id="btn-login" onclick="login()" class="slant-btn w-full bg-brand text-white mt-8 py-4 border border-transparent">
-        <span class="slant-btn-content font-display text-2xl uppercase tracking-wider">INGRESAR AL PANEL</span>
+      <button id="btn-login" type="submit" class="login-submit">
+        INGRESAR AL PANEL
       </button>
-    </div>
+    </form>
 
-    <div class="mt-8 text-center text-xs font-medium text-gray-600 uppercase tracking-widest">
+    <a href="../" class="login-back-link">
+      ← Volver a la página principal
+    </a>
+
+    <div class="mt-6 text-center text-sm font-medium text-slate-300">
       Área restringida · Solo personal autorizado
     </div>
 
-  </div>
+  </main>
 
 <script>
   if ('serviceWorker' in navigator) {
@@ -125,40 +277,89 @@
   }
 
   // Supabase conserva y renueva la sesión; no duplicamos el access token manualmente.
-  window.supabaseClient.auth.getSession().then(({ data }) => {
-    if (data.session) window.location.replace('index.html');
+  window.supabaseClient?.auth?.getSession().then(({ data }) => {
+    if (data?.session) window.location.replace('index.html');
+  }).catch(() => {});
+
+  const form = document.getElementById('login-form');
+  const emailInput = document.getElementById('email');
+  const passwordInput = document.getElementById('password');
+  const toggleBtn = document.getElementById('toggle-password');
+  const toggleLabel = document.getElementById('toggle-password-label');
+  const errDiv = document.getElementById('login-error');
+  const errText = document.getElementById('login-error-text');
+  const submitBtn = document.getElementById('btn-login');
+
+  function showLoginError(msg, focusEl) {
+    errText.textContent = msg;
+    errDiv.classList.remove('hidden');
+    if (focusEl) focusEl.focus();
+  }
+
+  function clearLoginError() {
+    errDiv.classList.add('hidden');
+    emailInput.removeAttribute('aria-invalid');
+    passwordInput.removeAttribute('aria-invalid');
+  }
+
+  emailInput.addEventListener('input', clearLoginError);
+  passwordInput.addEventListener('input', clearLoginError);
+
+  toggleBtn.addEventListener('click', () => {
+    const showing = passwordInput.type === 'text';
+    passwordInput.type = showing ? 'password' : 'text';
+    toggleBtn.setAttribute('aria-pressed', String(!showing));
+    toggleBtn.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+    toggleLabel.textContent = showing ? 'Ver' : 'Ocultar';
   });
 
-  async function login() {
-    const email    = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    const btn      = document.getElementById('btn-login');
-    const errDiv   = document.getElementById('login-error');
+  async function login(event) {
+    if (event) event.preventDefault();
+    clearLoginError();
 
-    if (!email || !password) return;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
-    btn.disabled = true;
-    btn.innerHTML = '<span class="slant-btn-content font-display text-2xl uppercase tracking-wider">VERIFICANDO...</span>';
-    errDiv.classList.add('hidden');
+    if (!email && !password) {
+      emailInput.setAttribute('aria-invalid', 'true');
+      passwordInput.setAttribute('aria-invalid', 'true');
+      showLoginError('Ingresa tu correo electrónico y tu contraseña.', emailInput);
+      return;
+    }
+    if (!email) {
+      emailInput.setAttribute('aria-invalid', 'true');
+      showLoginError('Ingresa tu correo electrónico.', emailInput);
+      return;
+    }
+    if (!password) {
+      passwordInput.setAttribute('aria-invalid', 'true');
+      showLoginError('Ingresa tu contraseña.', passwordInput);
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'VERIFICANDO...';
 
     try {
-      if (!window.supabaseClient) throw new Error("Supabase no cargó");
-      const { data, error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+      if (!window.supabaseClient) throw new Error('Supabase no cargó');
+      const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
-
       window.location.replace('index.html');
-
     } catch (e) {
       console.error(e);
-      errDiv.classList.remove('hidden');
-      btn.disabled = false;
-      btn.innerHTML = '<span class="slant-btn-content font-display text-2xl uppercase tracking-wider">INGRESAR AL PANEL</span>';
+      const isLoadErr = e && e.message === 'Supabase no cargó';
+      showLoginError(
+        isLoadErr
+          ? 'No se pudo conectar con el sistema. Revisa tu conexión e inténtalo otra vez.'
+          : 'Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.',
+        passwordInput
+      );
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'INGRESAR AL PANEL';
     }
   }
 
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Enter') login();
-  });
+  form.addEventListener('submit', login);
 </script>
 </body>
 </html>
