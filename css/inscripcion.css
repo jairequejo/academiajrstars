@@ -321,7 +321,7 @@ body.inscripcion-open { overflow: hidden; }
 .inscripcion-summary dt { color: #475569; font-size: 0.85rem; font-weight: 700; }
 .inscripcion-summary dd { color: #0f172a; font-size: 0.92rem; font-weight: 700; overflow-wrap: anywhere; }
 .inscripcion-payment-note { margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 12px !important; background: #fef9c3; border: 1px solid #eab308; color: #422006; font-size: 0.88rem; font-weight: 600; }
-.inscripcion-message { margin-top: 1rem; color: #991b1b; background: #fef2f2; border: 2px solid #dc2626; border-radius: 12px !important; padding: 0.85rem 1rem; font-size: 0.95rem; font-weight: 800; }
+.inscripcion-message { margin: 0 1.75rem 0.75rem; flex-shrink: 0; line-height: 1.4; max-height: 140px; overflow-y: auto; overflow-wrap: anywhere; color: #991b1b; background: #fef2f2; border: 2px solid #dc2626; border-radius: 12px !important; padding: 0.85rem 1rem; font-size: 0.95rem; font-weight: 800; }
 
 .inscripcion-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.75rem; border-top: 2px solid #e2e8f0; background: #ffffff; flex-shrink: 0; }
 .inscripcion-step-count { color: #334155; font-size: 0.9rem; font-weight: 700; white-space: nowrap; }
@@ -411,6 +411,7 @@ body.inscripcion-open { overflow: hidden; }
   .inscripcion-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); border-radius: 18px !important; }
   .inscripcion-header { padding: 1.1rem 1.15rem 0.85rem; }
   .inscripcion-draft-banner, .inscripcion-close-confirm { margin-inline: 1.15rem; }
+  .inscripcion-message { margin: 0 1.15rem 0.65rem; font-size: 0.9rem; }
   .inscripcion-progress { padding: 0 1rem 0.85rem; gap: 0.35rem; }
   .inscripcion-step-btn { flex-direction: column; justify-content: center; text-align: center; gap: 0.25rem; padding: 0.45rem 0.25rem; font-size: 0.78rem; }
   .inscripcion-content { padding: 1.15rem; }

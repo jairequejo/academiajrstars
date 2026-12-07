@@ -583,7 +583,68 @@ function renderAlumnos(data) {
 }
 
 
+const OPTIONAL_STUDENT_COLUMNS = new Set([
+  'first_names', 'last_names', 'fecha_nacimiento', 'parent_phone_secondary',
+  'notes', 'tarifa_mensual', 'enrollment_amount', 'grupo', 'categoria',
+  'turno', 'sede', 'parent_name', 'parent_phone'
+]);
+
+function formatInscripcionError(err, stepLabel = 'guardar la inscripción') {
+  const code = String(err?.code || '');
+  const rawMessage = String(err?.message || '');
+  const lower = rawMessage.toLowerCase();
+
+  if (code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
+    return `Sin permisos en Supabase (RLS 42501) al ${stepLabel}. Verifica que tu correo esté registrado en private.admin_users.`;
+  }
+  if (code === '23505') {
+    return `Ya existe un alumno registrado con ese mismo DNI o dato único (${stepLabel}).`;
+  }
+  if (code === '23502') {
+    return `Falta un campo obligatorio en la base de datos al ${stepLabel}: ${rawMessage}`;
+  }
+  if (code === 'PGRST204' || code === '42703') {
+    return `Falta una columna en Supabase al ${stepLabel}: ${rawMessage}`;
+  }
+  if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
+    return 'Sin conexión con Supabase. Verifica tu internet e inténtalo de nuevo.';
+  }
+  return `Error al ${stepLabel}: ${rawMessage || 'Error de conexión'}`;
+}
+
+function tagInscripcionError(err, stepLabel) {
+  const wrapped = err instanceof Error ? err : new Error(err?.message || 'Error de conexión');
+  if (err && typeof err === 'object') {
+    if (err.code && !wrapped.code) wrapped.code = err.code;
+    if (err.details && !wrapped.details) wrapped.details = err.details;
+    if (err.hint && !wrapped.hint) wrapped.hint = err.hint;
+  }
+  wrapped._stepLabel = stepLabel;
+  return wrapped;
+}
+
+function extractMissingColumnName(err) {
+  const msg = String(err?.message || '');
+  const match = msg.match(/'([a-z0-9_]+)' column/i) || msg.match(/column "?([a-z0-9_]+)"? of relation/i);
+  return match ? match[1] : '';
+}
+
+function formatCalendarIsoDate(year, monthOneBased, day) {
+  return `${year}-${String(monthOneBased).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+async function rollbackTableRow(table, column, value) {
+  try {
+    await window.supabaseClient.from(table).delete().eq(column, value);
+  } catch (rollbackErr) {
+    console.warn(`No se pudo revertir ${table}:`, rollbackErr);
+  }
+}
+
 async function crearAlumno() {
+  window._lastInscripcionError = '';
+  window._lastInscripcionResult = null;
+
   const firstNames = document.getElementById('a-nombres').value.trim();
   const lastNames = document.getElementById('a-apellidos').value.trim();
   const nombre = [firstNames, lastNames].filter(Boolean).join(' ');
@@ -610,44 +671,98 @@ async function crearAlumno() {
   const turno = document.getElementById('a-turno')?.value || null;
 
   if (!firstNames) {
-    showToast('Los nombres son obligatorios', 'error');
+    const msg = 'Los nombres son obligatorios.';
+    window._lastInscripcionError = msg;
+    showToast(msg, 'error');
     return false;
   }
 
-  const fechaInicioVal = document.getElementById('a-fecha-inicio')?.value;
-  const baseDate = fechaInicioVal ? new Date(fechaInicioVal + 'T12:00:00Z') : new Date();
-
-  // Regla del Mes Calendario: Vencimiento siempre es el último día del mes actual.
-  const valid_until_date = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0); 
-  const fecha_vencimiento_str = valid_until_date.toISOString().split('T')[0];
-  const fecha_inicio_str = baseDate.toISOString().split('T')[0];
-
-  const insert_data = {
-      first_names: firstNames,
-      last_names: lastNames || null,
-      full_name: nombre,
-      dni: dni || null,
-      fecha_nacimiento: fechaNac || null,
-      horario: horario || null,
-      sede: sede || null,
-      turno: turno || null,
-      grupo: grupo || null,
-      categoria: categoria || null,
-      is_active: true,
-      batido_credits: 0,
-      valid_until: fecha_vencimiento_str,
-      parent_name: apoderado || null,
-      parent_phone: telefono || null,
-      parent_phone_secondary: telefonoAlternativo || null,
-      notes: observacion || null,
-      tarifa_mensual: pagoMes,
-      enrollment_amount: pagoMat || null
-  };
-
   try {
-      const { data: nuevo_alumno_data, error: insertError } = await window.supabaseClient.from('students').insert(insert_data).select();
-      if (insertError) throw insertError;
-      const nuevo_alumno = nuevo_alumno_data[0];
+      const { data: sessionData, error: sessionErr } = await window.supabaseClient.auth.getSession();
+      if (sessionErr || !sessionData?.session) {
+          const msg = 'Tu sesión expiró. Vuelve a iniciar sesión para guardar al alumno.';
+          window._lastInscripcionError = msg;
+          showToast(msg, 'error');
+          return false;
+      }
+
+      const fechaInicioVal = (document.getElementById('a-fecha-inicio')?.value || '').trim();
+      let baseYear;
+      let baseMonth; // 1-12
+      let baseDay;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(fechaInicioVal)) {
+          [baseYear, baseMonth, baseDay] = fechaInicioVal.split('-').map(Number);
+      } else {
+          const now = new Date();
+          baseYear = now.getFullYear();
+          baseMonth = now.getMonth() + 1;
+          baseDay = now.getDate();
+      }
+      const baseDate = new Date(baseYear, baseMonth - 1, baseDay);
+
+      // Regla del Mes Calendario: Vencimiento siempre es el último día del mes actual.
+      const lastDayOfMonth = new Date(baseYear, baseMonth, 0).getDate();
+      const fecha_vencimiento_str = formatCalendarIsoDate(baseYear, baseMonth, lastDayOfMonth);
+      const fecha_inicio_str = formatCalendarIsoDate(baseYear, baseMonth, baseDay);
+
+      const payload = {
+          first_names: firstNames,
+          last_names: lastNames || null,
+          full_name: nombre,
+          dni: dni || null,
+          fecha_nacimiento: fechaNac || null,
+          horario: horario || null,
+          sede: sede || null,
+          turno: turno || null,
+          grupo: grupo || null,
+          categoria: categoria || null,
+          is_active: true,
+          batido_credits: 0,
+          valid_until: fecha_vencimiento_str,
+          parent_name: apoderado || null,
+          parent_phone: telefono || null,
+          parent_phone_secondary: telefonoAlternativo || null,
+          notes: observacion || null,
+          tarifa_mensual: pagoMes,
+          enrollment_amount: pagoMat || null
+      };
+
+      let nuevo_alumno_data = null;
+      let lastInsertErr = null;
+      for (let attempt = 0; attempt < 12; attempt++) {
+          const { data, error: insertError } = await window.supabaseClient.from('students').insert(payload).select();
+          if (!insertError) {
+              nuevo_alumno_data = data;
+              lastInsertErr = null;
+              break;
+          }
+          lastInsertErr = insertError;
+          const code = String(insertError.code || '');
+          const errMsg = String(insertError.message || '');
+          if (code === 'PGRST204' || code === '42703') {
+              const missingCol = extractMissingColumnName(insertError);
+              if (missingCol && OPTIONAL_STUDENT_COLUMNS.has(missingCol) && Object.prototype.hasOwnProperty.call(payload, missingCol)) {
+                  console.warn(`Columna opcional "${missingCol}" ausente en students; reintentando sin ella.`);
+                  delete payload[missingCol];
+                  continue;
+              }
+          }
+          if (code === '23502' && errMsg.toLowerCase().includes('horario') && payload.horario == null) {
+              console.warn('students.horario exige NOT NULL; usando "Por asignar".');
+              payload.horario = 'Por asignar';
+              continue;
+          }
+          break;
+      }
+
+      if (lastInsertErr) throw tagInscripcionError(lastInsertErr, 'registrar el alumno');
+
+      const nuevo_alumno = Array.isArray(nuevo_alumno_data) ? nuevo_alumno_data[0] : null;
+      if (!nuevo_alumno?.id) {
+          const missingRowErr = new Error('Supabase no devolvió el alumno creado. Verifica los permisos RLS (SELECT/INSERT) de tu cuenta en students.');
+          missingRowErr._stepLabel = 'registrar el alumno';
+          throw missingRowErr;
+      }
 
       try {
           const codigo_qr = await generate_jrs_code(nuevo_alumno.id, nuevo_alumno.full_name, fecha_vencimiento_str);
@@ -658,8 +773,8 @@ async function crearAlumno() {
           });
           if (credErr) throw credErr;
       } catch (e) {
-          await window.supabaseClient.from('students').delete().eq('id', nuevo_alumno.id);
-          throw new Error('Error al generar credencial');
+          await rollbackTableRow('students', 'id', nuevo_alumno.id);
+          throw tagInscripcionError(e, 'generar la credencial QR');
       }
 
       // Insertar el total pagado en la inscripción (Matrícula + Primer Mes) en mensualidades
@@ -672,7 +787,16 @@ async function crearAlumno() {
               fecha_inicio: fecha_inicio_str,
               fecha_vencimiento: fecha_vencimiento_str
           });
-          if (pagoErr) throw pagoErr;
+          if (pagoErr) {
+              const pagoCode = String(pagoErr.code || '');
+              if (pagoCode === '42P01' || pagoCode === 'PGRST205') {
+                  console.warn('Tabla mensualidades no disponible; se continúa con la inscripción.', pagoErr);
+              } else {
+                  await rollbackTableRow('credentials', 'student_id', nuevo_alumno.id);
+                  await rollbackTableRow('students', 'id', nuevo_alumno.id);
+                  throw tagInscripcionError(pagoErr, 'registrar el pago inicial');
+              }
+          }
       }
       
       // Uniforme: solo si la familia lo pidió. Usa las columnas reales de
@@ -745,7 +869,9 @@ async function crearAlumno() {
       }
   } catch (err) {
       console.error(err);
-      showToast(`Error: ${err.message || 'Error de conexión'}`, 'error');
+      const readable = formatInscripcionError(err, err?._stepLabel || 'guardar la inscripción');
+      window._lastInscripcionError = readable;
+      showToast(readable, 'error');
       return false;
   }
   document.getElementById('a-telefono').value = '';

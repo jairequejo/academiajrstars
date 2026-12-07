@@ -269,6 +269,9 @@
     if (!message) return;
     message.textContent = text;
     message.hidden = !text;
+    if (text) {
+      message.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    }
   }
 
   function setFieldError(field, errorText = '') {
@@ -294,8 +297,18 @@
     setMessage('');
   }
 
-  function getFieldError(field) {
-    if (!field || field.closest('[hidden]')) return '';
+  function isHiddenWithinPanel(field, panel) {
+    let el = field;
+    while (el && el !== panel) {
+      if (el.hidden) return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function getFieldError(field, panel = null) {
+    if (!field) return '';
+    if (panel ? isHiddenWithinPanel(field, panel) : field.closest('[hidden]')) return '';
     const val = String(field.value ?? '').trim();
 
     if (field.id === 'a-nombres') {
@@ -403,9 +416,10 @@
   }
 
   function validateStep(index) {
-    const fields = [...panels[index].querySelectorAll('input, select, textarea')];
+    const panel = panels[index];
+    const fields = [...panel.querySelectorAll('input, select, textarea')];
     for (const field of fields) {
-      const errText = getFieldError(field);
+      const errText = getFieldError(field, panel);
       if (errText) {
         step = index;
         renderStep(false);
@@ -808,7 +822,8 @@
     saving = true;
     setMessage();
     form.setAttribute('aria-busy', 'true');
-    const controls = [...form.querySelectorAll('input, select, textarea, button'), close];
+    const controls = [...form.querySelectorAll('input, select, textarea, button'), close].filter(Boolean);
+    const prevDisabled = new Map(controls.map((control) => [control, control.disabled]));
     controls.forEach((control) => { control.disabled = true; });
     submit.textContent = 'Guardando alumno…';
 
@@ -823,14 +838,22 @@
         showSuccessView(result);
         if (photoResult) window.inscripcionFoto.showResult(photoResult);
       } else {
-        setMessage(document.getElementById('toast')?.textContent || 'No se pudo completar el registro. Tus datos se conservan.');
+        setMessage(
+          window._lastInscripcionError ||
+          document.getElementById('toast')?.textContent ||
+          'No se pudo completar el registro. Tus datos se conservan.'
+        );
       }
     } catch (error) {
       console.error(error);
-      setMessage('No se pudo completar el registro. Tus datos se conservan.');
+      setMessage(
+        error?.message ||
+        window._lastInscripcionError ||
+        'No se pudo completar el registro. Tus datos se conservan.'
+      );
     } finally {
       saving = false;
-      controls.forEach((control) => { control.disabled = false; });
+      controls.forEach((control) => { control.disabled = Boolean(prevDisabled.get(control)); });
       form.removeAttribute('aria-busy');
       submit.textContent = 'Guardar e inscribir';
     }
