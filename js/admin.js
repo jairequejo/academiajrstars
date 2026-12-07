@@ -1541,6 +1541,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateInicioHeader();
   requireAdminSession().then(isValid => {
     if (!isValid) return;
+    window.adminSedes?.load(true);
     const requestedSection = new URLSearchParams(window.location.search).get('section');
     if (requestedSection && document.getElementById(`page-${requestedSection}`)) {
       goTo(requestedSection);

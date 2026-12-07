@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207h">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207i">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1312,7 +1312,17 @@
                 <option value="">Por asignar</option>
               </select>
               <small class="inscripcion-field-hint" id="inscripcion-sedes-status" role="status">Cargando sedes…</small>
-              <button class="inscripcion-sedes-retry" id="inscripcion-sedes-retry" type="button" hidden>Volver a cargar sedes</button>
+              <div class="inscripcion-sede-tools">
+                <button class="inscripcion-sedes-retry" id="inscripcion-sedes-retry" type="button" hidden>Volver a cargar sedes</button>
+                <button class="inscripcion-sede-add-btn" id="inscripcion-sede-add-btn" type="button">+ Nueva sede</button>
+              </div>
+              <div class="inscripcion-sede-nueva-wrap" id="inscripcion-sede-nueva-wrap" hidden>
+                <input class="input-jr" id="inscripcion-sede-nueva" type="text" maxlength="60" placeholder="Ej. El Bosque o Amauta" autocomplete="off" aria-label="Nombre de la nueva sede">
+                <div class="inscripcion-sede-nueva-actions">
+                  <button class="btn inscripcion-primary" id="inscripcion-sede-save-btn" type="button">Agregar</button>
+                  <button class="btn" id="inscripcion-sede-cancel-btn" type="button">Cancelar</button>
+                </div>
+              </div>
             </div>
             <div class="form-group">
               <label class="form-label" for="a-categoria">Categoría (año)</label>
@@ -1593,8 +1603,8 @@
   <div class="toast" id="toast"></div>
 
   <script src="../js/admin-icons.js?v=20261206b"></script>
-  <script src="../js/admin-sedes.js?v=20261206b"></script>
-  <script src="../js/admin.js?v=20261206b"></script>
+  <script src="../js/admin-sedes.js?v=20261207i"></script>
+  <script src="../js/admin.js?v=20261207i"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
   <script src="../js/inscripcion-foto.js?v=20261207h"></script>
   <script src="../js/inscripcion.js?v=20261206b"></script>

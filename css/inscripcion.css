@@ -307,8 +307,14 @@ body.inscripcion-open { overflow: hidden; }
   font-size: 0.9rem;
   font-weight: 700;
 }
-.inscripcion-sedes-retry { align-self: flex-start; min-height: 44px; padding: 0.4rem 0; background: transparent; border: none; color: #b91c1c; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.inscripcion-sede-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.25rem; }
+.inscripcion-sedes-retry { align-self: flex-start; min-height: 40px; padding: 0.35rem 0; background: transparent; border: none; color: #b91c1c; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .inscripcion-sedes-retry:focus-visible { outline: 3px solid #da1212; outline-offset: 2px; }
+.inscripcion-sede-add-btn { min-height: 40px; padding: 0.35rem 0.85rem; border-radius: 8px; border: 1.5px solid #153a79; background: #eef4ff; color: #153a79; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.inscripcion-sede-add-btn:hover { background: #dbeafe; }
+.inscripcion-sede-nueva-wrap { display: grid; gap: 0.6rem; margin-top: 0.55rem; padding: 0.85rem; border-radius: 12px; background: #f8fafc; border: 1.5px solid #bfdbfe; }
+.inscripcion-sede-nueva-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.inscripcion-sede-nueva-actions .btn { min-height: 44px; flex: 1 1 110px; }
 
 .inscripcion-summary { display: grid; gap: 0.65rem; margin-bottom: 1.25rem; padding: 1rem 1.15rem; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px !important; }
 .inscripcion-summary > div { display: grid; grid-template-columns: 115px minmax(0, 1fr); gap: 0.75rem; }
