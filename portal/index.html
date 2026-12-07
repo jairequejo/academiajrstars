@@ -19,7 +19,7 @@
   <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../css/player-card.css?v=20261207f">
-  <link rel="stylesheet" href="../css/portal.css?v=20261207f">
+  <link rel="stylesheet" href="../css/portal.css?v=20261207n">
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
 </head>
 
@@ -138,7 +138,7 @@
             <div class="portal-search-card">
               <div class="portal-input-wrap">
                 <label for="dni" class="portal-input-label">DNI o código del jugador</label>
-                <input type="text" id="dni" name="player_doc_code" aria-label="DNI o código del jugador" placeholder="76543210 o STU-..." maxlength="64" inputmode="text" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" class="portal-dni-input">
+                <input type="search" id="dni" name="q_player_doc" aria-label="DNI o código del jugador" placeholder="76543210 o STU-..." maxlength="64" inputmode="text" enterkeyhint="go" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" class="portal-dni-input">
               </div>
 
               <button type="button" id="btnC" onclick="buscar()" class="portal-btn-primary">

@@ -486,6 +486,10 @@ body.portal-player-view .portal-shell {
   background: #ffffff;
   box-shadow: 0 0 0 4px rgba(21, 58, 121, 0.12);
 }
+.portal-dni-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
 
 .portal-btn-primary {
   width: 100%;

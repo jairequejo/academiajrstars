@@ -30,6 +30,7 @@
   const next = document.getElementById('inscripcion-siguiente');
   const submit = document.getElementById('inscripcion-crear');
   const close = document.getElementById('inscripcion-cerrar');
+  const closeCompact = document.getElementById('inscripcion-cerrar-compact');
   const message = document.getElementById('inscripcion-message');
   const content = form.querySelector('.inscripcion-content');
 
@@ -101,10 +102,26 @@
     return !['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'hidden', 'range', 'color'].includes(type);
   }
 
+  function syncScrollCollapse() {
+    if (!content) return;
+    if (window.innerWidth > 640 || !dialog.open) {
+      dialog.classList.remove('is-scrolled');
+      return;
+    }
+    const scrollTop = content.scrollTop;
+    const isCollapsed = dialog.classList.contains('is-scrolled');
+    const scrollableDistance = content.scrollHeight - content.clientHeight;
+    if (!isCollapsed && scrollTop > 44 && scrollableDistance > 100) {
+      dialog.classList.add('is-scrolled');
+    } else if (isCollapsed && scrollTop <= 8) {
+      dialog.classList.remove('is-scrolled');
+    }
+  }
+
   function syncMobileViewport() {
     if (window.innerWidth > 640) {
       dialog.style.removeProperty('--inscripcion-vh');
-      dialog.classList.remove('is-keyboard-open');
+      dialog.classList.remove('is-keyboard-open', 'is-scrolled');
       document.body.classList.remove('is-keyboard-open');
       return;
     }
@@ -564,6 +581,7 @@
 
   function renderStep(focus = true) {
     closeDobPanel();
+    dialog.classList.remove('is-scrolled');
     if (step !== 0) window.inscripcionFoto?.stop();
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
     indicators.forEach((indicator, index) => {
@@ -730,6 +748,7 @@
 
   function showSuccessView(result) {
     form.hidden = true;
+    dialog.classList.remove('is-scrolled');
     if (draftBanner) draftBanner.hidden = true;
     if (closeConfirm) closeConfirm.hidden = true;
     if (!successSection) return;
@@ -827,11 +846,16 @@
     btn.addEventListener('click', () => openInscripcionDialog(btn));
   });
   close?.addEventListener('click', () => attemptCloseDialog());
+  closeCompact?.addEventListener('click', () => attemptCloseDialog());
+  closeConfirm?.addEventListener('click', (event) => {
+    if (event.target === closeConfirm) closeConfirm.hidden = true;
+  });
+  content?.addEventListener('scroll', syncScrollCollapse, { passive: true });
   dialog.addEventListener('cancel', (event) => attemptCloseDialog(event));
   dialog.addEventListener('close', () => {
     window.clearTimeout(keyboardScrollTimer);
     document.body.classList.remove('inscripcion-open', 'is-keyboard-open');
-    dialog.classList.remove('is-keyboard-open');
+    dialog.classList.remove('is-keyboard-open', 'is-scrolled');
     dialog.style.removeProperty('--inscripcion-vh');
     if (closeConfirm) closeConfirm.hidden = true;
     lastLauncher?.focus({ preventScroll: true });
@@ -1043,7 +1067,7 @@
     saving = true;
     setMessage();
     form.setAttribute('aria-busy', 'true');
-    const controls = [...form.querySelectorAll('input, select, textarea, button'), close].filter(Boolean);
+    const controls = [...form.querySelectorAll('input, select, textarea, button'), close, closeCompact].filter(Boolean);
     const prevDisabled = new Map(controls.map((control) => [control, control.disabled]));
     controls.forEach((control) => { control.disabled = true; });
     submit.textContent = 'Guardando alumno…';

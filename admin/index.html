@@ -8,9 +8,9 @@
   <title>JR Stars — Admin Panel</title>
   <link rel="stylesheet" href="../css/theme.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
-  <link rel="stylesheet" href="../css/admin.css?v=20261207m">
+  <link rel="stylesheet" href="../css/admin.css?v=20261207n">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207m">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207n">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -885,7 +885,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">DNI</label>
-            <input class="input-jr" id="edit-dni" name="edit_student_doc_id" type="text" inputmode="numeric" placeholder="12345678" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
+            <input class="input-jr" id="edit-dni" name="q_edit_doc_identidad" type="search" inputmode="numeric" placeholder="12345678" maxlength="8" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
           </div>
           <div class="form-group">
             <label class="form-label">Fecha de nacimiento</label>
@@ -1124,38 +1124,44 @@
       <button type="button" class="inscripcion-draft-clear" id="inscripcion-clear-draft">Limpiar formulario</button>
     </div>
 
-    <div class="inscripcion-close-confirm" id="inscripcion-close-confirm" role="alertdialog" aria-labelledby="inscripcion-close-confirm-title" hidden>
-      <p id="inscripcion-close-confirm-title">¿Salir del registro? Tus datos quedarán guardados como borrador.</p>
-      <div class="inscripcion-close-confirm-actions">
-        <button type="button" class="btn inscripcion-back" id="inscripcion-confirm-stay">Seguir editando</button>
-        <button type="button" class="btn inscripcion-confirm-exit" id="inscripcion-confirm-save-close">Guardar borrador y salir</button>
-        <button type="button" class="btn inscripcion-confirm-discard" id="inscripcion-confirm-discard">Descartar todo</button>
+    <div class="inscripcion-close-confirm" id="inscripcion-close-confirm" role="alertdialog" aria-modal="true" aria-labelledby="inscripcion-close-confirm-title" hidden>
+      <div class="inscripcion-close-confirm-card">
+        <h3 id="inscripcion-close-confirm-title">¿Salir del registro?</h3>
+        <p class="inscripcion-close-confirm-copy">Puedes guardar un borrador para continuar después o descartar los datos ingresados.</p>
+        <div class="inscripcion-close-confirm-actions">
+          <button type="button" class="btn inscripcion-confirm-stay" id="inscripcion-confirm-stay">Seguir editando</button>
+          <button type="button" class="btn inscripcion-confirm-exit" id="inscripcion-confirm-save-close">Guardar borrador y salir</button>
+          <button type="button" class="btn inscripcion-confirm-discard" id="inscripcion-confirm-discard">Descartar todo</button>
+        </div>
       </div>
     </div>
 
     <form class="inscripcion-form" id="inscripcion-form" autocomplete="off" novalidate>
-      <ol class="inscripcion-progress" aria-label="Pasos de inscripción">
-        <li aria-current="step">
-          <button type="button" class="inscripcion-step-btn" data-step-jump="0">
-            <span class="step-number" aria-hidden="true">1</span><span>Niño</span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="inscripcion-step-btn" data-step-jump="1">
-            <span class="step-number" aria-hidden="true">2</span><span>Apoderado</span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="inscripcion-step-btn" data-step-jump="2">
-            <span class="step-number" aria-hidden="true">3</span><span>Horario</span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="inscripcion-step-btn" data-step-jump="3">
-            <span class="step-number" aria-hidden="true">4</span><span>Pago</span>
-          </button>
-        </li>
-      </ol>
+      <div class="inscripcion-progress-bar">
+        <ol class="inscripcion-progress" aria-label="Pasos de inscripción">
+          <li aria-current="step">
+            <button type="button" class="inscripcion-step-btn" data-step-jump="0">
+              <span class="step-number" aria-hidden="true">1</span><span>Niño</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="inscripcion-step-btn" data-step-jump="1">
+              <span class="step-number" aria-hidden="true">2</span><span>Apoderado</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="inscripcion-step-btn" data-step-jump="2">
+              <span class="step-number" aria-hidden="true">3</span><span>Horario</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="inscripcion-step-btn" data-step-jump="3">
+              <span class="step-number" aria-hidden="true">4</span><span>Pago</span>
+            </button>
+          </li>
+        </ol>
+        <button class="inscripcion-close inscripcion-close-compact" id="inscripcion-cerrar-compact" type="button" aria-label="Cerrar registro"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#close"></use></svg></button>
+      </div>
 
       <div class="inscripcion-content">
         <section data-inscripcion-step aria-labelledby="inscripcion-alumno-title">
@@ -1199,10 +1205,10 @@
                   <div class="dob-grid" id="dob-grid" role="listbox" aria-labelledby="dob-panel-title"></div>
                 </div>
               </div>
-              <select class="select-jr inscripcion-sr-control" id="a-nac-dia" autocomplete="bday-day" aria-label="Día de nacimiento" tabindex="-1">
+              <select class="select-jr inscripcion-sr-control" id="a-nac-dia" form="" autocomplete="bday-day" aria-label="Día de nacimiento" tabindex="-1">
                 <option value="">Día</option>
               </select>
-              <select class="select-jr inscripcion-sr-control" id="a-nac-mes" autocomplete="bday-month" aria-label="Mes de nacimiento" tabindex="-1">
+              <select class="select-jr inscripcion-sr-control" id="a-nac-mes" form="" autocomplete="bday-month" aria-label="Mes de nacimiento" tabindex="-1">
                 <option value="">Mes</option>
                 <option value="01">Enero</option>
                 <option value="02">Febrero</option>
@@ -1217,7 +1223,7 @@
                 <option value="11">Noviembre</option>
                 <option value="12">Diciembre</option>
               </select>
-              <select class="select-jr inscripcion-sr-control" id="a-nac-anio" autocomplete="bday-year" aria-label="Año de nacimiento" tabindex="-1">
+              <select class="select-jr inscripcion-sr-control" id="a-nac-anio" form="" autocomplete="bday-year" aria-label="Año de nacimiento" tabindex="-1">
                 <option value="">Año</option>
               </select>
               <input class="inscripcion-sr-control" id="a-fecha-nacimiento" name="fechaNacimiento" type="date" autocomplete="off" aria-label="Fecha de nacimiento completa" tabindex="-1">
@@ -1225,7 +1231,7 @@
             </div>
             <div class="form-group inscripcion-field-wide">
               <label class="form-label" for="a-dni">DNI <span class="field-optional">(opcional · 8 números)</span></label>
-              <input class="input-jr" id="a-dni" name="student_doc_id" placeholder="Ej. 76543210" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="err-a-dni">
+              <input class="input-jr" id="a-dni" name="q_doc_identidad" placeholder="Ej. 76543210" type="search" inputmode="numeric" maxlength="8" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="err-a-dni">
               <span class="inscripcion-field-error" id="err-a-dni" role="alert" hidden></span>
             </div>
           </div>
@@ -1641,7 +1647,7 @@
   <script src="../js/admin.js?v=20261207k"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
   <script src="../js/inscripcion-foto.js?v=20261207h"></script>
-  <script src="../js/inscripcion.js?v=20261207m"></script>
+  <script src="../js/inscripcion.js?v=20261207n"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
   <script src="../js/admin-cobranzas.js?v=20261206b"></script>
   <script src="../js/admin-uniformes.js?v=20261206b"></script>

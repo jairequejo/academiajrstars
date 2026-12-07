@@ -1121,6 +1121,11 @@ html, body {
   overscroll-behavior-x: none;
 }
 
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 @media (max-width: 768px) {
   body.is-keyboard-open .bottom-nav {
     display: none !important;

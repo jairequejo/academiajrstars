@@ -6,6 +6,7 @@
 body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 
 .inscripcion-dialog {
+  position: relative;
   width: min(780px, calc(100vw - 1.5rem));
   max-width: none;
   max-height: calc(100dvh - 1.5rem);
@@ -21,6 +22,10 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 .inscripcion-dialog[open] { display: flex; flex-direction: column; }
 .inscripcion-dialog::backdrop { background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px); }
 .inscripcion-dialog [hidden] { display: none !important; }
+.inscripcion-dialog input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
 
 .inscripcion-sr-control {
   position: absolute !important;
@@ -47,27 +52,27 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 0 1.75rem 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: 0.5rem;
+  margin: 0 1.75rem 0.6rem;
+  padding: 0.5rem 0.85rem;
   background: #fef9c3;
   border: 2px solid #ca8a04;
-  border-radius: 14px !important;
+  border-radius: 12px !important;
   color: #422006;
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   font-weight: 700;
   flex-shrink: 0;
 }
 .inscripcion-draft-banner p { margin: 0; }
 .inscripcion-draft-clear {
-  min-height: 48px;
-  padding: 0.55rem 1rem;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
   background: #ffffff;
   color: #0f172a;
   border: 2px solid #0f172a;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
@@ -76,20 +81,71 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 .inscripcion-draft-clear:focus-visible { outline: 3px solid #da1212; outline-offset: 2px; }
 
 .inscripcion-close-confirm {
-  margin: 0 1.75rem 0.75rem;
-  padding: 1rem;
-  background: #fff1f2;
-  border: 2px solid #dc2626;
-  border-radius: 14px !important;
-  color: #7f1d1d;
-  flex-shrink: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1.25rem;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(4px);
 }
-.inscripcion-close-confirm p { margin: 0 0 0.75rem; font-size: 0.96rem; font-weight: 800; }
-.inscripcion-close-confirm-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.inscripcion-confirm-exit { background: #0f172a !important; color: #ffffff !important; border-color: #0f172a !important; }
-.inscripcion-confirm-discard { background: #ffffff !important; color: #b91c1c !important; border-color: #dc2626 !important; }
+.inscripcion-close-confirm-card {
+  width: min(100%, 380px);
+  padding: 1.35rem 1.25rem;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+  color: #0f172a;
+  display: grid;
+  gap: 0.75rem;
+}
+.inscripcion-close-confirm-card h3 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #0f172a;
+  text-transform: none;
+}
+.inscripcion-close-confirm-copy {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #475569;
+}
+.inscripcion-close-confirm-actions {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+.inscripcion-close-confirm-actions .btn {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+.inscripcion-confirm-stay {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 2px solid #cbd5e1 !important;
+}
+.inscripcion-confirm-exit {
+  background: #091d45 !important;
+  color: #ffffff !important;
+  border: 2px solid #091d45 !important;
+}
+.inscripcion-confirm-discard {
+  background: #ffffff !important;
+  color: #b91c1c !important;
+  border: 2px solid #fecaca !important;
+}
 
 .inscripcion-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.inscripcion-progress-bar { flex-shrink: 0; }
+.inscripcion-close-compact { display: none; }
 .inscripcion-progress {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -573,12 +629,20 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  .inscripcion-header { padding: 1.1rem 1.15rem 0.85rem; }
-  .inscripcion-draft-banner, .inscripcion-close-confirm { margin-inline: 1.15rem; }
-  .inscripcion-message { margin: 0 1.15rem 0.65rem; font-size: 0.9rem; }
-  .inscripcion-progress { padding: 0 1rem 0.85rem; gap: 0.35rem; }
-  .inscripcion-step-btn { flex-direction: column; justify-content: center; text-align: center; gap: 0.25rem; padding: 0.45rem 0.25rem; font-size: 0.78rem; }
-  .inscripcion-content { padding: 1.15rem; }
+  .inscripcion-header {
+    padding: 0.7rem 1rem 0.5rem;
+    max-height: 170px;
+    overflow: hidden;
+    transition: max-height 0.18s ease, opacity 0.15s ease, padding 0.18s ease;
+  }
+  .inscripcion-subtitle { font-size: 0.84rem; line-height: 1.3; }
+  .inscripcion-close { width: 40px; height: 40px; font-size: 1.1rem; }
+  .inscripcion-draft-banner { margin-inline: 1rem; }
+  .inscripcion-message { margin: 0 1rem 0.55rem; font-size: 0.9rem; }
+  .inscripcion-progress { padding: 0 0.8rem 0.6rem; gap: 0.3rem; }
+  .inscripcion-step-btn { flex-direction: column; justify-content: center; text-align: center; gap: 0.2rem; min-height: 42px; padding: 0.3rem 0.2rem; font-size: 0.74rem; }
+  .inscripcion-progress .step-number { width: 24px; height: 24px; font-size: 0.78rem; }
+  .inscripcion-content { padding: 1rem; }
   .inscripcion-fields, .inscripcion-uniforme-box { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
   .inscripcion-dob-grid { grid-template-columns: minmax(0, 1fr); gap: 0.55rem; }
   .inscripcion-choice-grid--3 { grid-template-columns: minmax(0, 1fr); }
@@ -586,10 +650,86 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
   .inscripcion-amount-row { grid-template-columns: minmax(0, 1fr); }
   .inscripcion-total-breakdown { grid-template-columns: minmax(0, 1fr); }
   .inscripcion-summary > div { grid-template-columns: 92px minmax(0, 1fr); gap: 0.5rem; }
-  .inscripcion-footer { padding: 0.9rem 1.15rem; gap: 0.6rem; flex-wrap: wrap; }
-  .inscripcion-actions { flex: 1; }
-  .inscripcion-dialog .btn { padding: 0.7rem 1rem !important; }
+  .inscripcion-footer {
+    padding: 0.5rem 0.85rem;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
+  .inscripcion-step-count { display: none; }
+  .inscripcion-actions {
+    flex: 1;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+  .inscripcion-dialog .inscripcion-actions .btn {
+    min-height: 44px;
+    padding: 0.55rem 0.85rem !important;
+    font-size: 0.92rem !important;
+    white-space: nowrap;
+  }
+  .inscripcion-actions .inscripcion-back { flex: 0 0 auto; }
+  .inscripcion-actions .inscripcion-primary { flex: 1; justify-content: center; }
   .inscripcion-success { padding: 1.15rem; }
+
+  .inscripcion-dialog.is-scrolled .inscripcion-header {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-progress-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.7rem;
+    border-bottom: 2px solid #e2e8f0;
+    background: #ffffff;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-progress {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border-bottom: 0;
+    gap: 0.25rem;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-progress li {
+    flex: 1;
+    min-width: 0;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-progress li[aria-current="step"] {
+    flex: 1.9;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-step-btn {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 36px;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.74rem;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-progress li:not([aria-current="step"]) .inscripcion-step-btn span:not(.step-number) {
+    display: none;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-step-btn span:not(.step-number) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-progress .step-number {
+    width: 22px;
+    height: 22px;
+    font-size: 0.74rem;
+  }
+  .inscripcion-dialog.is-scrolled .inscripcion-close-compact {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
 
   .inscripcion-dialog.is-keyboard-open .inscripcion-header {
     padding: 0.55rem 1rem 0.45rem;
