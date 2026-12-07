@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261207r';
+const ADMIN_VERSION = '20261207s';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -35,10 +35,10 @@ const ADMIN_SHELL = [
   '../js/admin-sedes.js?v=20261207o',
   '../js/admin-select.js?v=20261207m',
   '../js/admin-excel.js?v=20261207p',
-  '../js/admin.js?v=20261207p',
+  '../js/admin.js?v=20261207s',
   '../js/inscripcion.js?v=20261207r',
   '../js/inscripcion-foto.js?v=20261207q',
-  '../js/inscripcion-boleta.js?v=20261207o',
+  '../js/inscripcion-boleta.js?v=20261207s',
   '../js/alumno-ficha.js?v=20261206b',
   '../css/alumno-ficha.css?v=20261206b',
   '../js/admin-configuracion.js?v=20261206b',

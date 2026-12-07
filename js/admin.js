@@ -886,32 +886,39 @@ async function crearAlumno() {
 
       const sumaTotal = pagoMat + pagoUni + pagoPrimerMes;
       const phoneDigits = telefono.replace(/\D/g, '');
+      const portalUrl = codigo_qr ? getPortalCredentialUrl(codigo_qr) : '';
+
+      let whatsappText = `Hola! ⚽ Bienvenidos a la familia *JR Stars*.\n\n`;
+      whatsappText += `👦 *Alumno:* ${nombre}\n`;
+      if (dni) whatsappText += `🪪 *DNI:* ${dni}\n`;
+      const detalleGrupo = [sede, categoria && `Cat. ${categoria}`, horario, turno, grupo && `Grupo ${grupo}`].filter(Boolean).join(' · ');
+      if (detalleGrupo) whatsappText += `🏟️ *Entrenamiento:* ${detalleGrupo}\n`;
+      if (uniformeQuiere) {
+          const uniPartes = [uniformeTipo, uniformeDorsalName && `Polo: ${uniformeDorsalName}`, uniformeDorsalNumber !== null && `#${uniformeDorsalNumber}`].filter(Boolean).join(' · ');
+          whatsappText += `👕 *Uniforme:* ${uniPartes}\n`;
+      }
+      whatsappText += `\n🧾 *Boleta de Inscripción:*\n`;
+      if (pagoMat > 0) whatsappText += `✅ Matrícula: S/ ${pagoMat.toFixed(2)}\n`;
+      if (pagoUni > 0) whatsappText += `✅ Uniforme: S/ ${pagoUni.toFixed(2)}\n`;
+      if (pagoPrimerMes > 0) whatsappText += `✅ Entrenamiento (Mes actual): S/ ${pagoPrimerMes.toFixed(2)}\n`;
+      whatsappText += `*Total Abonado:* S/ ${sumaTotal.toFixed(2)} (${metodo})\n\n`;
+      whatsappText += `🗓️ Su próxima mensualidad regular (S/ ${pagoMes.toFixed(2)}) corresponde al mes de *${mesSiguienteStr}* (tienen hasta el 15 de cada mes para cancelar).\n`;
+      if (portalUrl) {
+          whatsappText += `\n🔗 *Portal del Jugador (acceso directo):*\n${portalUrl}\n`;
+      }
+      whatsappText += `\n📎 Te comparto también la imagen de tu boleta y ficha para que confirmes que todos los datos están correctos.\n`;
+      whatsappText += `¡A darle con todo en los entrenamientos! 🌟`;
+
       let whatsappUrl = '';
       if (phoneDigits) {
           const phoneParam = (phoneDigits.length === 9) ? '51' + phoneDigits : phoneDigits;
-          let msg = `Hola! ⚽ Bienvenidos a la familia *JR Stars*.\n\n`;
-          msg += `👦 *Alumno:* ${nombre}\n`;
-          if (dni) msg += `🪪 *DNI:* ${dni}\n`;
-          const detalleGrupo = [sede, categoria && `Cat. ${categoria}`, horario, turno, grupo && `Grupo ${grupo}`].filter(Boolean).join(' · ');
-          if (detalleGrupo) msg += `🏟️ *Entrenamiento:* ${detalleGrupo}\n`;
-          if (uniformeQuiere) {
-              const uniPartes = [uniformeTipo, uniformeDorsalName && `Polo: ${uniformeDorsalName}`, uniformeDorsalNumber !== null && `#${uniformeDorsalNumber}`].filter(Boolean).join(' · ');
-              msg += `👕 *Uniforme:* ${uniPartes}\n`;
-          }
-          msg += `\n🧾 *Boleta de Inscripción:*\n`;
-          if (pagoMat > 0) msg += `✅ Matrícula: S/ ${pagoMat.toFixed(2)}\n`;
-          if (pagoUni > 0) msg += `✅ Uniforme: S/ ${pagoUni.toFixed(2)}\n`;
-          if (pagoPrimerMes > 0) msg += `✅ Entrenamiento (Mes actual): S/ ${pagoPrimerMes.toFixed(2)}\n`;
-          msg += `*Total Abonado:* S/ ${sumaTotal.toFixed(2)} (${metodo})\n\n`;
-          msg += `🗓️ Su próxima mensualidad regular (S/ ${pagoMes.toFixed(2)}) corresponde al mes de *${mesSiguienteStr}* (tienen hasta el 15 de cada mes para cancelar).\n\n`;
-          msg += `📎 Te comparto también la imagen de tu boleta y ficha para que confirmes que todos los datos están correctos.\n`;
-          msg += `¡A darle con todo en los entrenamientos! 🌟`;
-
-          whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
+          whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(whatsappText)}`;
       }
       window._lastInscripcionResult = {
           studentId: nuevo_alumno.id,
           codigoQr: codigo_qr,
+          portalUrl,
+          whatsappText,
           nombre,
           firstNames,
           lastNames,

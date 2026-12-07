@@ -1,7 +1,7 @@
 // Generador de Constancia y Boleta de Inscripción JR Stars en PNG (1080×1560).
 (() => {
   const WIDTH = 1080;
-  const HEIGHT = 1560;
+  const MIN_HEIGHT = 1560;
   const UNIFORM_LABELS = {
     completo: 'Completo (polo + short + medias)',
     polo: 'Solo polo',
@@ -134,8 +134,6 @@
     if (!result || typeof result !== 'object') return null;
 
     const canvas = document.createElement('canvas');
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
     const ctx = canvas.getContext('2d');
 
     const [logoImg, photoImg] = await Promise.all([
@@ -143,29 +141,65 @@
       loadImageSafe(result.photoDataUrl || '')
     ]);
 
+    const margin = 48;
+    const cardW = WIDTH - margin * 2;
+    const uni = result.uniforme || {};
+    const uniWanted = Boolean(uni.quiere);
+
+    const headerH = 232;
+    const studentCardH = 440;
+    const parentCardH = 230;
+    const uniCardH = uniWanted ? 152 : 102;
+    const payCardY = 278 + studentCardH + 26 + parentCardH + 26 + uniCardH + 26;
+
+    const nextMonthLabel = result.mesSiguiente || 'próximo mes';
+    const nextFeeText = `Próxima mensualidad regular (S/ ${Number(result.pagoMesRegular || 0).toFixed(2)}): ${nextMonthLabel} (hasta el 15 de cada mes).`;
+    ctx.font = '700 20px Inter, system-ui, sans-serif';
+    const nextFeeLines = wrapLines(ctx, nextFeeText, cardW - 64, 2);
+
+    const rowsStartOffset = 96;
+    const rowStep = 42;
+    const totalBoxOffset = rowsStartOffset + 3 * rowStep + 10; // 232
+    const totalBoxH = 84;
+    const nextFeeOffset = totalBoxOffset + totalBoxH + 38; // 354
+    const payCardH = nextFeeOffset + (nextFeeLines.length * 28) + 18;
+    const payCardBottom = payCardY + payCardH;
+    const finalHeight = Math.max(MIN_HEIGHT, payCardBottom + 118);
+
+    canvas.width = WIDTH;
+    canvas.height = finalHeight;
+
     // Fondo general
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillRect(0, 0, WIDTH, finalHeight);
 
     // Encabezado oficial JR Stars (azul marino + dorado, sin rojo sobre azul)
     ctx.fillStyle = '#091d45';
-    ctx.fillRect(0, 0, WIDTH, 232);
+    ctx.fillRect(0, 0, WIDTH, headerH);
     ctx.fillStyle = '#f5a623';
-    ctx.fillRect(0, 232, WIDTH, 10);
+    ctx.fillRect(0, headerH, WIDTH, 10);
 
     if (logoImg) {
+      const box = 132;
+      const natW = logoImg.naturalWidth || logoImg.width || box;
+      const natH = logoImg.naturalHeight || logoImg.height || box;
+      const scale = Math.min(box / natW, box / natH);
+      const drawW = Math.round(natW * scale);
+      const drawH = Math.round(natH * scale);
+      const drawX = 50 + Math.round((box - drawW) / 2);
+      const drawY = 50 + Math.round((box - drawH) / 2);
       ctx.save();
-      ctx.drawImage(logoImg, 54, 46, 114, 138);
+      ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
       ctx.restore();
     }
 
-    const headerTextX = logoImg ? 192 : 56;
+    const headerTextX = logoImg ? 202 : 56;
     ctx.fillStyle = '#f5a623';
     ctx.font = '800 21px Inter, system-ui, sans-serif';
     ctx.fillText('ACADEMIA DE FÚTBOL JR STARS · CAJAMARCA', headerTextX, 82);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 42px Inter, system-ui, sans-serif';
+    ctx.font = '900 40px Inter, system-ui, sans-serif';
     ctx.fillText('CONSTANCIA Y BOLETA', headerTextX, 134);
     ctx.fillText('DE INSCRIPCIÓN', headerTextX, 182);
 
@@ -181,12 +215,9 @@
     ctx.fillText(`Emitida: ${emittedDate}`, WIDTH - 54, 124);
     ctx.textAlign = 'left';
 
-    const margin = 48;
-    const cardW = WIDTH - margin * 2;
     let cursorY = 278;
 
     // ── Tarjeta 1: Datos del alumno (+ Foto carné si existe) ──
-    const studentCardH = 440;
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, margin, cursorY, cardW, studentCardH, 24);
     ctx.fill();
@@ -204,10 +235,25 @@
     const infoW = hasPhoto ? (cardW - 64 - photoW - 28) : (cardW - 64);
 
     if (hasPhoto) {
+      const pNatW = photoImg.naturalWidth || photoImg.width || photoW;
+      const pNatH = photoImg.naturalHeight || photoImg.height || photoH;
+      const targetRatio = photoW / photoH;
+      const srcRatio = pNatW / pNatH;
+      let sx = 0;
+      let sy = 0;
+      let sw = pNatW;
+      let sh = pNatH;
+      if (srcRatio > targetRatio) {
+        sw = pNatH * targetRatio;
+        sx = (pNatW - sw) / 2;
+      } else if (srcRatio < targetRatio) {
+        sh = pNatW / targetRatio;
+        sy = (pNatH - sh) / 2;
+      }
       ctx.save();
       drawRoundedRect(ctx, photoX, photoY, photoW, photoH, 16);
       ctx.clip();
-      ctx.drawImage(photoImg, photoX, photoY, photoW, photoH);
+      ctx.drawImage(photoImg, sx, sy, sw, sh, photoX, photoY, photoW, photoH);
       ctx.restore();
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#153a79';
@@ -245,7 +291,6 @@
     cursorY += studentCardH + 26;
 
     // ── Tarjeta 2: Apoderado y observaciones ──
-    const parentCardH = 230;
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, margin, cursorY, cardW, parentCardH, 24);
     ctx.fill();
@@ -265,9 +310,6 @@
     cursorY += parentCardH + 26;
 
     // ── Tarjeta 3: Uniforme (si pidió) o espacio optimizado ──
-    const uni = result.uniforme || {};
-    const uniWanted = Boolean(uni.quiere);
-    const uniCardH = uniWanted ? 148 : 96;
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, margin, cursorY, cardW, uniCardH, 24);
     ctx.fill();
@@ -296,8 +338,7 @@
 
     cursorY += uniCardH + 26;
 
-    // ── Tarjeta 4: Boleta de pago ──
-    const payCardH = HEIGHT - cursorY - 122;
+    // ── Tarjeta 4: Boleta de pago (altura calculada sin colisiones) ──
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, margin, cursorY, cardW, payCardH, 24);
     ctx.fill();
@@ -305,9 +346,9 @@
     ctx.strokeStyle = '#cbd5e1';
     ctx.stroke();
 
-    drawSectionHeader(ctx, 'Boleta de pago inicial', margin + 32, cursorY + 44, cardW - 64);
+    drawSectionHeader(ctx, 'Boleta de pago inicial', margin + 32, cursorY + 46, cardW - 64);
 
-    let lineY = cursorY + 94;
+    let lineY = cursorY + rowsStartOffset;
     const rows = [
       ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`],
       [`Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`],
@@ -322,53 +363,59 @@
       ctx.font = '800 23px Inter, system-ui, sans-serif';
       ctx.fillText(amount, margin + cardW - 32, lineY);
       ctx.textAlign = 'left';
-      lineY += 40;
+      lineY += rowStep;
     });
 
     // Caja total azul marino
-    const totalBoxY = lineY + 8;
-    const totalBoxH = 82;
+    const totalBoxY = cursorY + totalBoxOffset;
     ctx.fillStyle = '#091d45';
     drawRoundedRect(ctx, margin + 28, totalBoxY, cardW - 56, totalBoxH, 16);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 23px Inter, system-ui, sans-serif';
-    ctx.fillText(`TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`, margin + 52, totalBoxY + 50);
+    ctx.fillText(`TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`, margin + 52, totalBoxY + 51);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#f5a623';
     ctx.font = '900 34px Inter, system-ui, sans-serif';
-    ctx.fillText(`S/ ${Number(result.totalPagado || 0).toFixed(2)}`, margin + cardW - 52, totalBoxY + 53);
+    ctx.fillText(`S/ ${Number(result.totalPagado || 0).toFixed(2)}`, margin + cardW - 52, totalBoxY + 54);
     ctx.textAlign = 'left';
 
-    const nextFeeY = totalBoxY + totalBoxH + 34;
+    const nextFeeY = cursorY + nextFeeOffset;
     ctx.fillStyle = '#153a79';
     ctx.font = '700 20px Inter, system-ui, sans-serif';
-    const nextMonthLabel = result.mesSiguiente || 'próximo mes';
-    ctx.fillText(
-      `Próxima mensualidad regular (S/ ${Number(result.pagoMesRegular || 0).toFixed(2)}): ${nextMonthLabel} (hasta el 15 de cada mes).`,
-      margin + 32,
-      nextFeeY
-    );
+    nextFeeLines.forEach((line, idx) => {
+      ctx.fillText(line, margin + 32, nextFeeY + idx * 28);
+    });
 
-    // Pie de confirmación
+    // Pie de confirmación (siempre debajo de Tarjeta 4 con >= 52px de aire)
+    const footerY1 = finalHeight - 66;
+    const footerY2 = finalHeight - 34;
     ctx.fillStyle = '#475569';
     ctx.font = '600 19px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       'Por favor revisa que todos los datos sean correctos. Si hay algún cambio, escríbenos.',
       WIDTH / 2,
-      HEIGHT - 64
+      footerY1
     );
     ctx.fillStyle = '#091d45';
     ctx.font = '800 19px Inter, system-ui, sans-serif';
-    ctx.fillText('academiajrstars.com  ·  WhatsApp +51 955 515 693', WIDTH / 2, HEIGHT - 34);
+    ctx.fillText('academiajrstars.com  ·  WhatsApp +51 955 515 693', WIDTH / 2, footerY2);
     ctx.textAlign = 'left';
 
     lastDataUrl = canvas.toDataURL('image/png');
     lastFilename = `boleta-jr-stars-${slugify(result.nombre)}.png`;
-    lastShareText = `Constancia y boleta de inscripción JR Stars — ${result.nombre || 'Alumno'}`;
+    if (result.whatsappText) {
+      lastShareText = result.whatsappText;
+    } else {
+      const fallbackParts = [`Constancia y boleta de inscripción JR Stars — ${result.nombre || 'Alumno'}`];
+      if (result.portalUrl) {
+        fallbackParts.push(`🔗 Portal del Jugador (acceso directo): ${result.portalUrl}`);
+      }
+      lastShareText = fallbackParts.join('\n\n');
+    }
 
     lastBlob = await new Promise((resolve) => {
       canvas.toBlob((blob) => resolve(blob || dataUrlToBlob(lastDataUrl)), 'image/png');
