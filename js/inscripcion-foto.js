@@ -4,6 +4,13 @@
   if (!panel) return;
 
   const byId = (id) => document.getElementById(id);
+  const fotoSheet = byId('foto-sheet');
+  const openSheetBtn = byId('foto-open-sheet');
+  const closeSheetBtn = byId('foto-sheet-close');
+  const quickRemoveBtn = byId('foto-quick-remove');
+  const miniPreview = byId('foto-mini-preview');
+  const miniPlaceholder = byId('foto-mini-placeholder');
+  const launcherHint = byId('foto-launcher-hint');
   const consent = byId('foto-consent');
   const consentBox = byId('foto-consent-box');
   const badge = byId('foto-badge');
@@ -127,9 +134,53 @@
     context.drawImage(source, left, top, cropWidth, cropHeight);
   }
 
+  function syncLauncher() {
+    if (selected) {
+      if (miniPreview) {
+        miniPreview.src = selected;
+        miniPreview.hidden = false;
+      }
+      if (miniPlaceholder) miniPlaceholder.hidden = true;
+      if (quickRemoveBtn) quickRemoveBtn.hidden = false;
+      if (openSheetBtn) openSheetBtn.textContent = 'Cambiar o encuadrar foto';
+      if (launcherHint) launcherHint.textContent = 'Foto carné confirmada. Se guardará al inscribir.';
+    } else {
+      if (miniPreview) {
+        miniPreview.removeAttribute('src');
+        miniPreview.hidden = true;
+      }
+      if (miniPlaceholder) miniPlaceholder.hidden = false;
+      if (quickRemoveBtn) quickRemoveBtn.hidden = true;
+      if (openSheetBtn) openSheetBtn.textContent = 'Tomar o elegir foto';
+      if (launcherHint) launcherHint.textContent = 'Abre la cámara con marco carné o elige una foto.';
+    }
+  }
+
+  function openSheet() {
+    if (!fotoSheet) return;
+    fotoSheet.hidden = false;
+    controls();
+    setTimeout(() => {
+      (consent.checked ? camera : consent)?.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function closeSheet({ keepConfirmed = true } = {}) {
+    setEditing(false);
+    stopCamera();
+    if (fotoSheet) fotoSheet.hidden = true;
+    if (!keepConfirmed || !selected) {
+      clearImage();
+    } else {
+      controls();
+      syncLauncher();
+    }
+    openSheetBtn?.focus({ preventScroll: true });
+  }
+
   function invalidate() {
     selected = '';
-    use.textContent = 'Usar esta foto';
+    use.textContent = 'Confirmar foto ✓';
     stage.classList.remove('is-approved');
     panel.classList.remove('is-approved');
     if (stream) {
@@ -139,6 +190,7 @@
     } else {
       setBadge('Opcional');
     }
+    syncLauncher();
   }
 
   function controls() {
@@ -161,7 +213,7 @@
         stageHint.textContent = 'Arrastra con 1 dedo o pellizca con 2 para hacer zoom';
         stageHint.hidden = false;
       } else if (hasSource && !selected) {
-        stageHint.textContent = 'Toca «Usar esta foto» o «Ajustar encuadre»';
+        stageHint.textContent = 'Toca «Confirmar foto ✓» o «Ajustar encuadre»';
         stageHint.hidden = false;
       } else {
         stageHint.hidden = true;
@@ -312,7 +364,7 @@
     invalidate();
     draw();
     controls();
-    say('Revisa la foto y pulsa «Usar esta foto», o toca «Ajustar encuadre» para acomodarla.');
+    say('Revisa la foto y pulsa «Confirmar foto ✓», o toca «Ajustar encuadre» para acomodarla.');
   });
 
   editToggle?.addEventListener('click', () => {
@@ -324,7 +376,7 @@
     say(
       editing
         ? 'Modo ajuste activado: mueve la foto con 1 dedo o pellizca con 2 dedos para acercar.'
-        : 'Encuadre bloqueado para bajar la pantalla sin mover la foto. Pulsa «Usar esta foto» cuando esté lista.',
+        : 'Encuadre bloqueado para bajar la pantalla sin mover la foto. Pulsa «Confirmar foto ✓» cuando esté lista.',
     );
   });
 
@@ -442,7 +494,12 @@
     controls();
     use.textContent = 'Foto lista ✓';
     setBadge('Foto lista ✓', 'ok');
+    syncLauncher();
     say('Foto carné lista. Se guardará en la ficha al finalizar la inscripción.');
+    if (fotoSheet) {
+      fotoSheet.hidden = true;
+      openSheetBtn?.focus({ preventScroll: true });
+    }
   });
 
   function clearImage() {
@@ -460,6 +517,9 @@
   }
 
   remove.addEventListener('click', clearImage);
+  openSheetBtn?.addEventListener('click', openSheet);
+  closeSheetBtn?.addEventListener('click', () => closeSheet({ keepConfirmed: true }));
+  quickRemoveBtn?.addEventListener('click', clearImage);
 
   consent.addEventListener('change', () => {
     consentBox?.classList.remove('is-attention');
@@ -481,6 +541,7 @@
   byId('inscripcion-dialog').addEventListener('close', () => {
     setEditing(false);
     stopCamera();
+    if (fotoSheet) fotoSheet.hidden = true;
     controls();
   });
 
@@ -548,11 +609,15 @@
   window.inscripcionFoto = {
     save,
     showResult,
+    openSheet,
+    closeSheet,
+    isSheetOpen: () => Boolean(fotoSheet && !fotoSheet.hidden),
+    getPhotoDataUrl: () => selected,
     hasPhoto: () => !!source || !!selected || cameraPending || loading,
     validate() {
       if ((source && !selected) || loading || cameraPending) {
-        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        say('Confirma con «Usar esta foto» o pulsa «Quitar foto» para continuar sin ella.');
+        openSheet();
+        say('Confirma con «Confirmar foto ✓» o pulsa «Quitar foto» para continuar sin ella.');
         status.focus();
         return false;
       }
@@ -568,10 +633,12 @@
       consent.checked = false;
       consentBox?.classList.remove('is-attention');
       byId('foto-native').hidden = true;
+      if (fotoSheet) fotoSheet.hidden = true;
       lastStudentId = null;
       successStatus.hidden = true;
       retry.hidden = true;
       download.hidden = true;
+      syncLauncher();
     },
   };
 })();

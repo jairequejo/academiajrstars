@@ -48,6 +48,11 @@
   const successNoPhoneEl = document.getElementById('inscripcion-success-no-phone');
   const successAnotherBtn = document.getElementById('inscripcion-success-another');
   const successListBtn = document.getElementById('inscripcion-success-list');
+  const boletaWrapEl = document.getElementById('inscripcion-boleta-wrap');
+  const boletaPreviewEl = document.getElementById('inscripcion-boleta-preview');
+  const boletaHintEl = document.getElementById('inscripcion-boleta-hint');
+  const boletaShareBtn = document.getElementById('inscripcion-boleta-share');
+  const boletaDownloadBtn = document.getElementById('inscripcion-boleta-download');
 
   const birthInput = document.getElementById('a-fecha-nacimiento');
   const birthDay = document.getElementById('a-nac-dia');
@@ -287,6 +292,21 @@
     });
     renderDobGrid(tab);
     dobPanel.hidden = false;
+    scrollIntoContentView(dobPanel);
+  }
+
+  function scrollIntoContentView(el) {
+    if (!el || !content || el.hidden) return;
+    window.requestAnimationFrame(() => {
+      const contentRect = content.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      if (elRect.bottom > contentRect.bottom - 12) {
+        const delta = Math.min(elRect.top - contentRect.top - 12, elRect.bottom - contentRect.bottom + 18);
+        if (delta > 0) content.scrollBy({ top: delta, behavior: 'smooth' });
+      } else if (elRect.top < contentRect.top + 8) {
+        content.scrollBy({ top: elRect.top - contentRect.top - 12, behavior: 'smooth' });
+      }
+    });
   }
 
   function selectDobValue(tab, value) {
@@ -434,6 +454,9 @@
     syncChoiceCards('a-uniforme-quiere');
     syncChoiceCards('a-uniforme-tipo');
     updateTotalSummary();
+    if (quiere && step === 3 && dialog.open) {
+      scrollIntoContentView(uniformeDetalle);
+    }
   }
 
   function parseAmount(el) {
@@ -740,7 +763,17 @@
     }
   }
 
+  function clearBoletaUi() {
+    window.inscripcionBoleta?.clear();
+    if (boletaWrapEl) boletaWrapEl.hidden = true;
+    if (boletaPreviewEl) boletaPreviewEl.removeAttribute('src');
+    if (boletaHintEl) boletaHintEl.hidden = true;
+    if (boletaShareBtn) boletaShareBtn.hidden = true;
+    if (boletaDownloadBtn) boletaDownloadBtn.hidden = true;
+  }
+
   function showFormView() {
+    clearBoletaUi();
     if (successSection) successSection.hidden = true;
     form.hidden = false;
     if (closeConfirm) closeConfirm.hidden = true;
@@ -767,11 +800,27 @@
         successWaEl.href = result.whatsappUrl;
         successWaEl.hidden = false;
         successNoPhoneEl.hidden = true;
+        if (boletaHintEl) boletaHintEl.hidden = false;
       } else {
         successWaEl.href = '#';
         successWaEl.hidden = true;
         successNoPhoneEl.hidden = false;
+        if (boletaHintEl) boletaHintEl.hidden = true;
       }
+    }
+
+    if (window.inscripcionBoleta?.generate) {
+      window.inscripcionBoleta.generate(result).then((boleta) => {
+        if (!boleta?.dataUrl || successSection.hidden) return;
+        if (boletaPreviewEl) boletaPreviewEl.src = boleta.dataUrl;
+        if (boletaWrapEl) boletaWrapEl.hidden = false;
+        if (boletaDownloadBtn) boletaDownloadBtn.hidden = false;
+        if (boletaShareBtn) {
+          boletaShareBtn.hidden = !window.inscripcionBoleta.canShareFile();
+        }
+      }).catch((err) => {
+        console.warn('No se pudo generar vista previa de boleta:', err);
+      });
     }
 
     successSection.hidden = false;
@@ -804,6 +853,11 @@
   function attemptCloseDialog(event) {
     if (saving) {
       event?.preventDefault();
+      return;
+    }
+    if (window.inscripcionFoto?.isSheetOpen?.()) {
+      event?.preventDefault();
+      window.inscripcionFoto.closeSheet();
       return;
     }
     if (successSection && !successSection.hidden) {
@@ -1031,7 +1085,19 @@
   });
 
   // Pantalla de éxito: acciones
+  successWaEl?.addEventListener('click', () => {
+    if (window.inscripcionBoleta?.getDataUrl?.()) {
+      window.inscripcionBoleta.download();
+    }
+  });
+  boletaDownloadBtn?.addEventListener('click', () => {
+    window.inscripcionBoleta?.download();
+  });
+  boletaShareBtn?.addEventListener('click', async () => {
+    await window.inscripcionBoleta?.share();
+  });
   successAnotherBtn?.addEventListener('click', () => {
+    clearBoletaUi();
     applyDefaultValues();
     clearDraftStorage();
     step = 0;
@@ -1076,6 +1142,7 @@
       const created = await window.crearAlumno();
       if (created === true) {
         const result = window._lastInscripcionResult || {};
+        result.photoDataUrl = window.inscripcionFoto?.getPhotoDataUrl?.() || '';
         const photoResult = await window.inscripcionFoto?.save(result.studentId);
         clearDraftStorage();
         applyDefaultValues({ keepPhoto: true });

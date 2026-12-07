@@ -274,6 +274,9 @@
   addBtn?.addEventListener('click', () => {
     if (newWrap) newWrap.hidden = false;
     addBtn.hidden = true;
+    window.requestAnimationFrame(() => {
+      newWrap?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
     newInput?.focus();
   });
 

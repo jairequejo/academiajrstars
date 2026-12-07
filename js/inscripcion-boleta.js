@@ -1,0 +1,449 @@
+// Generador de Constancia y Boleta de Inscripción JR Stars en PNG (1080×1560).
+(() => {
+  const WIDTH = 1080;
+  const HEIGHT = 1560;
+  const UNIFORM_LABELS = {
+    completo: 'Completo (polo + short + medias)',
+    polo: 'Solo polo',
+    short: 'Solo short',
+    medias: 'Solo medias'
+  };
+  const HORARIO_LABELS = {
+    LMV: 'Lun · Mié · Vie',
+    MJS: 'Mar · Jue · Sáb'
+  };
+
+  let lastDataUrl = '';
+  let lastBlob = null;
+  let lastFile = null;
+  let lastFilename = 'boleta-inscripcion-jr-stars.png';
+  let lastShareText = '';
+
+  function formatIsoToHuman(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || 'Por asignar';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function calculateAge(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    const now = new Date();
+    let age = now.getFullYear() - y;
+    if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+    if (age < 0 || age > 99) return '';
+    return age === 1 ? '1 año' : `${age} años`;
+  }
+
+  function slugify(text) {
+    return String(text || 'alumno')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'alumno';
+  }
+
+  function loadImageSafe(src) {
+    return new Promise((resolve) => {
+      if (!src) return resolve(null);
+      const img = new Image();
+      if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function wrapLines(ctx, text, maxWidth, maxLines = 3) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return ['—'];
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+        if (lines.length === maxLines - 1) break;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    const consumedWords = lines.join(' ').split(/\s+/).length;
+    if (consumedWords < words.length && lines.length) {
+      let last = lines[lines.length - 1];
+      while (last.length > 3 && ctx.measureText(`${last}…`).width > maxWidth) {
+        last = last.slice(0, -1);
+      }
+      lines[lines.length - 1] = `${last}…`;
+    }
+    return lines;
+  }
+
+  function drawSectionHeader(ctx, title, x, y, width) {
+    ctx.fillStyle = '#091d45';
+    ctx.font = '800 22px Inter, system-ui, sans-serif';
+    ctx.fillText(title.toUpperCase(), x, y);
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(x, y + 10, 58, 4);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(x + 68, y + 11, width - 68, 2);
+  }
+
+  function drawField(ctx, label, value, x, y, maxWidth, multiLine = 2) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 18px Inter, system-ui, sans-serif';
+    ctx.fillText(label.toUpperCase(), x, y);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 25px Inter, system-ui, sans-serif';
+    const lines = wrapLines(ctx, value || 'Por asignar', maxWidth, multiLine);
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, x, y + 31 + idx * 30);
+    });
+    return lines.length * 30 + 38;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const bin = atob(parts[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  async function generate(result) {
+    if (!result || typeof result !== 'object') return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    const ctx = canvas.getContext('2d');
+
+    const [logoImg, photoImg] = await Promise.all([
+      loadImageSafe('../img/escudo-192.png'),
+      loadImageSafe(result.photoDataUrl || '')
+    ]);
+
+    // Fondo general
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Encabezado oficial JR Stars (azul marino + dorado, sin rojo sobre azul)
+    ctx.fillStyle = '#091d45';
+    ctx.fillRect(0, 0, WIDTH, 232);
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(0, 232, WIDTH, 10);
+
+    if (logoImg) {
+      ctx.save();
+      ctx.drawImage(logoImg, 54, 46, 114, 138);
+      ctx.restore();
+    }
+
+    const headerTextX = logoImg ? 192 : 56;
+    ctx.fillStyle = '#f5a623';
+    ctx.font = '800 21px Inter, system-ui, sans-serif';
+    ctx.fillText('ACADEMIA DE FÚTBOL JR STARS · CAJAMARCA', headerTextX, 82);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 42px Inter, system-ui, sans-serif';
+    ctx.fillText('CONSTANCIA Y BOLETA', headerTextX, 134);
+    ctx.fillText('DE INSCRIPCIÓN', headerTextX, 182);
+
+    const shortCode = String(result.studentId || '').slice(0, 8).toUpperCase() || 'REGISTRO';
+    const emittedDate = new Intl.DateTimeFormat('es-PE', {
+      day: '2-digit', month: '2-digit', year: 'numeric'
+    }).format(result.createdAt ? new Date(result.createdAt) : new Date());
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 20px Inter, system-ui, sans-serif';
+    ctx.fillText(`N.º #${shortCode}`, WIDTH - 54, 92);
+    ctx.fillText(`Emitida: ${emittedDate}`, WIDTH - 54, 124);
+    ctx.textAlign = 'left';
+
+    const margin = 48;
+    const cardW = WIDTH - margin * 2;
+    let cursorY = 278;
+
+    // ── Tarjeta 1: Datos del alumno (+ Foto carné si existe) ──
+    const studentCardH = 440;
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, margin, cursorY, cardW, studentCardH, 24);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.stroke();
+
+    drawSectionHeader(ctx, 'Datos del alumno', margin + 32, cursorY + 46, cardW - 64);
+
+    const hasPhoto = Boolean(photoImg);
+    const photoW = 216;
+    const photoH = 288;
+    const photoX = margin + cardW - 32 - photoW;
+    const photoY = cursorY + 88;
+    const infoW = hasPhoto ? (cardW - 64 - photoW - 28) : (cardW - 64);
+
+    if (hasPhoto) {
+      ctx.save();
+      drawRoundedRect(ctx, photoX, photoY, photoW, photoH, 16);
+      ctx.clip();
+      ctx.drawImage(photoImg, photoX, photoY, photoW, photoH);
+      ctx.restore();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#153a79';
+      drawRoundedRect(ctx, photoX, photoY, photoW, photoH, 16);
+      ctx.stroke();
+    }
+
+    const col1X = margin + 32;
+    const halfW = Math.floor((infoW - 24) / 2);
+    const col2X = col1X + halfW + 24;
+
+    drawField(ctx, 'Alumno', result.nombre || 'Sin nombre', col1X, cursorY + 98, infoW, 2);
+
+    const birthHuman = result.fechaNacimiento ? formatIsoToHuman(result.fechaNacimiento) : 'Por asignar';
+    const ageText = calculateAge(result.fechaNacimiento);
+    const nacText = ageText ? `${birthHuman} (${ageText})` : birthHuman;
+
+    drawField(ctx, 'DNI', result.dni || 'Sin DNI', col1X, cursorY + 196, halfW, 1);
+    drawField(ctx, 'Nacimiento', nacText, col2X, cursorY + 196, halfW, 1);
+
+    const sedeFull = result.sede
+      ? (result.sedeAlias && result.sedeAlias !== result.sede ? `${result.sede} (${result.sedeAlias})` : result.sede)
+      : 'Por asignar';
+    const horarioText = HORARIO_LABELS[result.horario] || result.horario || 'Por asignar';
+    const turnoText = result.turno ? (result.turno.charAt(0).toUpperCase() + result.turno.slice(1)) : 'Por asignar';
+    const grupoCat = [
+      result.categoria ? `Cat. ${result.categoria}` : '',
+      result.grupo ? `Grupo ${result.grupo}` : ''
+    ].filter(Boolean).join(' · ') || 'Por asignar';
+
+    drawField(ctx, 'Sede', sedeFull, col1X, cursorY + 286, halfW, 1);
+    drawField(ctx, 'Categoría / Grupo', grupoCat, col2X, cursorY + 286, halfW, 1);
+    drawField(ctx, 'Días y turno', `${horarioText} · ${turnoText}`, col1X, cursorY + 374, infoW, 1);
+
+    cursorY += studentCardH + 26;
+
+    // ── Tarjeta 2: Apoderado y observaciones ──
+    const parentCardH = 230;
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, margin, cursorY, cardW, parentCardH, 24);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.stroke();
+
+    drawSectionHeader(ctx, 'Apoderado y contacto', margin + 32, cursorY + 46, cardW - 64);
+
+    const pHalf = Math.floor((cardW - 88) / 2);
+    const pCol2 = margin + 32 + pHalf + 24;
+    const phoneCombined = [result.telefono, result.telefonoAlternativo].filter(Boolean).join(' / ') || 'No registrado';
+    drawField(ctx, 'Apoderado', result.apoderado || 'No registrado', margin + 32, cursorY + 96, pHalf, 1);
+    drawField(ctx, 'Celular / WhatsApp', phoneCombined, pCol2, cursorY + 96, pHalf, 1);
+    drawField(ctx, 'Observación / Nota', result.observacion || 'Sin observaciones', margin + 32, cursorY + 172, cardW - 64, 1);
+
+    cursorY += parentCardH + 26;
+
+    // ── Tarjeta 3: Uniforme (si pidió) o espacio optimizado ──
+    const uni = result.uniforme || {};
+    const uniWanted = Boolean(uni.quiere);
+    const uniCardH = uniWanted ? 148 : 96;
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, margin, cursorY, cardW, uniCardH, 24);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.stroke();
+
+    drawSectionHeader(ctx, 'Uniforme', margin + 32, cursorY + 42, cardW - 64);
+    if (uniWanted) {
+      const uniDesc = [
+        UNIFORM_LABELS[uni.tipo] || uni.tipo || 'Uniforme',
+        uni.nombre ? `Polo: ${uni.nombre}` : '',
+        uni.numero !== null && uni.numero !== undefined && uni.numero !== '' ? `Dorsal #${uni.numero}` : '',
+        `S/ ${Number(uni.monto || 0).toFixed(2)}`
+      ].filter(Boolean).join(' · ');
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 24px Inter, system-ui, sans-serif';
+      wrapLines(ctx, uniDesc, cardW - 64, 2).forEach((line, idx) => {
+        ctx.fillText(line, margin + 32, cursorY + 92 + idx * 30);
+      });
+    } else {
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 22px Inter, system-ui, sans-serif';
+      ctx.fillText('No incluido en esta inscripción.', margin + 32, cursorY + 80);
+    }
+
+    cursorY += uniCardH + 26;
+
+    // ── Tarjeta 4: Boleta de pago ──
+    const payCardH = HEIGHT - cursorY - 122;
+    ctx.fillStyle = '#ffffff';
+    drawRoundedRect(ctx, margin, cursorY, cardW, payCardH, 24);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.stroke();
+
+    drawSectionHeader(ctx, 'Boleta de pago inicial', margin + 32, cursorY + 44, cardW - 64);
+
+    let lineY = cursorY + 94;
+    const rows = [
+      ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`],
+      [`Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`],
+      ['Uniforme', `S/ ${Number(result.pagoUni || 0).toFixed(2)}`]
+    ];
+    rows.forEach(([label, amount]) => {
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 22px Inter, system-ui, sans-serif';
+      ctx.fillText(label, margin + 32, lineY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 23px Inter, system-ui, sans-serif';
+      ctx.fillText(amount, margin + cardW - 32, lineY);
+      ctx.textAlign = 'left';
+      lineY += 40;
+    });
+
+    // Caja total azul marino
+    const totalBoxY = lineY + 8;
+    const totalBoxH = 82;
+    ctx.fillStyle = '#091d45';
+    drawRoundedRect(ctx, margin + 28, totalBoxY, cardW - 56, totalBoxH, 16);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 23px Inter, system-ui, sans-serif';
+    ctx.fillText(`TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`, margin + 52, totalBoxY + 50);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#f5a623';
+    ctx.font = '900 34px Inter, system-ui, sans-serif';
+    ctx.fillText(`S/ ${Number(result.totalPagado || 0).toFixed(2)}`, margin + cardW - 52, totalBoxY + 53);
+    ctx.textAlign = 'left';
+
+    const nextFeeY = totalBoxY + totalBoxH + 34;
+    ctx.fillStyle = '#153a79';
+    ctx.font = '700 20px Inter, system-ui, sans-serif';
+    const nextMonthLabel = result.mesSiguiente || 'próximo mes';
+    ctx.fillText(
+      `Próxima mensualidad regular (S/ ${Number(result.pagoMesRegular || 0).toFixed(2)}): ${nextMonthLabel} (hasta el 15 de cada mes).`,
+      margin + 32,
+      nextFeeY
+    );
+
+    // Pie de confirmación
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 19px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      'Por favor revisa que todos los datos sean correctos. Si hay algún cambio, escríbenos.',
+      WIDTH / 2,
+      HEIGHT - 64
+    );
+    ctx.fillStyle = '#091d45';
+    ctx.font = '800 19px Inter, system-ui, sans-serif';
+    ctx.fillText('academiajrstars.com  ·  WhatsApp +51 955 515 693', WIDTH / 2, HEIGHT - 34);
+    ctx.textAlign = 'left';
+
+    lastDataUrl = canvas.toDataURL('image/png');
+    lastFilename = `boleta-jr-stars-${slugify(result.nombre)}.png`;
+    lastShareText = `Constancia y boleta de inscripción JR Stars — ${result.nombre || 'Alumno'}`;
+
+    lastBlob = await new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob || dataUrlToBlob(lastDataUrl)), 'image/png');
+    });
+    try {
+      lastFile = new File([lastBlob], lastFilename, { type: 'image/png' });
+    } catch {
+      lastFile = null;
+    }
+
+    return {
+      dataUrl: lastDataUrl,
+      filename: lastFilename,
+      blob: lastBlob,
+      file: lastFile
+    };
+  }
+
+  function download() {
+    if (!lastDataUrl) return false;
+    const link = document.createElement('a');
+    let objectUrl = '';
+    if (lastBlob) {
+      objectUrl = URL.createObjectURL(lastBlob);
+      link.href = objectUrl;
+    } else {
+      link.href = lastDataUrl;
+    }
+    link.download = lastFilename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    if (objectUrl) {
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+    }
+    return true;
+  }
+
+  function canShareFile() {
+    try {
+      return Boolean(lastFile && navigator.canShare && navigator.canShare({ files: [lastFile] }));
+    } catch {
+      return false;
+    }
+  }
+
+  async function share() {
+    if (!canShareFile()) return false;
+    try {
+      await navigator.share({
+        files: [lastFile],
+        title: 'Boleta de inscripción JR Stars',
+        text: lastShareText
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function clear() {
+    lastDataUrl = '';
+    lastBlob = null;
+    lastFile = null;
+    lastFilename = 'boleta-inscripcion-jr-stars.png';
+    lastShareText = '';
+  }
+
+  window.inscripcionBoleta = {
+    generate,
+    download,
+    share,
+    canShareFile,
+    getDataUrl: () => lastDataUrl,
+    getFilename: () => lastFilename,
+    clear
+  };
+})();

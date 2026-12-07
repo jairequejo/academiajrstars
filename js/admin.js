@@ -764,8 +764,9 @@ async function crearAlumno() {
           throw missingRowErr;
       }
 
+      let codigo_qr = '';
       try {
-          const codigo_qr = await generate_jrs_code(nuevo_alumno.id, nuevo_alumno.full_name, fecha_vencimiento_str);
+          codigo_qr = await generate_jrs_code(nuevo_alumno.id, nuevo_alumno.full_name, fecha_vencimiento_str);
           const { error: credErr } = await window.supabaseClient.from('credentials').insert({
               student_id: nuevo_alumno.id,
               code: codigo_qr,
@@ -802,19 +803,21 @@ async function crearAlumno() {
       // Uniforme: solo si la familia lo pidió. Usa las columnas reales de
       // uniform_orders (uniform_type, dorsal_name, dorsal_number, color_variant,
       // amount, is_paid, status) según el esquema de 20260915_uniform_orders.sql.
+      let uniformeDorsalName = null;
+      let uniformeDorsalNumber = null;
       if (uniformeQuiere) {
           try {
               const tipoNecesitaNombre = (uniformeTipo === 'completo' || uniformeTipo === 'polo');
               const tipoNecesitaNumero = (uniformeTipo === 'completo' || uniformeTipo === 'polo' || uniformeTipo === 'short');
-              const dorsalName = tipoNecesitaNombre
+              uniformeDorsalName = tipoNecesitaNombre
                   ? (uniformeNombre || firstNames.split(' ')[0] || nombre)
                   : null;
-              const dorsalNumber = tipoNecesitaNumero ? uniformeNumero : null;
+              uniformeDorsalNumber = tipoNecesitaNumero ? uniformeNumero : null;
               await window.supabaseClient.from('uniform_orders').insert({
                   student_id: nuevo_alumno.id,
                   uniform_type: uniformeTipo,
-                  dorsal_name: dorsalName,
-                  dorsal_number: dorsalNumber,
+                  dorsal_name: uniformeDorsalName,
+                  dorsal_number: uniformeDorsalNumber,
                   color_variant: 'salmon_granate',
                   amount: pagoUni,
                   is_paid: pagoUni > 0,
@@ -824,36 +827,72 @@ async function crearAlumno() {
       }
 
       // Preparar boleta WhatsApp para enlace directo (sin window.open tras awaits)
+      const formatterStr = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
+      const mesSiguiente = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+      let mesSiguienteStr = formatterStr.format(mesSiguiente);
+      mesSiguienteStr = mesSiguienteStr.charAt(0).toUpperCase() + mesSiguienteStr.slice(1);
+
       const sumaTotal = pagoMat + pagoUni + pagoPrimerMes;
       const phoneDigits = telefono.replace(/\D/g, '');
       let whatsappUrl = '';
       if (phoneDigits) {
           const phoneParam = (phoneDigits.length === 9) ? '51' + phoneDigits : phoneDigits;
           let msg = `Hola! ⚽ Bienvenidos a la familia *JR Stars*.\n\n`;
-          msg += `👦 *Alumno:* ${nombre}\n\n`;
-          msg += `🧾 *Boleta de Inscripción:*\n`;
+          msg += `👦 *Alumno:* ${nombre}\n`;
+          if (dni) msg += `🪪 *DNI:* ${dni}\n`;
+          const detalleGrupo = [sede, categoria && `Cat. ${categoria}`, horario, turno, grupo && `Grupo ${grupo}`].filter(Boolean).join(' · ');
+          if (detalleGrupo) msg += `🏟️ *Entrenamiento:* ${detalleGrupo}\n`;
+          if (uniformeQuiere) {
+              const uniPartes = [uniformeTipo, uniformeDorsalName && `Polo: ${uniformeDorsalName}`, uniformeDorsalNumber !== null && `#${uniformeDorsalNumber}`].filter(Boolean).join(' · ');
+              msg += `👕 *Uniforme:* ${uniPartes}\n`;
+          }
+          msg += `\n🧾 *Boleta de Inscripción:*\n`;
           if (pagoMat > 0) msg += `✅ Matrícula: S/ ${pagoMat.toFixed(2)}\n`;
           if (pagoUni > 0) msg += `✅ Uniforme: S/ ${pagoUni.toFixed(2)}\n`;
           if (pagoPrimerMes > 0) msg += `✅ Entrenamiento (Mes actual): S/ ${pagoPrimerMes.toFixed(2)}\n`;
           msg += `*Total Abonado:* S/ ${sumaTotal.toFixed(2)} (${metodo})\n\n`;
-
-          const formatterStr = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
-          let mesSiguiente = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
-          let mesSiguienteStr = formatterStr.format(mesSiguiente);
-          mesSiguienteStr = mesSiguienteStr.charAt(0).toUpperCase() + mesSiguienteStr.slice(1);
-
           msg += `🗓️ Su próxima mensualidad regular (S/ ${pagoMes.toFixed(2)}) corresponde al mes de *${mesSiguienteStr}* (tienen hasta el 15 de cada mes para cancelar).\n\n`;
+          msg += `📎 Te comparto también la imagen de tu boleta y ficha para que confirmes que todos los datos están correctos.\n`;
           msg += `¡A darle con todo en los entrenamientos! 🌟`;
 
           whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
       }
       window._lastInscripcionResult = {
           studentId: nuevo_alumno.id,
+          codigoQr: codigo_qr,
           nombre,
+          firstNames,
+          lastNames,
+          dni,
+          fechaNacimiento: fechaNac,
+          apoderado,
+          telefono,
+          telefonoAlternativo,
+          observacion,
+          sede,
+          sedeAlias: window.adminSedes?.getAlias?.(sede) || '',
+          categoria,
+          horario,
+          turno,
+          grupo,
+          uniforme: {
+              quiere: uniformeQuiere,
+              tipo: uniformeTipo,
+              nombre: uniformeDorsalName,
+              numero: uniformeDorsalNumber,
+              monto: pagoUni
+          },
+          pagoMat,
+          pagoPrimerMes,
+          pagoUni,
+          pagoMesRegular: pagoMes,
           whatsappUrl,
           totalPagado: sumaTotal,
           metodo,
-          telefono
+          fechaInicio: fecha_inicio_str,
+          fechaVencimiento: fecha_vencimiento_str,
+          mesSiguiente: mesSiguienteStr,
+          createdAt: new Date().toISOString()
       };
 
       document.getElementById('a-nombres').value = '';
