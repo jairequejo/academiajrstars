@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261206b">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207g">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1214,39 +1214,70 @@
               <span class="inscripcion-field-error" id="err-a-dni" role="alert" hidden></span>
             </div>
           </div>
-          <details class="inscripcion-photo" id="inscripcion-foto">
-            <summary id="foto-summary">Foto carné (opcional)</summary>
+          <section class="inscripcion-photo" id="inscripcion-foto" aria-labelledby="foto-summary">
+            <div class="inscripcion-photo-head">
+              <div class="inscripcion-photo-title-wrap">
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+                <h4 id="foto-summary">Foto carné del alumno <span class="field-optional">(opcional)</span></h4>
+              </div>
+              <span class="inscripcion-photo-badge" id="foto-badge">Opcional</span>
+            </div>
             <div class="inscripcion-photo-body">
-              <p>Hazla ahora o registra al alumno sin foto. Busca buena luz y un fondo liso.</p>
-              <label class="inscripcion-photo-consent"><input type="checkbox" id="foto-consent"> El apoderado autoriza guardar esta foto en la ficha del alumno.</label>
-              <div id="foto-tools" hidden>
+              <p>Tómala con la cámara usando el marco guía o elige una foto. También puedes registrar al alumno sin foto.</p>
+              <label class="inscripcion-photo-consent" id="foto-consent-box">
+                <input type="checkbox" id="foto-consent">
+                <span>El apoderado autoriza guardar esta foto en la ficha del alumno.</span>
+              </label>
+              <div id="foto-tools">
                 <div class="inscripcion-photo-actions">
-                  <button type="button" class="btn" id="foto-camera">Abrir cámara</button>
-                  <button type="button" class="btn" id="foto-choose">Elegir una foto</button>
-                  <button type="button" class="btn" id="foto-native" hidden>Cámara del celular</button>
+                  <button type="button" class="btn inscripcion-photo-btn-camera" id="foto-camera">
+                    <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+                    <span>Abrir cámara con marco</span>
+                  </button>
+                  <button type="button" class="btn" id="foto-choose">Elegir foto de galería</button>
+                  <button type="button" class="btn" id="foto-native" hidden>Usar cámara del celular</button>
                 </div>
                 <input id="foto-archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
                 <input id="foto-captura-nativa" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
                 <div class="inscripcion-photo-stage" id="foto-stage" hidden>
                   <canvas id="foto-canvas" width="480" height="640" aria-label="Vista previa del recorte de la foto carné"></canvas>
                   <video id="foto-video" autoplay muted playsinline hidden aria-label="Cámara para foto carné"></video>
-                  <svg class="inscripcion-photo-guide" viewBox="0 0 480 640" aria-hidden="true"><path d="M24 90V24h66M390 24h66v66M456 550v66h-66M90 616H24v-66"/><ellipse cx="240" cy="248" rx="106" ry="145"/><path d="M75 585v-48c0-91 330-91 330 0v48M130 260h220"/></svg>
+                  <svg class="inscripcion-photo-guide" viewBox="0 0 480 640" aria-hidden="true">
+                    <path class="inscripcion-photo-shade" fill-rule="evenodd" d="M0 0h480v640H0zM240 104c-64 0-112 62-112 146s48 146 112 146 112-62 112-146-48-146-112-146zM78 588v-46c0-92 324-92 324 0v46z"/>
+                    <path class="inscripcion-photo-corners" d="M26 96V26h70M384 26h70v70M454 544v70h-70M96 614H26v-70"/>
+                    <ellipse class="inscripcion-photo-oval" cx="240" cy="250" rx="112" ry="146"/>
+                    <line class="inscripcion-photo-eyeline" x1="138" y1="238" x2="342" y2="238"/>
+                    <path class="inscripcion-photo-shoulders" d="M78 588v-46c0-92 324-92 324 0v46"/>
+                  </svg>
+                  <span class="inscripcion-photo-stage-hint" id="foto-stage-hint">Encuadra el rostro dentro del óvalo</span>
                 </div>
-                <button type="button" class="btn inscripcion-primary" id="foto-shutter" hidden>Tomar foto</button>
+                <div class="inscripcion-photo-live-actions" id="foto-live-controls" hidden>
+                  <button type="button" class="btn inscripcion-primary" id="foto-shutter">Tomar foto</button>
+                  <div class="inscripcion-photo-actions">
+                    <button type="button" class="btn" id="foto-flip">Cambiar cámara ↻</button>
+                    <button type="button" class="btn" id="foto-cancel-cam">Cerrar cámara</button>
+                  </div>
+                </div>
                 <div class="inscripcion-photo-adjust" id="foto-adjust" hidden>
-                  <label for="foto-zoom">Acercar <input id="foto-zoom" type="range" min="1" max="3" step="0.05" value="1"></label>
-                  <label for="foto-x">Mover a izquierda o derecha <input id="foto-x" type="range" min="-100" max="100" value="0"></label>
-                  <label for="foto-y">Mover arriba o abajo <input id="foto-y" type="range" min="-100" max="100" value="0"></label>
+                  <p class="inscripcion-photo-drag-tip">Arrastra la foto para acomodarla dentro del marco o ajusta el zoom.</p>
+                  <div class="inscripcion-photo-zoom-row">
+                    <button type="button" class="btn inscripcion-photo-zoom-btn" id="foto-zoom-out" aria-label="Alejar foto">− Alejar</button>
+                    <input id="foto-zoom" type="range" min="1" max="3" step="0.05" value="1" aria-label="Nivel de zoom">
+                    <button type="button" class="btn inscripcion-photo-zoom-btn" id="foto-zoom-in" aria-label="Acercar foto">+ Acercar</button>
+                  </div>
+                  <label for="foto-x">Mover horizontal <input id="foto-x" type="range" min="-100" max="100" value="0"></label>
+                  <label for="foto-y">Mover vertical <input id="foto-y" type="range" min="-100" max="100" value="0"></label>
                 </div>
-                <div class="inscripcion-photo-actions">
+                <div class="inscripcion-photo-actions" id="foto-review-actions" hidden>
                   <button type="button" class="btn inscripcion-primary" id="foto-use" hidden>Usar esta foto</button>
+                  <button type="button" class="btn" id="foto-retake" hidden>Tomar otra vez</button>
                   <button type="button" class="btn" id="foto-remove" hidden>Quitar foto</button>
                 </div>
               </div>
               <p id="foto-status" role="status" aria-live="polite" tabindex="-1">Puedes registrar al alumno sin foto.</p>
-              <p class="inscripcion-field-hint">La foto se guarda al finalizar la inscripción. No se incluye en el borrador; si sales o recargas antes, tendrás que añadirla otra vez.</p>
+              <p class="inscripcion-field-hint">La foto se recorta en formato carné (480 × 640) y se guarda al finalizar. No se incluye en el borrador local.</p>
             </div>
-          </details>
+          </section>
 
         </section>
 
@@ -1569,7 +1600,7 @@
   <script src="../js/admin-sedes.js?v=20261206b"></script>
   <script src="../js/admin.js?v=20261206b"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
-  <script src="../js/inscripcion-foto.js?v=20261206b"></script>
+  <script src="../js/inscripcion-foto.js?v=20261207g"></script>
   <script src="../js/inscripcion.js?v=20261206b"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
   <script src="../js/admin-cobranzas.js?v=20261206b"></script>

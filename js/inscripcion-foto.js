@@ -1,40 +1,75 @@
-// Foto carné opcional: encuadre local y acceso de administrador al guardar.
+// Foto carné opcional: cámara en vivo con marco carné, arrastre táctil y acceso admin al guardar.
 (() => {
   const panel = document.getElementById('inscripcion-foto');
   if (!panel) return;
+
   const byId = (id) => document.getElementById(id);
   const consent = byId('foto-consent');
-  const tools = byId('foto-tools');
+  const consentBox = byId('foto-consent-box');
+  const badge = byId('foto-badge');
   const stage = byId('foto-stage');
+  const stageHint = byId('foto-stage-hint');
   const canvas = byId('foto-canvas');
   const context = canvas.getContext('2d');
   const video = byId('foto-video');
   const status = byId('foto-status');
   const input = byId('foto-archivo');
   const captureInput = byId('foto-captura-nativa');
+  const liveControls = byId('foto-live-controls');
   const adjust = byId('foto-adjust');
-  const zoom = byId('foto-zoom'),
-    offsetX = byId('foto-x'),
-    offsetY = byId('foto-y');
-  const camera = byId('foto-camera'),
-    shutter = byId('foto-shutter');
-  const use = byId('foto-use'),
-    remove = byId('foto-remove');
-  const retry = byId('foto-retry'),
-    download = byId('foto-download');
+  const reviewActions = byId('foto-review-actions');
+  const zoom = byId('foto-zoom');
+  const offsetX = byId('foto-x');
+  const offsetY = byId('foto-y');
+  const zoomOut = byId('foto-zoom-out');
+  const zoomIn = byId('foto-zoom-in');
+  const camera = byId('foto-camera');
+  const shutter = byId('foto-shutter');
+  const flipBtn = byId('foto-flip');
+  const cancelCamBtn = byId('foto-cancel-cam');
+  const use = byId('foto-use');
+  const retake = byId('foto-retake');
+  const remove = byId('foto-remove');
+  const retry = byId('foto-retry');
+  const download = byId('foto-download');
   const successStatus = byId('inscripcion-success-photo');
-  let source = null,
-    stream = null,
-    selected = '',
-    version = 0,
-    lastStudentId = null;
+
+  let source = null;
+  let stream = null;
+  let selected = '';
+  let version = 0;
+  let lastStudentId = null;
   let consentAt = null;
-  let loading = false,
-    cameraPending = false,
-    writing = false;
+  let loading = false;
+  let cameraPending = false;
+  let writing = false;
+  let facingMode = 'environment';
+  let dragState = null;
+
   const say = (message) => {
     status.textContent = message;
   };
+
+  function setBadge(text, state = '') {
+    if (!badge) return;
+    badge.textContent = text;
+    badge.className = `inscripcion-photo-badge${state ? ` is-${state}` : ''}`;
+  }
+
+  function requireConsent() {
+    if (consent.checked) return true;
+    consentBox?.classList.remove('is-attention');
+    void consentBox?.offsetWidth;
+    consentBox?.classList.add('is-attention');
+    window.clearTimeout(consentBox?._attTimer);
+    if (consentBox) {
+      consentBox._attTimer = window.setTimeout(() => consentBox.classList.remove('is-attention'), 1800);
+    }
+    say('Primero marca la casilla de autorización del apoderado para activar la cámara o subir una foto.');
+    consent.focus();
+    return false;
+  }
+
   function stopCamera() {
     version++;
     loading = false;
@@ -42,37 +77,123 @@
     stream = null;
     video.srcObject = null;
     video.hidden = true;
+    video.classList.remove('is-mirrored');
     shutter.hidden = true;
     cameraPending = false;
     camera.disabled = false;
   }
+
   function draw() {
     if (!source) return;
     const width = source.naturalWidth || source.width;
     const height = source.naturalHeight || source.height;
     const scale = Math.max(canvas.width / width, canvas.height / height) * Number(zoom.value);
-    const cropWidth = width * scale,
-      cropHeight = height * scale;
+    const cropWidth = width * scale;
+    const cropHeight = height * scale;
     const left = (-(cropWidth - canvas.width) * (Number(offsetX.value) + 100)) / 200;
     const top = (-(cropHeight - canvas.height) * (Number(offsetY.value) + 100)) / 200;
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(source, left, top, cropWidth, cropHeight);
   }
+
   function invalidate() {
     selected = '';
     use.textContent = 'Usar esta foto';
     stage.classList.remove('is-approved');
-    byId('foto-summary').textContent = 'Foto carné (opcional)';
+    panel.classList.remove('is-approved');
+    if (stream) {
+      setBadge('Cámara activa', 'live');
+    } else if (source) {
+      setBadge('Por confirmar', 'pending');
+    } else {
+      setBadge('Opcional');
+    }
   }
+
   function controls() {
-    stage.hidden = !source && !stream;
-    adjust.hidden = !source || !!stream;
-    use.hidden = !source || !!stream;
-    remove.hidden = !source;
+    const hasStream = !!stream;
+    const hasSource = !!source;
+    stage.hidden = !hasSource && !hasStream;
+    liveControls.hidden = !hasStream;
+    adjust.hidden = !hasSource || hasStream;
+    reviewActions.hidden = !hasSource || hasStream;
+    use.hidden = !hasSource || hasStream;
+    retake.hidden = !hasSource || hasStream;
+    remove.hidden = !hasSource || hasStream;
+    if (stageHint) {
+      if (hasStream) {
+        stageHint.textContent = 'Encuadra el rostro dentro del óvalo';
+        stageHint.hidden = false;
+      } else if (hasSource && !selected) {
+        stageHint.textContent = 'Ajusta y pulsa «Usar esta foto»';
+        stageHint.hidden = false;
+      } else {
+        stageHint.hidden = true;
+      }
+    }
   }
+
+  async function openLiveCamera() {
+    if (!requireConsent() || cameraPending) return;
+    stopCamera();
+    const token = version;
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      captureInput.click();
+      return;
+    }
+    cameraPending = true;
+    camera.disabled = true;
+    say('Permite el acceso a la cámara para encuadrar la foto carné.');
+    try {
+      const acquired = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: facingMode },
+          width: { ideal: 1280 },
+          height: { ideal: 1706 },
+        },
+      });
+      if (
+        token !== version ||
+        !consent.checked ||
+        !byId('inscripcion-dialog').open
+      ) {
+        acquired.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream = acquired;
+      video.srcObject = acquired;
+      video.hidden = false;
+      video.classList.toggle('is-mirrored', facingMode === 'user');
+      await video.play();
+      if (token !== version) return;
+      shutter.hidden = false;
+      shutter.disabled = false;
+      invalidate();
+      controls();
+      stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      say('Coloca el rostro dentro del óvalo y los hombros en la guía. Luego pulsa «Tomar foto».');
+    } catch (error) {
+      if (token !== version) return;
+      stopCamera();
+      controls();
+      byId('foto-native').hidden = false;
+      say(
+        error.name === 'NotAllowedError'
+          ? 'La cámara está bloqueada. Puedes permitirla en tu navegador o elegir una foto.'
+          : 'No se pudo abrir la cámara en directo. Puedes elegir una foto o usar la cámara del celular.',
+      );
+    } finally {
+      if (token === version) {
+        cameraPending = false;
+        camera.disabled = false;
+      }
+    }
+  }
+
   async function loadImage(file) {
-    if (!file || !consent.checked) return;
+    if (!file || !requireConsent()) return;
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
       say('Elige una imagen JPG, PNG o WebP de hasta 15 MB.');
       return;
@@ -95,92 +216,64 @@
       invalidate();
       draw();
       controls();
-      say('Encaja la cabeza y los hombros en la guía. Luego pulsa «Usar esta foto».');
+      stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      say('Acomoda el rostro y hombros en el marco carné y pulsa «Usar esta foto».');
     } catch {
-      if (token === version)
+      if (token === version) {
         say('No pudimos abrir esta imagen. Prueba otra foto más grande en JPG o PNG.');
+      }
     } finally {
       URL.revokeObjectURL(objectUrl);
       if (token === version) loading = false;
     }
   }
-  camera.addEventListener('click', async () => {
-    if (!consent.checked || cameraPending) return;
+
+  camera.addEventListener('click', openLiveCamera);
+
+  flipBtn?.addEventListener('click', () => {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    openLiveCamera();
+  });
+
+  cancelCamBtn?.addEventListener('click', () => {
     stopCamera();
-    const token = version;
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-      captureInput.click();
-      return;
-    }
-    cameraPending = true;
-    camera.disabled = true;
-    say('Permite el acceso a la cámara para tomar la foto.');
-    try {
-      const acquired = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 1706 },
-        },
-      });
-      if (
-        token !== version ||
-        !consent.checked ||
-        !panel.open ||
-        !byId('inscripcion-dialog').open
-      ) {
-        acquired.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      stream = acquired;
-      video.srcObject = acquired;
-      video.hidden = false;
-      await video.play();
-      if (token !== version) return;
-      shutter.hidden = false;
-      shutter.disabled = false;
-      controls();
-      say('Coloca el rostro dentro del óvalo y los hombros entre las guías.');
-    } catch (error) {
-      if (token !== version) return;
-      stopCamera();
-      controls();
-      byId('foto-native').hidden = false;
-      say(
-        error.name === 'NotAllowedError'
-          ? 'La cámara está bloqueada. Puedes permitirla en tu navegador o elegir una foto.'
-          : 'No se pudo abrir la cámara. Puedes elegir una foto o intentar con la cámara del celular.',
-      );
-    } finally {
-      if (token === version) {
-        cameraPending = false;
-        camera.disabled = false;
-      }
-    }
+    invalidate();
+    controls();
+    say(source ? 'Cámara cerrada. Puedes ajustar o confirmar la foto actual.' : 'Cámara cerrada. Puedes registrar al alumno sin foto.');
   });
+
+  retake?.addEventListener('click', openLiveCamera);
+
   byId('foto-native').addEventListener('click', () => {
-    if (consent.checked) captureInput.click();
+    if (requireConsent()) captureInput.click();
   });
+
   byId('foto-choose').addEventListener('click', () => {
-    if (consent.checked) input.click();
+    if (requireConsent()) input.click();
   });
+
   [input, captureInput].forEach((field) =>
     field.addEventListener('change', async () => {
       await loadImage(field.files?.[0]);
       field.value = '';
     }),
   );
+
   shutter.addEventListener('click', () => {
     if (!video.videoWidth || !video.videoHeight) {
-      say('Espera a que la cámara esté lista.');
+      say('Espera un segundo a que la cámara termine de enfocar.');
       return;
     }
     const shot = document.createElement('canvas');
     const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
     shot.width = Math.round(video.videoWidth * scale);
     shot.height = Math.round(video.videoHeight * scale);
-    shot.getContext('2d').drawImage(video, 0, 0, shot.width, shot.height);
+    const shotCtx = shot.getContext('2d');
+    if (facingMode === 'user') {
+      shotCtx.translate(shot.width, 0);
+      shotCtx.scale(-1, 1);
+    }
+    shotCtx.drawImage(video, 0, 0, shot.width, shot.height);
     stopCamera();
     source = shot;
     zoom.value = '1';
@@ -189,31 +282,79 @@
     invalidate();
     draw();
     controls();
-    say('Revisa el encuadre y pulsa «Usar esta foto». Puedes volver a tomarla.');
+    say('Revisa el encuadre dentro del marco y pulsa «Usar esta foto».');
   });
-  [zoom, offsetX, offsetY].forEach((slider) =>
-    slider.addEventListener('input', () => {
-      invalidate();
-      draw();
-      say('Encuadre ajustado. Pulsa «Usar esta foto» para confirmarlo.');
-    }),
-  );
+
+  const applyAdjustChange = () => {
+    invalidate();
+    draw();
+    controls();
+    say('Encuadre ajustado. Pulsa «Usar esta foto» para confirmarlo.');
+  };
+
+  [zoom, offsetX, offsetY].forEach((slider) => slider.addEventListener('input', applyAdjustChange));
+
+  const stepZoom = (delta) => {
+    if (!source) return;
+    const next = Math.min(3, Math.max(1, Number(zoom.value) + delta));
+    zoom.value = next.toFixed(2);
+    applyAdjustChange();
+  };
+
+  zoomOut?.addEventListener('click', () => stepZoom(-0.15));
+  zoomIn?.addEventListener('click', () => stepZoom(0.15));
+
+  // Arrastre directo con dedo o mouse sobre el visor carné
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!source || stream) return;
+    dragState = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      startOX: Number(offsetX.value),
+      startOY: Number(offsetY.value),
+    };
+    canvas.setPointerCapture?.(event.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (!dragState || event.pointerId !== dragState.id || !source || stream) return;
+    const dx = event.clientX - dragState.x;
+    const dy = event.clientY - dragState.y;
+    const nextX = Math.max(-100, Math.min(100, Math.round(dragState.startOX - dx * 0.7)));
+    const nextY = Math.max(-100, Math.min(100, Math.round(dragState.startOY - dy * 0.7)));
+    offsetX.value = String(nextX);
+    offsetY.value = String(nextY);
+    applyAdjustChange();
+  });
+
+  const endDrag = (event) => {
+    if (dragState && event.pointerId === dragState.id) {
+      dragState = null;
+    }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
   use.addEventListener('click', () => {
-    if (!source || !consent.checked) return;
+    if (!source || !requireConsent()) return;
     draw();
     selected = canvas.toDataURL('image/jpeg', 0.82);
     if (selected.length > 250000) selected = canvas.toDataURL('image/jpeg', 0.6);
     if (selected.length > 250000) {
       selected = '';
-      say('La foto pesa demasiado. Elige otra con un fondo más sencillo.');
+      say('La foto pesa demasiado. Prueba acercar un poco más o usar un fondo más liso.');
       return;
     }
     consentAt = new Date().toISOString();
     stage.classList.add('is-approved');
+    panel.classList.add('is-approved');
+    controls();
     use.textContent = 'Foto lista ✓';
-    byId('foto-summary').textContent = 'Foto carné · lista para guardar';
-    say('Foto lista. Se guardará con la ficha al finalizar la inscripción.');
+    setBadge('Foto lista ✓', 'ok');
+    say('Foto carné lista. Se guardará en la ficha al finalizar la inscripción.');
   });
+
   function clearImage() {
     stopCamera();
     source = null;
@@ -225,17 +366,18 @@
     controls();
     say('Puedes registrar al alumno sin foto.');
   }
+
   remove.addEventListener('click', clearImage);
+
   consent.addEventListener('change', () => {
-    tools.hidden = !consent.checked;
-    if (!consent.checked) clearImage();
-  });
-  panel.addEventListener('toggle', () => {
-    if (!panel.open) {
-      stopCamera();
-      controls();
+    consentBox?.classList.remove('is-attention');
+    if (consent.checked) {
+      say('Autorización marcada. Ya puedes abrir la cámara con marco o elegir una foto.');
+    } else {
+      clearImage();
     }
   });
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopCamera();
@@ -247,15 +389,17 @@
     stopCamera();
     controls();
   });
+
   async function save(studentId) {
     stopCamera();
     if (!selected) return { status: 'none', message: 'Inscripción guardada sin foto.' };
     lastStudentId = studentId;
-    if (!studentId)
+    if (!studentId) {
       return {
         status: 'pending',
         message: 'Alumno registrado. No se pudo asociar la foto: descárgala antes de salir.',
       };
+    }
     try {
       const { error } = await window.supabaseClient.rpc('admin_guardar_foto_alumno', {
         p_student_id: studentId,
@@ -263,21 +407,23 @@
         p_consent_at: consentAt,
       });
       if (error) throw error;
-      return { status: 'saved', message: 'Foto guardada en la ficha del alumno.' };
+      return { status: 'saved', message: 'Foto carné guardada en la ficha del alumno.' };
     } catch {
       return {
         status: 'pending',
         message:
-          'El alumno ya está registrado, pero la foto no se guardó. Reintenta o descárgala antes de salir. No vuelvas a inscribirlo.',
+          'El alumno ya está registrado, pero la foto no se guardó en la nube. Reintenta o descárgala antes de salir (no vuelvas a inscribirlo).',
       };
     }
   }
+
   function showResult(result) {
     successStatus.textContent = result.message;
     successStatus.hidden = false;
     retry.hidden = result.status !== 'pending';
     download.hidden = !selected;
   }
+
   retry.addEventListener('click', async () => {
     if (writing) return;
     writing = true;
@@ -290,6 +436,7 @@
       retry.disabled = false;
     }
   });
+
   download.addEventListener('click', () => {
     if (!selected) return;
     const link = document.createElement('a');
@@ -302,13 +449,14 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   });
+
   window.inscripcionFoto = {
     save,
     showResult,
     hasPhoto: () => !!source || !!selected || cameraPending || loading,
     validate() {
       if ((source && !selected) || loading || cameraPending) {
-        panel.open = true;
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
         say('Confirma con «Usar esta foto» o pulsa «Quitar foto» para continuar sin ella.');
         status.focus();
         return false;
@@ -322,8 +470,7 @@
     reset() {
       clearImage();
       consent.checked = false;
-      tools.hidden = true;
-      panel.open = false;
+      consentBox?.classList.remove('is-attention');
       byId('foto-native').hidden = true;
       lastStudentId = null;
       successStatus.hidden = true;

@@ -177,7 +177,10 @@ p {
 
 .desktop-nav a {
   position: relative;
-  padding: 0.6rem 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.4rem 0;
   color: #eef3fc;
 }
 
@@ -1146,6 +1149,15 @@ em {
   color: #cbd4e5;
   font-size: 0.88rem;
   max-width: 850px;
+}
+
+.site-footer address a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .site-footer > p {

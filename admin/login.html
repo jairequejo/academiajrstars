@@ -16,7 +16,11 @@
   
 
   <style>
-    html { font-size: 16px; }
+    html, body {
+      font-size: 16px;
+      overflow-x: clip;
+      max-width: 100%;
+    }
     body {
       background-color: #050505;
       color: #FFFFFF;
@@ -27,6 +31,8 @@
       background-color: #0f172a;
       border: 2px solid #334155;
       border-radius: 1.5rem;
+      max-width: min(100%, 28rem);
+      min-width: 0;
     }
 
     .login-label {
@@ -211,7 +217,7 @@
 <body class="min-h-screen flex items-center justify-center font-body antialiased selection:bg-brand selection:text-white p-4 relative overflow-x-hidden">
 
   <!-- Background Ambient -->
-  <div class="absolute inset-0 z-0 pointer-events-none">
+  <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
     <div class="bg-ambient-layer1"></div>
     <div class="bg-ambient-layer2"></div>
   </div>
@@ -221,7 +227,7 @@
     <!-- BRAND -->
     <div class="flex flex-col items-center text-center mb-8">
       <img src="../img/escudo-128.webp" alt="Escudo JR Stars" width="96" height="96" class="w-24 h-24 drop-shadow-[0_0_20px_rgba(229,25,27,0.3)] mb-4" onerror="this.onerror=null;this.style.display='none'">
-      <h1 class="font-display text-5xl italic tracking-wider leading-none text-white">JR <span class="text-brand">STARS</span></h1>
+      <h1 class="font-display text-5xl italic tracking-wider leading-none text-white">JR <span style="color:#f5a623">STARS</span></h1>
       <div class="inline-block bg-white/10 border border-white/25 text-slate-100 font-bold text-xs uppercase tracking-widest px-3 py-1.5 rounded-full mt-4">
         Panel de Administración
       </div>

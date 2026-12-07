@@ -421,24 +421,310 @@ body.inscripcion-open { overflow: hidden; }
   .inscripcion-success { padding: 1.15rem; }
 }
 
-/* Foto carné opcional, con guías que no se incluyen en la imagen guardada. */
-.inscripcion-photo{margin-top:1.5rem;border:2px solid #cbd5e1;border-radius:12px;background:#f8fafc}
-.inscripcion-photo>summary{padding:1rem;min-height:56px;font-size:1rem;font-weight:700;cursor:pointer;color:#153a79}
-.inscripcion-photo-body{padding:0 1rem 1rem}.inscripcion-photo-body>p{margin:.5rem 0 1rem}
-.inscripcion-photo-consent{display:flex;align-items:flex-start;gap:.8rem;padding:.75rem 0;line-height:1.5;font-size:1rem}
-.inscripcion-photo-consent input{width:24px;height:24px;flex:0 0 24px;margin:.1rem 0;accent-color:#153a79}
-.inscripcion-photo-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}
-.inscripcion-photo-actions .btn,#foto-shutter{min-height:52px;font-size:1rem;white-space:normal}
-.inscripcion-photo-stage{position:relative;width:min(100%,240px);aspect-ratio:3/4;margin:1rem auto;background:#15243a;border:3px solid #153a79;border-radius:8px;overflow:hidden}
-.inscripcion-photo-stage canvas,.inscripcion-photo-stage video{display:block;width:100%;height:100%;object-fit:cover}
-.inscripcion-photo-stage video{position:absolute;inset:0}
-.inscripcion-photo-guide{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:4;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
-.inscripcion-photo-guide ellipse,.inscripcion-photo-guide path:last-child{stroke-dasharray:10 8;stroke-width:3}
-.inscripcion-photo-stage.is-approved{border-color:#187446}.is-approved .inscripcion-photo-guide{display:none}
-.inscripcion-photo-adjust{display:grid;gap:.8rem;max-width:420px;margin:1rem auto}
-.inscripcion-photo-adjust label{display:grid;gap:.3rem;font-size:1rem;font-weight:600}
-.inscripcion-photo-adjust input{width:100%;height:44px;accent-color:#153a79}
-#foto-status{color:#153a79;font-weight:600}#inscripcion-success-photo{padding:1rem;background:#eef3fa;border-radius:8px;color:#153a79;font-size:1rem}
-@media(max-width:480px){.inscripcion-photo-actions{flex-direction:column}.inscripcion-photo-actions .btn{width:100%}}
+/* Foto carné opcional con cámara en vivo, marco carné y arrastre táctil. */
+.inscripcion-photo {
+  margin-top: 1.5rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 16px;
+  background: #f8fafc;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.inscripcion-photo.is-approved {
+  border-color: #187446;
+  box-shadow: 0 8px 24px rgba(24, 116, 70, 0.12);
+}
+.inscripcion-photo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.inscripcion-photo-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.inscripcion-photo-title-wrap svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #153a79;
+}
+.inscripcion-photo-head h4 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: #091d45;
+}
+.inscripcion-photo-badge {
+  flex-shrink: 0;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #153a79;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.inscripcion-photo-badge.is-live {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.inscripcion-photo-badge.is-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+.inscripcion-photo-badge.is-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+.inscripcion-photo-body {
+  padding: 1rem 1.15rem 1.15rem;
+}
+.inscripcion-photo-body > p {
+  margin: 0 0 0.85rem;
+  font-size: 0.96rem;
+  color: #334155;
+}
+.inscripcion-photo-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: #eef4ff;
+  border: 1.5px solid #bfdbfe;
+  line-height: 1.45;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #091d45;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.inscripcion-photo-consent.is-attention {
+  background: #fef3c7;
+  border-color: #d97706;
+  box-shadow: 0 0 0 4px rgba(245, 166, 35, 0.28);
+}
+.inscripcion-photo-consent input {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  margin: 0.05rem 0 0;
+  accent-color: #153a79;
+}
+.inscripcion-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
+.inscripcion-photo-actions .btn,
+#foto-shutter {
+  min-height: 52px;
+  font-size: 1rem;
+  white-space: normal;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.inscripcion-photo-btn-camera {
+  background: #153a79 !important;
+  color: #ffffff !important;
+  border-color: #153a79 !important;
+}
+.inscripcion-photo-btn-camera:hover {
+  background: #091d45 !important;
+}
+.inscripcion-photo-stage {
+  position: relative;
+  width: min(100%, 300px);
+  aspect-ratio: 3 / 4;
+  margin: 1rem auto;
+  background: #091d45;
+  border: 3px solid #153a79;
+  border-radius: 14px;
+  overflow: hidden;
+  touch-action: none;
+  box-shadow: 0 14px 32px rgba(9, 29, 69, 0.2);
+}
+.inscripcion-photo-stage canvas,
+.inscripcion-photo-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inscripcion-photo-stage canvas {
+  cursor: grab;
+}
+.inscripcion-photo-stage canvas:active {
+  cursor: grabbing;
+}
+.inscripcion-photo-stage video {
+  position: absolute;
+  inset: 0;
+}
+.inscripcion-photo-stage video.is-mirrored {
+  transform: scaleX(-1);
+}
+.inscripcion-photo-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.inscripcion-photo-shade {
+  fill: rgba(6, 19, 45, 0.44);
+  stroke: none;
+}
+.inscripcion-photo-corners {
+  fill: none;
+  stroke: #f5a623;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.inscripcion-photo-oval,
+.inscripcion-photo-eyeline,
+.inscripcion-photo-shoulders {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+.inscripcion-photo-oval,
+.inscripcion-photo-shoulders {
+  stroke-dasharray: 10 8;
+}
+.inscripcion-photo-eyeline {
+  stroke-dasharray: 5 7;
+  stroke-width: 2;
+  opacity: 0.72;
+}
+.inscripcion-photo-stage-hint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(6, 19, 45, 0.84);
+  border: 1px solid rgba(245, 166, 35, 0.65);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+.inscripcion-photo-stage.is-approved {
+  border-color: #187446;
+}
+.inscripcion-photo-stage.is-approved .inscripcion-photo-guide,
+.inscripcion-photo-stage.is-approved .inscripcion-photo-stage-hint {
+  display: none;
+}
+.inscripcion-photo-live-actions {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 360px;
+  margin: 0.75rem auto 0;
+}
+.inscripcion-photo-live-actions #foto-shutter {
+  width: 100%;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+.inscripcion-photo-live-actions .inscripcion-photo-actions {
+  margin: 0;
+}
+.inscripcion-photo-live-actions .inscripcion-photo-actions .btn {
+  flex: 1 1 140px;
+}
+.inscripcion-photo-adjust {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 420px;
+  margin: 1rem auto;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #dce3ee;
+}
+.inscripcion-photo-drag-tip {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+}
+.inscripcion-photo-zoom-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.inscripcion-photo-zoom-btn {
+  min-height: 44px;
+  padding: 0.45rem 0.75rem !important;
+  font-size: 0.9rem !important;
+  font-weight: 700;
+}
+.inscripcion-photo-adjust label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #091d45;
+}
+.inscripcion-photo-adjust input[type="range"] {
+  width: 100%;
+  height: 40px;
+  accent-color: #153a79;
+}
+#foto-status {
+  color: #153a79;
+  font-weight: 700;
+  margin: 0.5rem 0 0.35rem;
+}
+#inscripcion-success-photo {
+  padding: 1rem;
+  background: #eef3fa;
+  border-radius: 8px;
+  color: #153a79;
+  font-size: 1rem;
+}
+@media (max-width: 480px) {
+  .inscripcion-photo-head {
+    flex-wrap: wrap;
+    padding: 0.9rem 1rem;
+  }
+  .inscripcion-photo-body {
+    padding: 0.9rem 1rem 1rem;
+  }
+  .inscripcion-photo-zoom-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inscripcion-photo-zoom-row input[type="range"] {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .inscripcion-photo-actions {
+    flex-direction: column;
+  }
+  .inscripcion-photo-actions .btn {
+    width: 100%;
+  }
+}
 
-.inscripcion-photo [hidden]{display:none!important}
+.inscripcion-photo [hidden] {
+  display: none !important;
+}
