@@ -885,7 +885,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">DNI</label>
-            <input class="input-jr" id="edit-dni" type="text" placeholder="12345678" maxlength="8">
+            <input class="input-jr" id="edit-dni" name="edit_student_doc_id" type="text" inputmode="numeric" placeholder="12345678" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true">
           </div>
           <div class="form-group">
             <label class="form-label">Fecha de nacimiento</label>
@@ -1133,7 +1133,7 @@
       </div>
     </div>
 
-    <form class="inscripcion-form" id="inscripcion-form" novalidate>
+    <form class="inscripcion-form" id="inscripcion-form" autocomplete="off" novalidate>
       <ol class="inscripcion-progress" aria-label="Pasos de inscripción">
         <li aria-current="step">
           <button type="button" class="inscripcion-step-btn" data-step-jump="0">
@@ -1176,13 +1176,13 @@
               <div class="inscripcion-dob-grid">
                 <div class="inscripcion-dob-col">
                   <label class="inscripcion-sub-label" for="a-nac-dia">Día</label>
-                  <select class="select-jr" id="a-nac-dia" aria-label="Día de nacimiento">
+                  <select class="select-jr" id="a-nac-dia" autocomplete="bday-day" aria-label="Día de nacimiento">
                     <option value="">Día</option>
                   </select>
                 </div>
                 <div class="inscripcion-dob-col">
                   <label class="inscripcion-sub-label" for="a-nac-mes">Mes</label>
-                  <select class="select-jr" id="a-nac-mes" aria-label="Mes de nacimiento">
+                  <select class="select-jr" id="a-nac-mes" autocomplete="bday-month" aria-label="Mes de nacimiento">
                     <option value="">Mes</option>
                     <option value="01">Enero</option>
                     <option value="02">Febrero</option>
@@ -1200,17 +1200,17 @@
                 </div>
                 <div class="inscripcion-dob-col">
                   <label class="inscripcion-sub-label" for="a-nac-anio">Año</label>
-                  <select class="select-jr" id="a-nac-anio" aria-label="Año de nacimiento">
+                  <select class="select-jr" id="a-nac-anio" autocomplete="bday-year" aria-label="Año de nacimiento">
                     <option value="">Año</option>
                   </select>
                 </div>
               </div>
-              <input class="inscripcion-sr-control" id="a-fecha-nacimiento" name="fechaNacimiento" type="date" aria-label="Fecha de nacimiento completa" tabindex="-1">
+              <input class="inscripcion-sr-control" id="a-fecha-nacimiento" name="fechaNacimiento" type="date" autocomplete="off" aria-label="Fecha de nacimiento completa" tabindex="-1">
               <div class="inscripcion-age-badge" id="inscripcion-edad" aria-live="polite">Selecciona día, mes y año para ver la edad.</div>
             </div>
             <div class="form-group inscripcion-field-wide">
               <label class="form-label" for="a-dni">DNI <span class="field-optional">(opcional · 8 números)</span></label>
-              <input class="input-jr" id="a-dni" name="dni" placeholder="Ej. 76543210" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" aria-describedby="err-a-dni">
+              <input class="input-jr" id="a-dni" name="student_doc_id" placeholder="Ej. 76543210" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" aria-describedby="err-a-dni">
               <span class="inscripcion-field-error" id="err-a-dni" role="alert" hidden></span>
             </div>
           </div>
