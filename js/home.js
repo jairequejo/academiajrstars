@@ -158,6 +158,16 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         buscar();
     });
+
+    document.addEventListener('click', event => {
+        const stage = event.target.closest('[data-jota-epic]');
+        if (!stage) return;
+        stage.classList.remove('is-boost');
+        void stage.offsetWidth;
+        stage.classList.add('is-boost');
+        window.clearTimeout(stage._boostTimer);
+        stage._boostTimer = window.setTimeout(() => stage.classList.remove('is-boost'), 700);
+    });
 });
 
 // ── BUSCAR POR DNI ────────────────────────────────────
@@ -1137,59 +1147,61 @@ function renderCard(d) {
 
           ${logrosSectionHtml}
 
-          <!-- RITMO: asistencia real por mes -->
-          <section class="pc-band pc-band--ritmo" id="asistencia" aria-labelledby="ritmo-titulo">
-            <header class="pc-band-head">
-              <p class="pc-band-kicker">La temporada</p>
-              <h2 class="pc-band-title" id="ritmo-titulo">Su ritmo de entrenamiento</h2>
-              <p class="pc-band-sub">${retoTexto}</p>
-            </header>
+          <div class="pc-dashboard-grid">
+            <!-- RITMO: asistencia real por mes -->
+            <section class="pc-band pc-band--ritmo" id="asistencia" aria-labelledby="ritmo-titulo">
+              <header class="pc-band-head">
+                <p class="pc-band-kicker">La temporada</p>
+                <h2 class="pc-band-title" id="ritmo-titulo">Su ritmo de entrenamiento</h2>
+                <p class="pc-band-sub">${retoTexto}</p>
+              </header>
 
-            <div class="pc-ritmo">
-              <figure class="pc-ritmo-fig">
-                <div class="pc-ritmo-grafica" role="img" aria-label="Días entrenados por mes: ${escapePortalHtml(ariaMeses)}">
-                  ${mesesHtml}
-                </div>
-              </figure>
-
-              <div class="pc-ritmo-lado">
-                <figure class="pc-anillo">
-                  <svg viewBox="0 0 120 120" aria-hidden="true">
-                    <circle class="pc-anillo-track" cx="60" cy="60" r="52"></circle>
-                    <circle class="pc-anillo-fill" cx="60" cy="60" r="52"
-                            style="--aro-fin:${anilloFin};stroke-dasharray:${anilloLargo.toFixed(2)};stroke-dashoffset:${anilloLargo.toFixed(2)}"></circle>
-                  </svg>
-                  <figcaption class="pc-anillo-centro">
-                    <strong data-contar="${totalSessions}">${totalSessions}</strong>
-                    <span>entrenos</span>
-                  </figcaption>
+              <div class="pc-ritmo">
+                <figure class="pc-ritmo-fig">
+                  <div class="pc-ritmo-grafica" role="img" aria-label="Días entrenados por mes: ${escapePortalHtml(ariaMeses)}">
+                    ${mesesHtml}
+                  </div>
                 </figure>
-                <div class="pc-ritmo-copy">
-                  <dl class="pc-ritmo-datos">
-                    <div><dt>Este mes</dt><dd data-contar="${monthSessions}">${monthSessions}</dd></div>
-                    <div><dt>Último entreno</dt><dd>${escapePortalHtml(d.ultima_sesion || '—')}</dd></div>
-                  </dl>
-                  <div class="pc-ritmo-hito">
-                    <progress class="pc-ritmo-hito-pista" value="${totalSessions}" max="${siguienteHito}">${totalSessions} de ${siguienteHito}</progress>
-                    <p>Siguiente hito: <strong>${siguienteHito}</strong> entrenos de la temporada</p>
+
+                <div class="pc-ritmo-lado">
+                  <figure class="pc-anillo">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                      <circle class="pc-anillo-track" cx="60" cy="60" r="52"></circle>
+                      <circle class="pc-anillo-fill" cx="60" cy="60" r="52"
+                              style="--aro-fin:${anilloFin};stroke-dasharray:${anilloLargo.toFixed(2)};stroke-dashoffset:${anilloLargo.toFixed(2)}"></circle>
+                    </svg>
+                    <figcaption class="pc-anillo-centro">
+                      <strong data-contar="${totalSessions}">${totalSessions}</strong>
+                      <span>entrenos</span>
+                    </figcaption>
+                  </figure>
+                  <div class="pc-ritmo-copy">
+                    <dl class="pc-ritmo-datos">
+                      <div><dt>Este mes</dt><dd data-contar="${monthSessions}">${monthSessions}</dd></div>
+                      <div><dt>Último entreno</dt><dd>${escapePortalHtml(d.ultima_sesion || '—')}</dd></div>
+                    </dl>
+                    <div class="pc-ritmo-hito">
+                      <progress class="pc-ritmo-hito-pista" value="${totalSessions}" max="${siguienteHito}">${totalSessions} de ${siguienteHito}</progress>
+                      <p>Siguiente hito: <strong>${siguienteHito}</strong> entrenos de la temporada</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <!-- EVOLUCIÓN: sus marcas y su tendencia -->
-          <section class="pc-band pc-band--evolucion" id="progreso" aria-labelledby="evo-titulo">
-            <header class="pc-band-head">
-              <p class="pc-band-kicker">Comparado consigo mismo</p>
-              <h2 class="pc-band-title" id="evo-titulo">Su evolución</h2>
-              <p class="pc-band-sub">${escapePortalHtml(rangoLabel)} · ${physicalRecords} ${physicalRecords === 1 ? 'control registrado' : 'controles registrados'}</p>
-            </header>
+            <!-- EVOLUCIÓN: sus marcas y su tendencia -->
+            <section class="pc-band pc-band--evolucion" id="progreso" aria-labelledby="evo-titulo">
+              <header class="pc-band-head">
+                <p class="pc-band-kicker">Comparado consigo mismo</p>
+                <h2 class="pc-band-title" id="evo-titulo">Su evolución</h2>
+                <p class="pc-band-sub">${escapePortalHtml(rangoLabel)} · ${physicalRecords} ${physicalRecords === 1 ? 'control registrado' : 'controles registrados'}</p>
+              </header>
 
-            ${chartsJuego}
+              ${chartsJuego}
 
-            <p class="pc-evo-note">Son sus propias marcas, del primer control al último: sirven para ver cómo cambia, no son una nota ni una comparación con otros niños.</p>
-          </section>
+              <p class="pc-evo-note">Son sus propias marcas, del primer control al último: sirven para ver cómo cambia, no son una nota ni una comparación con otros niños.</p>
+            </section>
+          </div>
 
           ${cambiosCuerpoHtml ? `
           <details class="pc-crecimiento"${crecimientoAbierto}>
@@ -1200,7 +1212,13 @@ function renderCard(d) {
           </details>` : ''}
 
           <section class="pc-share-banner" aria-label="Compartir progreso del jugador">
-            <img class="pc-share-jota" src="../img/jota-celebra.webp" alt="Jota celebrando el progreso" width="560" height="711">
+            <div class="jota-epic-stage jota-epic-stage--banner" data-jota-epic title="Toca para celebrar con Jota">
+              <span class="jota-epic-ring" aria-hidden="true"></span>
+              <span class="jota-spark jota-spark--1" aria-hidden="true"></span>
+              <span class="jota-spark jota-spark--2" aria-hidden="true"></span>
+              <img class="pc-share-jota jota-epic-img" src="../img/jota-celebra.webp" alt="Jota celebrando el progreso" width="560" height="711">
+              <span class="jota-epic-shadow" aria-hidden="true"></span>
+            </div>
             <div class="pc-share-copy">
               <span>Carta oficial JR Stars</span>
               <h3>PRESUME SU PROGRESO</h3>

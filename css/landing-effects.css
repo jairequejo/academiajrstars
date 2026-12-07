@@ -552,15 +552,34 @@ em {
   justify-self: center;
 }
 
+.jota-feature::after {
+  content: '';
+  position: relative;
+  z-index: 0;
+  width: 120px;
+  height: 12px;
+  margin-top: -10px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(9, 29, 69, 0.24) 0%, transparent 72%);
+  animation: jota-ground-shadow 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
 .jota-halo {
   position: absolute;
-  width: 220px;
-  height: 220px;
-  top: 50%;
+  width: 224px;
+  height: 224px;
+  top: 44%;
   left: 50%;
-  transform: translate(-50%, -54%);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(21, 58, 121, 0.14) 0%, rgba(245, 166, 35, 0.08) 55%, transparent 72%);
+  background:
+    conic-gradient(from 0deg, rgba(245, 166, 35, 0.45) 0deg 65deg, transparent 65deg 180deg, rgba(21, 58, 121, 0.35) 180deg 250deg, transparent 250deg 360deg),
+    radial-gradient(circle, rgba(21, 58, 121, 0.14) 0%, rgba(245, 166, 35, 0.08) 55%, transparent 72%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: jota-halo-spin 11s linear infinite;
   z-index: 0;
 }
 
@@ -569,13 +588,20 @@ em {
   z-index: 1;
   width: 195px;
   height: auto;
-  filter: drop-shadow(0 18px 26px rgba(9, 29, 69, 0.2));
+  filter: drop-shadow(0 18px 26px rgba(9, 29, 69, 0.22));
+  animation: jota-action-float 3.4s ease-in-out infinite;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.jota-feature:hover img {
+  transform: translateY(-6px) scale(1.06) rotate(-2deg);
 }
 
 .jota-feature figcaption {
   position: relative;
   z-index: 1;
-  margin-top: 0.5rem;
+  margin-top: 0;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -774,13 +800,37 @@ em {
 }
 
 .jota-visit {
+  position: relative;
+  display: inline-block;
+  align-self: flex-start;
   margin: 0;
 }
 
+.jota-visit::before {
+  content: '';
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 166, 35, 0.24) 0%, transparent 68%);
+  pointer-events: none;
+}
+
 .jota-visit img {
+  position: relative;
   width: 185px;
   height: auto;
   filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.35));
+  animation: jota-wave 3.8s ease-in-out infinite;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.jota-visit:hover img {
+  transform: translateY(-5px) scale(1.05);
 }
 
 .steps {
@@ -858,6 +908,38 @@ em {
   width: 170px;
   height: auto;
   filter: drop-shadow(0 16px 24px rgba(9, 29, 69, 0.16));
+  animation: jota-curious 4.2s ease-in-out infinite;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.jota-faq:hover img {
+  transform: translateY(-5px) scale(1.05);
+}
+
+@keyframes jota-action-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1.5deg); }
+}
+
+@keyframes jota-ground-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.75; }
+  50% { transform: scaleX(0.78); opacity: 0.42; }
+}
+
+@keyframes jota-halo-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes jota-wave {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-8px) rotate(2deg); }
+}
+
+@keyframes jota-curious {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(-1.5deg); }
 }
 
 .faq-list {
@@ -1220,6 +1302,7 @@ em {
   *,
   *::before,
   *::after {
+    animation: none !important;
     transition: none !important;
   }
 }
