@@ -26,8 +26,8 @@
   --muted: #4b586e;
   --display: 'Bebas Neue', Impact, sans-serif;
   --body: Inter, system-ui, sans-serif;
-  --page-gutter: max(clamp(1rem, 4vw, 3rem), calc((100% - 1200px) / 2), env(safe-area-inset-left), env(safe-area-inset-right));
-  --section-space: clamp(3rem, 6vw, 5rem);
+  --page-gutter: max(clamp(1.25rem, 5vw, 3.5rem), calc((100% - 1160px) / 2), env(safe-area-inset-left), env(safe-area-inset-right));
+  --section-space: clamp(3rem, 6vw, 5.25rem);
 }
 
 * {
@@ -38,6 +38,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 88px;
   font-size: 16px;
+  overflow-x: clip;
 }
 
 body {
@@ -45,7 +46,7 @@ body {
   background: #ffffff;
   color: var(--ink);
   font: 1rem/1.65 var(--body);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body.nav-open {
@@ -514,6 +515,7 @@ em {
 /* ── Sections Shared ── */
 .section {
   padding: var(--section-space) var(--page-gutter);
+  overflow-x: clip;
 }
 
 .section > *,
@@ -844,7 +846,7 @@ em {
   position: relative;
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
-  gap: 4rem;
+  gap: clamp(2.5rem, 5vw, 4.5rem);
   align-items: center;
   background:
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
@@ -975,7 +977,7 @@ em {
 .faq-section {
   display: grid;
   grid-template-columns: 0.85fr 1.25fr;
-  gap: 4.5rem;
+  gap: clamp(2.5rem, 5vw, 4.5rem);
   align-items: start;
 }
 
@@ -1094,6 +1096,7 @@ em {
   padding: 3rem var(--page-gutter);
   background: var(--midnight);
   color: #ffffff;
+  overflow-x: clip;
 }
 
 .footer-brand {
@@ -1264,6 +1267,10 @@ em {
     width: 100%;
   }
 
+  .section {
+    padding: 2.75rem var(--page-gutter);
+  }
+
   .section h2 {
     font-size: clamp(2.8rem, 12vw, 3.6rem);
   }
@@ -1299,11 +1306,16 @@ em {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .jota-visit {
     flex-shrink: 0;
+  }
+
+  .jota-visit::before {
+    width: 132px;
+    height: 132px;
   }
 
   .jota-visit img {

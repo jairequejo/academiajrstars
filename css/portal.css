@@ -27,7 +27,7 @@
   --pt-nav-h: 72px;
   --pt-display: 'Bebas Neue', Impact, sans-serif;
   --pt-body: Inter, system-ui, sans-serif;
-  --pt-gutter: max(clamp(1rem, 3vw, 2.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
+  --pt-gutter: max(clamp(1.15rem, 4.5vw, 3rem), env(safe-area-inset-left), env(safe-area-inset-right));
 }
 
 * {
@@ -38,6 +38,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 88px;
   font-size: 16px;
+  overflow-x: clip;
 }
 
 body.portal-body {
@@ -49,7 +50,7 @@ body.portal-body {
   line-height: 1.55;
   color: #ffffff;
   background: var(--pt-midnight);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -122,7 +123,7 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
-  padding: 0 max(var(--pt-gutter), calc((100% - 1200px) / 2));
+  padding: 0 max(var(--pt-gutter), calc((100% - 1160px) / 2));
   background: rgba(6, 19, 45, 0.94);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(14px);
@@ -295,12 +296,12 @@ body:not(.portal-player-view) .portal-shell {
 }
 
 body.portal-player-view .portal-main {
-  padding: 28px var(--pt-gutter) 64px;
+  padding: 32px var(--pt-gutter) 72px;
 }
 
 body.portal-player-view .portal-shell {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1160px;
   margin: 0 auto;
 }
 
@@ -1032,7 +1033,7 @@ body.portal-player-view .portal-shell {
   }
 
   body.portal-player-view .portal-main {
-    padding: 20px var(--pt-gutter) 48px;
+    padding: 20px var(--pt-gutter) 52px;
   }
 
   .portal-gate {
