@@ -71,6 +71,38 @@
   let step = 0;
   let saving = false;
   let lastLauncher = launchers[0];
+  let keyboardScrollTimer = null;
+
+  function isTextInput(el) {
+    if (!el) return false;
+    if (el.tagName === 'TEXTAREA') return !el.readOnly && !el.disabled;
+    if (el.tagName !== 'INPUT') return false;
+    const type = (el.type || 'text').toLowerCase();
+    return !['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'hidden', 'range', 'color'].includes(type);
+  }
+
+  function syncMobileViewport() {
+    if (window.innerWidth > 640) {
+      dialog.style.removeProperty('--inscripcion-vh');
+      dialog.classList.remove('is-keyboard-open');
+      document.body.classList.remove('is-keyboard-open');
+      return;
+    }
+
+    const vvHeight = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
+    if (dialog.open && vvHeight > 0) {
+      dialog.style.setProperty('--inscripcion-vh', `${vvHeight}px`);
+    }
+
+    const activeIsText = isTextInput(document.activeElement);
+    const heightShrunk = window.visualViewport
+      ? (window.innerHeight - window.visualViewport.height > 120)
+      : false;
+    const keyboardOpen = activeIsText || heightShrunk;
+
+    document.body.classList.toggle('is-keyboard-open', keyboardOpen);
+    dialog.classList.toggle('is-keyboard-open', dialog.open && keyboardOpen);
+  }
 
   function getTodayLocalIso() {
     const now = new Date();
@@ -591,6 +623,7 @@
     restoreDraftIfPresent();
     dialog.showModal();
     document.body.classList.add('inscripcion-open');
+    syncMobileViewport();
     window.adminSedes?.load(true)?.then(() => {
       try {
         const raw = localStorage.getItem(DRAFT_KEY);
@@ -650,9 +683,33 @@
   close?.addEventListener('click', () => attemptCloseDialog());
   dialog.addEventListener('cancel', (event) => attemptCloseDialog(event));
   dialog.addEventListener('close', () => {
-    document.body.classList.remove('inscripcion-open');
+    window.clearTimeout(keyboardScrollTimer);
+    document.body.classList.remove('inscripcion-open', 'is-keyboard-open');
+    dialog.classList.remove('is-keyboard-open');
+    dialog.style.removeProperty('--inscripcion-vh');
     if (closeConfirm) closeConfirm.hidden = true;
     lastLauncher?.focus({ preventScroll: true });
+  });
+
+  window.visualViewport?.addEventListener('resize', syncMobileViewport);
+  window.addEventListener('resize', syncMobileViewport);
+  document.addEventListener('focusin', (event) => {
+    syncMobileViewport();
+    if (window.innerWidth > 640 || !dialog.open) return;
+    const target = event.target;
+    if (!isTextInput(target) || !content?.contains(target)) return;
+    window.clearTimeout(keyboardScrollTimer);
+    keyboardScrollTimer = window.setTimeout(() => {
+      syncMobileViewport();
+      const fieldRect = target.getBoundingClientRect();
+      const contentRect = content.getBoundingClientRect();
+      if (fieldRect.top < contentRect.top + 8 || fieldRect.bottom > contentRect.bottom - 12) {
+        target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }, 120);
+  });
+  document.addEventListener('focusout', () => {
+    window.setTimeout(syncMobileViewport, 80);
   });
 
   confirmStayBtn?.addEventListener('click', () => {

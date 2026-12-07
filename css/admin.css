@@ -1115,3 +1115,14 @@ body { font-size: 1rem; font-weight: 600; color: #0f172a; }
   .alumno-dialog.cobranzas-bulk-dialog { width: calc(100vw - 1rem); }
   .config-font-options { grid-template-columns: minmax(0, 1fr); }
 }
+
+html, body {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+@media (max-width: 768px) {
+  body.is-keyboard-open .bottom-nav {
+    display: none !important;
+  }
+}
