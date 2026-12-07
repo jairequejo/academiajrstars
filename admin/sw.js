@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261207q';
+const ADMIN_VERSION = '20261207r';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -30,13 +30,13 @@ const ADMIN_SHELL = [
   '../css/admin.css?v=20261207p',
   '../css/admin_original.css?v=20261206b',
   '../css/admin-icons.css?v=20261206b',
-  '../css/inscripcion.css?v=20261207q',
+  '../css/inscripcion.css?v=20261207r',
   '../js/supabaseClient.js',
   '../js/admin-sedes.js?v=20261207o',
   '../js/admin-select.js?v=20261207m',
   '../js/admin-excel.js?v=20261207p',
   '../js/admin.js?v=20261207p',
-  '../js/inscripcion.js?v=20261207o',
+  '../js/inscripcion.js?v=20261207r',
   '../js/inscripcion-foto.js?v=20261207q',
   '../js/inscripcion-boleta.js?v=20261207o',
   '../js/alumno-ficha.js?v=20261206b',

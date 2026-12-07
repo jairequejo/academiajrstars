@@ -67,6 +67,11 @@
   const dobDoneBtn = document.getElementById('dob-done');
   const dobTriggers = [...document.querySelectorAll('[data-dob-tab]')];
   const categoriaSelect = document.getElementById('a-categoria');
+  const categoriaAutoCard = document.getElementById('categoria-auto-card');
+  const categoriaAutoTitle = document.getElementById('categoria-auto-title');
+  const categoriaAutoMeta = document.getElementById('categoria-auto-meta');
+  const categoriaChangeBtn = document.getElementById('categoria-change-btn');
+  const categoriaChipGrid = document.getElementById('categoria-chip-grid');
 
   const MONTH_SHORT = {
     '01': 'Ene', '02': 'Feb', '03': 'Mar', '04': 'Abr',
@@ -95,6 +100,8 @@
   const uniformePago = document.getElementById('a-pago-uni');
 
   let step = 0;
+  let maxReachedStep = 0;
+  let categoriaPickerOpen = false;
   let saving = false;
   let lastLauncher = launchers[0];
   let keyboardScrollTimer = null;
@@ -186,6 +193,38 @@
     return { year, month, day, date, ageNum: age, age: age === 1 ? '1 año' : `${age} años` };
   }
 
+  function updateCategoriaUi() {
+    if (!categoriaSelect) return;
+    const birth = birthDetails();
+    const yearRaw = birthYear?.value || (birthInput?.value ? birthInput.value.slice(0, 4) : '');
+    const catVal = categoriaSelect.value || '';
+
+    if (categoriaAutoTitle) {
+      categoriaAutoTitle.textContent = catVal ? `Categoría ${catVal}` : 'Por asignar';
+    }
+    if (categoriaAutoMeta) {
+      if (birth) {
+        categoriaAutoMeta.textContent = (catVal && yearRaw && catVal !== yearRaw)
+          ? `Nació el ${birth.date} (${birth.age}) · Cambiada manualmente`
+          : `Nació el ${birth.date} · ${birth.age}`;
+      } else if (yearRaw) {
+        categoriaAutoMeta.textContent = `Año de nacimiento: ${yearRaw}`;
+      } else if (catVal) {
+        categoriaAutoMeta.textContent = 'Elegida manualmente (sin fecha de nacimiento)';
+      } else {
+        categoriaAutoMeta.textContent = 'Sin fecha de nacimiento registrada';
+      }
+    }
+    categoriaAutoCard?.classList.toggle('is-detected', Boolean(catVal));
+    if (categoriaChipGrid) {
+      categoriaChipGrid.hidden = !categoriaPickerOpen;
+    }
+    if (categoriaChangeBtn) {
+      categoriaChangeBtn.textContent = categoriaPickerOpen ? 'Ocultar' : (catVal ? 'Cambiar' : 'Elegir');
+      categoriaChangeBtn.setAttribute('aria-expanded', String(categoriaPickerOpen));
+    }
+  }
+
   function autoSelectCategoriaFromYear(yearNum) {
     if (!categoriaSelect || !Number.isFinite(yearNum)) return;
     if (yearNum >= 2011 && yearNum <= 2023) {
@@ -195,6 +234,7 @@
         syncChoiceCards('a-categoria');
       }
     }
+    updateCategoriaUi();
   }
 
   function updateDobDisplays() {
@@ -369,9 +409,10 @@
     }
     updateBirthHint();
     updateDobDisplays();
+    updateCategoriaUi();
   }
 
-  function syncBirthSelectorsFromInput() {
+  function syncBirthSelectorsFromInput({ preserveCategoria = false } = {}) {
     if (!birthInput || !birthDay || !birthMonth || !birthYear) return;
     const val = birthInput.value;
     if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
@@ -382,7 +423,9 @@
       birthYear.value = y;
       birthMonth.value = m;
       birthDay.value = d;
-      autoSelectCategoriaFromYear(Number(y));
+      if (!preserveCategoria) {
+        autoSelectCategoriaFromYear(Number(y));
+      }
     } else {
       birthYear.value = '';
       birthMonth.value = '';
@@ -390,6 +433,7 @@
     }
     updateBirthHint();
     updateDobDisplays();
+    updateCategoriaUi();
   }
 
   function syncChoiceCards(selectId) {
@@ -602,11 +646,30 @@
     updateTotalSummary();
   }
 
+  function computeMaxUnlockedStep() {
+    let maxWithData = 0;
+    const step1Ids = ['a-apoderado', 'a-telefono', 'a-telefono-alternativo', 'a-observacion'];
+    const step2Ids = ['a-sede', 'a-horario', 'a-turno', 'a-grupo'];
+    if (step1Ids.some(id => (document.getElementById(id)?.value || '').trim() !== '')) {
+      maxWithData = Math.max(maxWithData, 1);
+    }
+    if (step2Ids.some(id => (document.getElementById(id)?.value || '').trim() !== '')) {
+      maxWithData = Math.max(maxWithData, 2);
+    }
+    if ((uniformeQuiere?.value || 'no') === 'si') {
+      maxWithData = Math.max(maxWithData, 3);
+    }
+    return Math.min(panels.length - 1, Math.max(step, maxReachedStep, maxWithData));
+  }
+
   function renderStep(focus = true) {
     closeDobPanel();
     dialog.classList.remove('is-scrolled');
     if (step !== 0) window.inscripcionFoto?.stop();
+    if (step === 2) categoriaPickerOpen = false;
+    updateCategoriaUi();
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
+    const maxUnlocked = computeMaxUnlockedStep();
     indicators.forEach((indicator, index) => {
       const btn = indicator.querySelector('.inscripcion-step-btn');
       if (index === step) {
@@ -615,9 +678,10 @@
         indicator.removeAttribute('aria-current');
       }
       indicator.classList.toggle('is-complete', index < step);
+      indicator.classList.toggle('is-reachable', index > step && index <= maxUnlocked);
       if (btn) {
-        btn.disabled = index > step;
-        btn.setAttribute('aria-disabled', String(index > step));
+        btn.disabled = index > maxUnlocked;
+        btn.setAttribute('aria-disabled', String(index > maxUnlocked));
       }
     });
     if (previous) previous.hidden = step === 0;
@@ -675,7 +739,7 @@
         if (draftBanner) draftBanner.hidden = true;
         return;
       }
-      const data = { step };
+      const data = { step, maxStep: Math.max(step, maxReachedStep) };
       DRAFT_FIELD_IDS.forEach(id => {
         const el = document.getElementById(id);
         if (el) data[id] = el.value;
@@ -704,8 +768,10 @@
     const metodoEl = document.getElementById('a-metodo');
     if (metodoEl) metodoEl.value = 'Efectivo';
 
+    categoriaPickerOpen = false;
     syncBirthSelectorsFromInput();
     syncAllChoiceCards();
+    updateCategoriaUi();
     updateUniformeUI();
     recalculatePrimerMes();
     syncQuickAmountButtons();
@@ -742,8 +808,9 @@
         }
       });
 
-      syncBirthSelectorsFromInput();
+      syncBirthSelectorsFromInput({ preserveCategoria: Boolean(data['a-categoria']) });
       syncAllChoiceCards();
+      updateCategoriaUi();
       updateUniformeUI();
       syncQuickAmountButtons();
       updateTotalSummary();
@@ -751,15 +818,19 @@
       if (hasUnsavedData()) {
         if (draftBanner) draftBanner.hidden = false;
         const savedStep = Number(data.step);
+        const savedMax = Number(data.maxStep);
         step = Number.isInteger(savedStep) && savedStep >= 0 && savedStep < panels.length ? savedStep : 0;
+        maxReachedStep = Number.isInteger(savedMax) && savedMax >= step && savedMax < panels.length ? savedMax : step;
       } else {
         clearDraftStorage();
         step = 0;
+        maxReachedStep = 0;
       }
     } catch {
       applyDefaultValues();
       clearDraftStorage();
       step = 0;
+      maxReachedStep = 0;
     }
   }
 
@@ -879,6 +950,7 @@
     if (step === 0 && window.inscripcionFoto?.validate() === false) return;
     setMessage();
     step = Math.min(step + 1, panels.length - 1);
+    maxReachedStep = Math.max(maxReachedStep, step);
     saveDraft();
     renderStep();
   }
@@ -890,6 +962,7 @@
   }
   syncBirthSelectorsFromInput();
   syncAllChoiceCards();
+  updateCategoriaUi();
   updateUniformeUI();
   recalculatePrimerMes();
   syncQuickAmountButtons();
@@ -951,6 +1024,7 @@
     clearDraftStorage();
     applyDefaultValues();
     step = 0;
+    maxReachedStep = 0;
     if (closeConfirm) closeConfirm.hidden = true;
     dialog.close();
   });
@@ -958,11 +1032,12 @@
     clearDraftStorage();
     applyDefaultValues();
     step = 0;
+    maxReachedStep = 0;
     renderStep();
     document.getElementById('a-nombres')?.focus();
   });
 
-  // Navegación entre pasos (incluye clics en pasos completados)
+  // Navegación entre pasos (atrás y adelante en pasos ya cargados)
   previous?.addEventListener('click', () => {
     if (saving) return;
     setMessage();
@@ -976,9 +1051,18 @@
     btn.addEventListener('click', () => {
       if (saving) return;
       const targetStep = Number(btn.dataset.stepJump);
-      if (!Number.isInteger(targetStep) || targetStep >= step) return;
+      if (!Number.isInteger(targetStep) || targetStep === step) return;
+      const maxUnlocked = computeMaxUnlockedStep();
+      if (targetStep > maxUnlocked) return;
+      if (targetStep > step) {
+        for (let i = step; i < targetStep; i++) {
+          if (!validateStep(i)) return;
+          if (i === 0 && window.inscripcionFoto?.validate() === false) return;
+        }
+      }
       setMessage();
       step = targetStep;
+      maxReachedStep = Math.max(maxReachedStep, step);
       saveDraft();
       renderStep();
     });
@@ -1015,6 +1099,14 @@
     saveDraft();
   });
 
+  categoriaChangeBtn?.addEventListener('click', () => {
+    categoriaPickerOpen = !categoriaPickerOpen;
+    updateCategoriaUi();
+    if (categoriaPickerOpen) {
+      setTimeout(() => categoriaChipGrid?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    }
+  });
+
   // Sincronización de tarjetas visuales <-> selects reales
   form.querySelectorAll('[data-sync-select] .inscripcion-choice-card').forEach(card => {
     card.addEventListener('click', () => {
@@ -1029,6 +1121,10 @@
     const select = document.getElementById(group.dataset.syncSelect);
     select?.addEventListener('change', () => {
       syncChoiceCards(select.id);
+      if (select.id === 'a-categoria') {
+        categoriaPickerOpen = false;
+        updateCategoriaUi();
+      }
       if (select.id === 'a-uniforme-quiere' || select.id === 'a-uniforme-tipo') {
         updateUniformeUI();
       }
@@ -1147,6 +1243,7 @@
         clearDraftStorage();
         applyDefaultValues({ keepPhoto: true });
         step = 0;
+        maxReachedStep = 0;
         showSuccessView(result);
         if (photoResult) window.inscripcionFoto.showResult(photoResult);
       } else {

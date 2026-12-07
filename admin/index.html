@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin.css?v=20261207p">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207q">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207r">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1338,7 +1338,14 @@
                 <option value="2022">2022</option>
                 <option value="2023">2023</option>
               </select>
-              <div class="inscripcion-chip-grid" role="radiogroup" aria-label="Categoría (año)" data-sync-select="a-categoria">
+              <div class="categoria-auto-card" id="categoria-auto-card">
+                <div class="categoria-auto-info">
+                  <strong id="categoria-auto-title">Por asignar</strong>
+                  <span id="categoria-auto-meta">Sin fecha de nacimiento registrada</span>
+                </div>
+                <button type="button" class="categoria-change-btn" id="categoria-change-btn" aria-expanded="false" aria-controls="categoria-chip-grid">Elegir</button>
+              </div>
+              <div class="inscripcion-chip-grid" id="categoria-chip-grid" role="radiogroup" aria-label="Categoría (año)" data-sync-select="a-categoria" hidden>
                 <button type="button" class="inscripcion-choice-card inscripcion-chip-card is-selected" data-choice-value="" role="radio" aria-checked="true"><strong>Por asignar</strong></button>
                 <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="2011" role="radio" aria-checked="false"><strong>2011</strong></button>
                 <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="2012" role="radio" aria-checked="false"><strong>2012</strong></button>
@@ -1701,7 +1708,7 @@
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
   <script src="../js/inscripcion-foto.js?v=20261207q"></script>
   <script src="../js/inscripcion-boleta.js?v=20261207o"></script>
-  <script src="../js/inscripcion.js?v=20261207o"></script>
+  <script src="../js/inscripcion.js?v=20261207r"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
   <script src="../js/admin-cobranzas.js?v=20261206b"></script>
   <script src="../js/admin-uniformes.js?v=20261206b"></script>
