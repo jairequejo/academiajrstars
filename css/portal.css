@@ -1,2930 +1,1025 @@
-/* Portal del Jugador — presentación deportiva inspirada en cartas de fútbol */
-:root {
-  --portal-red: #e5191b;
-  --portal-gold: #f5a623;
-  --portal-black: #050505;
-  --portal-paper: #f3f2ee;
-  --portal-line-dark: rgba(255, 255, 255, .12);
-  --portal-line-light: rgba(5, 5, 5, .14);
-}
-
-html,
-body {
-  margin: 0;
-  background: var(--portal-black);
-}
-*, *::before, *::after { box-sizing: border-box; }
-
-.portal-body { min-width: 320px; }
-/* Lienzo del portal: el mismo azul profundo del "hero" del landing (--deep),
-   con la franja roja inclinada del landing como única mancha de color. */
-.portal-main {
-  color: #fff;
-  background:
-    linear-gradient(180deg, rgba(9, 29, 69, 0) 60%, #091d45 100%),
-    linear-gradient(110deg, transparent 52%, rgba(229, 25, 27, .17) 52.2%, transparent 66%),
-    linear-gradient(100deg, #030c20 0%, #091d45 46%, #0d2757 100%) !important;
-}
-.portal-shell { justify-content: center; }
-
-/* Portada lateral */
-.portal-visual::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
-  background:
-    linear-gradient(120deg, transparent 0 63%, rgba(229, 25, 27, .18) 63% 64%, transparent 64%),
-    linear-gradient(transparent 49.8%, rgba(255, 255, 255, .08) 50%, transparent 50.2%);
-}
-
-.portal-visual-inner { width: min(100%, 590px); align-items: flex-start !important; text-align: left !important; }
-.portal-brand { align-items: flex-start !important; position: absolute; top: 48px; left: 48px; }
-.portal-brand img { width: 72px; height: 72px; }
-.portal-visual-copy { margin-top: 160px; position: relative; z-index: 2; }
-.portal-visual-copy > span {
-  display: block;
-  margin-bottom: 18px;
-  color: #b8b8bd;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .2em;
-}
-.portal-visual-copy strong {
-  display: block;
-  color: #fff;
-  font-family: "Bebas Neue", Impact, sans-serif;
-  font-size: clamp(76px, 8vw, 126px);
+@font-face {
+  font-family: 'Bebas Neue';
+  font-style: normal;
   font-weight: 400;
-  font-style: italic;
-  line-height: .75;
-  letter-spacing: -.015em;
+  font-display: swap;
+  src: url('../fonts/bebas-neue-latin.woff2') format('woff2');
 }
-.portal-visual-copy strong em { color: var(--portal-red); font-style: inherit; }
-.portal-visual-copy p { max-width: 390px; margin-top: 28px; color: #b8b8bd; font-size: 15px; line-height: 1.65; }
-.portal-season-mark {
-  position: absolute;
-  right: -8px;
-  bottom: -48px;
-  z-index: 11;
-  color: rgba(255, 255, 255, .055);
-  font-family: "Bebas Neue", Impact, sans-serif;
-  font-size: 330px;
-  line-height: 1;
-  pointer-events: none;
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin-var.woff2') format('woff2');
 }
 
-/* Acceso */
-.portal-topbar { color: var(--portal-black); border-color: rgba(5, 5, 5, .12) !important; }
-.portal-topbar-season {
-  color: #757575;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .14em;
+:root {
+  --pt-midnight: #06132d;
+  --pt-deep: #091d45;
+  --pt-blue: #153a79;
+  --pt-red: #e5191b;
+  --pt-red-dark: #c41416;
+  --pt-gold: #f5a623;
+  --pt-soft: #f3f6fb;
+  --pt-ink: #0f172a;
+  --pt-muted: #4b586e;
+  --pt-line: #dce3ee;
+  --pt-nav-h: 72px;
+  --pt-display: 'Bebas Neue', Impact, sans-serif;
+  --pt-body: Inter, system-ui, sans-serif;
 }
-.portal-auth-pill { background: var(--portal-black) !important; color: #fff !important; border-color: var(--portal-black) !important; }
-.portal-search-title { color: #fff !important; }
-.portal-search-copy { max-width: 510px; margin: 0 0 28px; color: #dfe4ee; font-size: 14px; font-weight: 600; line-height: 1.65; }
-/* La tarjeta del buscador usa la pieza del landing: fondo claro y filo de oro. */
-.portal-search-card {
-  position: relative;
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  font-size: 16px;
+}
+
+body.portal-body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100svh;
+  font-family: var(--pt-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: #ffffff;
+  background: var(--pt-midnight);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.portal-player-view {
+  background: var(--pt-soft);
+  color: var(--pt-ink);
+}
+
+body.portal-scanner-open,
+body.portal-notif-open {
   overflow: hidden;
-  color: var(--portal-black);
-  background: rgba(255, 255, 255, .96) !important;
-  border: 0 !important;
-  border-top: 4px solid var(--portal-gold) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, .3);
 }
-.portal-search-card::before {
-  content: "";
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  top: -100px;
-  right: -70px;
-  border-radius: 50%;
-  background: var(--portal-red);
-  filter: blur(60px);
-  opacity: .18;
-  pointer-events: none;
-}
-.portal-search-card > * { position: relative; z-index: 1; }
-.portal-input-label { color: #9b9ba1; font-size: 9px; font-weight: 800; letter-spacing: .18em; }
 
-/* Lector QR: experiencia de cámara dedicada. */
-.portal-scanner-open { overflow: hidden !important; }
-.portal-scanner-modal { position: fixed !important; inset: 0; z-index: 500 !important; display: grid; overflow-y: auto; place-items: center; padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); background: rgba(0,0,0,.86) !important; backdrop-filter: blur(14px); }
-.portal-scanner-modal.hidden { display: none !important; }
-.portal-scanner-shell { width: min(100%, 470px); padding: 18px; color: #fff; border: 1px solid rgba(255,255,255,.13); border-radius: 26px; background: linear-gradient(155deg, #18181b, #050505 58%, #1c0507); box-shadow: 0 30px 90px rgba(0,0,0,.7); }
-.portal-scanner-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 4px 2px 17px; }
-.portal-scanner-head span { color: var(--portal-red); font-size: 8px; font-weight: 900; letter-spacing: .2em; }
-.portal-scanner-head h2 { margin: 4px 0 0; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(34px, 10vw, 48px); font-weight: 400; font-style: italic; line-height: .9; letter-spacing: .02em; }
-.portal-scanner-close { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; padding: 0; color: #fff !important; border: 1px solid rgba(255,255,255,.14) !important; border-radius: 50% !important; background: rgba(255,255,255,.07) !important; font-size: 28px; line-height: 1; cursor: pointer; }
-.portal-scanner-stage { padding: 12px; border: 1px solid rgba(255,255,255,.11); border-radius: 19px; background: rgba(255,255,255,.045); }
-.portal-scanner-status { display: flex; align-items: center; gap: 7px; padding: 2px 2px 11px; color: #aaaab1; font-size: 7px; font-weight: 900; letter-spacing: .13em; }
-.portal-scanner-status i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 10px rgba(34,197,94,.8); }
-.portal-scanner-status b { margin-left: auto; color: #777780; font-weight: inherit; }
-.portal-scanner-viewport { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 14px; background: #000; }
-.portal-scanner-viewport #reader { width: 100%; height: 100%; overflow: hidden; border: 0 !important; background: #030303; }
-.portal-scanner-viewport #reader video { width: 100% !important; height: 100% !important; object-fit: cover !important; }
-.portal-scanner-viewport #reader__scan_region { min-height: 100%; }
-.portal-scanner-viewport #reader__dashboard { position: absolute; right: 12px; bottom: 12px; left: 12px; z-index: 7; padding: 8px !important; border-radius: 10px; background: rgba(0,0,0,.72); backdrop-filter: blur(6px); }
-.portal-scanner-viewport #reader__dashboard button,
-.portal-scanner-viewport #reader__dashboard select { min-height: 38px; padding: 7px 10px; color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: #18181b; font: 700 12px/1.2 Inter, sans-serif; }
-.portal-scanner-viewport #reader__dashboard a { color: #fff !important; font: 700 11px/1.3 Inter, sans-serif; }
-.portal-scanner-viewport #html5-qrcode-button-camera-permission { min-height: 44px; padding: 10px 16px; color: #fff !important; border: 0 !important; border-radius: 10px !important; background: var(--portal-red) !important; font: 900 11px/1 Inter, sans-serif; letter-spacing: .06em; }
-.portal-scanner-viewport #html5-qrcode-anchor-scan-type-change { display: inline-block; margin-top: 10px; color: #fff !important; font: 800 10px/1.3 Inter, sans-serif; letter-spacing: .06em; text-decoration: none; }
-.portal-scan-corner { position: absolute; z-index: 8; width: 52px; height: 52px; pointer-events: none; }
-.portal-scan-corner--tl { top: 18px; left: 18px; border-top: 4px solid var(--portal-red); border-left: 4px solid var(--portal-red); border-radius: 11px 0 0; }
-.portal-scan-corner--tr { top: 18px; right: 18px; border-top: 4px solid var(--portal-red); border-right: 4px solid var(--portal-red); border-radius: 0 11px 0 0; }
-.portal-scan-corner--bl { bottom: 18px; left: 18px; border-bottom: 4px solid var(--portal-red); border-left: 4px solid var(--portal-red); border-radius: 0 0 0 11px; }
-.portal-scan-corner--br { right: 18px; bottom: 18px; border-right: 4px solid var(--portal-red); border-bottom: 4px solid var(--portal-red); border-radius: 0 0 11px; }
-.portal-scan-line { position: absolute; z-index: 8; right: 27px; left: 27px; top: 20%; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, #ff2430 18% 82%, transparent); box-shadow: 0 0 18px rgba(255,36,48,.95); animation: portal-scan-sweep 2.2s ease-in-out infinite; }
-.portal-scanner-stage > p { margin: 12px 4px 2px; color: #9d9da5; font-size: 10px; line-height: 1.5; text-align: center; }
-.portal-scanner-cancel { width: 100%; min-height: 48px; margin-top: 12px; color: #fff !important; border: 1px solid rgba(255,255,255,.13) !important; border-radius: 12px !important; background: rgba(255,255,255,.07) !important; font-family: "Bebas Neue", Impact, sans-serif; font-size: 19px; letter-spacing: .1em; cursor: pointer; }
-@keyframes portal-scan-sweep { 0%, 100% { top: 20%; opacity: .55; } 50% { top: 76%; opacity: 1; } }
-
-/* La ficha usa todo el ancho después de autenticar al jugador. */
-.portal-player-view { display: block !important; background: var(--portal-black); }
-.portal-player-view .portal-visual { display: none !important; }
-.portal-player-view .portal-main {
-  width: 100% !important;
-  min-height: 100vh;
-  padding: 24px clamp(16px, 4vw, 64px) 64px !important;
-  /* El mismo lienzo azul del buscador: una sola identidad en todo el portal. */
-  background:
-    linear-gradient(180deg, rgba(9, 29, 69, 0) 60%, #091d45 100%),
-    linear-gradient(110deg, transparent 52%, rgba(229, 25, 27, .17) 52.2%, transparent 66%),
-    linear-gradient(100deg, #030c20 0%, #091d45 46%, #0d2757 100%) !important;
+a {
+  color: inherit;
+  text-decoration: none;
 }
-.portal-player-view .portal-topbar {
-  display: flex !important;
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto 22px;
-  padding-bottom: 16px;
-  color: #fff;
-  border-color: rgba(255, 255, 255, .12) !important;
-}
-.portal-player-view .portal-topbar-season { color: #999; }
-.portal-player-view .portal-shell { max-width: 1180px !important; justify-content: flex-start; }
-.portal-player-view #p2 > button { margin-bottom: 16px; }
-.portal-player-view #p3 { margin-top: 28px !important; }
-.portal-player-view #p3 > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.portal-player-view #p3 .bento-card { border-color: rgba(255, 255, 255, .1); box-shadow: 0 18px 50px rgba(0, 0, 0, .22); }
 
-/* Carta principal */
-#card-wrap { container-type: inline-size; }
-.epic-card {
-  position: relative;
-  isolation: isolate;
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
   display: block;
-  overflow: hidden;
-  color: var(--portal-black);
-  border: 1px solid rgba(255, 255, 255, .15);
-  border-radius: 30px;
-  background: #fff;
-  box-shadow: 0 35px 90px rgba(0, 0, 0, .48);
+  max-width: 100%;
 }
 
-.epic-player-panel {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  color: #fff;
-  background:
-    radial-gradient(circle at 78% 42%, rgba(255, 183, 0, .19), transparent 24%),
-    radial-gradient(circle at 13% 86%, rgba(229, 25, 27, .35), transparent 32%),
-    linear-gradient(145deg, #16161a 0%, #050505 52%, #1c0508 100%);
+.hidden,
+[hidden] {
+  display: none !important;
 }
-.epic-player-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: .52;
-  background:
-    radial-gradient(circle, rgba(255,255,255,.28) 0 1px, transparent 1.5px) 0 0 / 34px 34px,
-    linear-gradient(117deg, transparent 0 47%, rgba(255, 255, 255, .07) 47% 48%, transparent 48%);
+
+:focus-visible {
+  outline: 3px solid var(--pt-gold);
+  outline-offset: 3px;
 }
-.epic-player-panel::after {
-  content: "";
-  position: absolute;
-  inset: auto -75px -120px auto;
-  z-index: -1;
-  width: 330px;
-  height: 330px;
-  border: 42px solid rgba(255, 183, 0, .09);
-  border-radius: 50%;
+
+.pt-skip {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 900;
+  padding: 0.85rem 1.2rem;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--pt-deep);
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-160%);
 }
-.epic-player-topline {
-  position: relative;
-  z-index: 5;
+.pt-skip:focus {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* ── Desktop Top Navigation ── */
+.pt-nav {
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  height: var(--pt-nav-h);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 22px clamp(20px, 4vw, 42px) 0;
-  color: #a6a6ad;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .17em;
-}
-.epic-status { display: inline-flex; align-items: center; gap: 7px; color: #baf5d1; letter-spacing: .08em; text-transform: uppercase; }
-.epic-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 12px rgba(34, 197, 94, .75); }
-.epic-status.is-locked { color: #ffacae; }
-.epic-status.is-locked::before { background: var(--portal-red); box-shadow: 0 0 12px rgba(229, 25, 27, .75); }
-.player-overview-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(245px, .75fr); align-items: center; gap: clamp(24px, 5vw, 70px); min-height: 330px; padding: 20px clamp(22px, 5vw, 58px) 36px; }
-.player-identity-block { min-width: 0; }
-.player-crest { width: 60px; height: 60px; margin-bottom: 20px; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .65)); }
-.epic-kicker { color: var(--portal-gold); font-size: 10px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
-.epic-name { max-width: 680px; margin: 10px 0 0; color: #fff; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(52px, 7cqw, 92px); font-weight: 400; font-style: italic; line-height: .82; letter-spacing: .01em; text-transform: uppercase; overflow-wrap: anywhere; text-shadow: 0 10px 34px rgba(0,0,0,.6); }
-.epic-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 22px; }
-.epic-chip { padding: 6px 10px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 999px; color: #e6e6e8; background: rgba(255, 255, 255, .07); backdrop-filter: blur(8px); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-
-.streak-stage { position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; padding: 14px 8px 0; text-align: center; }
-.streak-overline { color: #9b9ba2; font-size: 8px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
-.streak-star-shell { position: relative; width: clamp(158px, 23vw, 210px); aspect-ratio: 1.05; margin: 2px auto -2px; filter: drop-shadow(0 16px 30px rgba(255, 65, 32, .28)); }
-.streak-star { width: 100%; height: 100%; overflow: visible; }
-.streak-star path { fill: url(#streak-gradient); stroke: rgba(255,255,255,.75); stroke-width: 2; transform-origin: center; }
-.streak-stage.is-active .streak-star path { animation: streak-heartbeat 2.4s ease-in-out infinite; }
-.streak-star-shell::before { content: ""; position: absolute; inset: 24%; border: 1px solid rgba(255,255,255,.5); border-radius: 50%; box-shadow: 0 0 0 10px rgba(255,255,255,.06), 0 0 46px rgba(255,174,0,.52); }
-.streak-value { position: absolute; inset: 0; display: grid; place-content: center; padding-top: 3px; color: #160607; text-align: center; }
-.streak-value strong { display: block; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(58px, 9vw, 78px); font-weight: 400; line-height: .72; text-shadow: 0 1px rgba(255,255,255,.34); }
-.streak-value span { display: block; margin-top: 8px; font-size: 8px; font-weight: 1000; letter-spacing: .18em; }
-.streak-title { color: #fff; font-family: "Bebas Neue", Impact, sans-serif; font-size: 24px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
-.streak-stage p { max-width: 260px; margin: 4px auto 0; color: #a7a7ad; font-size: 10px; line-height: 1.45; }
-.streak-spark { position: absolute; z-index: 3; color: #ffe082; font-size: 16px; text-shadow: 0 0 14px #ff9800; }
-.streak-spark--one { top: 24%; left: -2%; transform: rotate(-14deg); }
-.streak-spark--two { right: 0; bottom: 27%; color: #ff6b6f; font-size: 11px; transform: rotate(19deg); }
-@keyframes streak-heartbeat { 0%, 72%, 100% { transform: scale(1); } 80% { transform: scale(1.045); } 88% { transform: scale(.985); } 94% { transform: scale(1.025); } }
-
-/* Panel blanco de estadísticas */
-.epic-data-panel { min-width: 0; padding: 34px clamp(24px, 4cqw, 48px) 28px; background: #fff; }
-.epic-report-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 22px; border-bottom: 5px solid var(--portal-black); }
-.epic-report-head span { color: #77777d; font-size: 9px; font-weight: 900; letter-spacing: .18em; }
-.epic-report-head h3 { margin: 2px 0 0; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(42px, 6cqw, 68px); font-weight: 400; font-style: italic; line-height: .9; }
-.epic-report-head > strong { color: #d7d7d7; font-family: "Bebas Neue", Impact, sans-serif; font-size: 40px; font-weight: 400; line-height: 1; }
-.epic-section-title { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; color: #69696f; font-size: 9px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
-.epic-section-title::before { content: ""; width: 20px; height: 3px; background: var(--portal-red); }
-
-/* Rendimiento primero */
-.performance-zone { padding-bottom: 28px; border-bottom: 1px solid var(--portal-line-light); }
-.performance-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 5px solid var(--portal-black); }
-.performance-heading span { color: var(--portal-red); font-size: 9px; font-weight: 1000; letter-spacing: .19em; text-transform: uppercase; }
-.performance-heading h3 { margin: 4px 0 0; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(44px, 7cqw, 72px); font-weight: 400; font-style: italic; line-height: .82; }
-.performance-heading b { flex: 0 0 auto; padding: 8px 11px; color: #fff; border-radius: 9px; background: var(--portal-black); font-size: 8px; letter-spacing: .12em; }
-.performance-metrics { display: grid; grid-template-columns: 1.15fr 1.15fr .7fr; gap: 10px; margin-top: 16px; }
-.performance-metric { position: relative; min-width: 0; overflow: hidden; padding: 17px; border: 1px solid #e1e1df; border-radius: 16px; background: #f5f5f2; }
-.performance-metric::after { content: ""; position: absolute; right: -18px; bottom: -28px; width: 72px; height: 72px; border: 12px solid rgba(5,5,5,.035); border-radius: 50%; }
-.performance-metric > span { display: block; color: #737378; font-size: 10px; font-weight: 1000; letter-spacing: .14em; text-transform: uppercase; }
-.performance-metric strong { display: block; margin-top: 12px; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(38px, 6cqw, 58px); font-weight: 400; line-height: .8; }
-.performance-metric em { display: block; margin-top: 10px; color: #168441; font-size: 13px; font-style: normal; font-weight: 900; letter-spacing: 0.5px; }
-.performance-metric--height { border-top: 4px solid var(--portal-red); }
-.performance-metric--weight { border-top: 4px solid var(--portal-gold); }
-.performance-metric--score { color: #fff; border-color: #17171a; border-top: 4px solid #7c3aed; background: #0b0b0d; }
-.performance-metric--score > span { color: #8f8f98; }
-.performance-metric--score em { color: #c4b5fd; }
-
-.metric-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-.metric-spark { min-width: 0; padding: 15px; color: #fff; border-radius: 16px; background: #0b0b0d; }
-.metric-spark-head, .metric-spark-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.metric-spark-head span { color: #9b9ba2; font-size: 8px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
-.metric-spark-head strong { font-family: "Bebas Neue", Impact, sans-serif; font-size: 26px; font-weight: 400; }
-.metric-spark svg { display: block; width: 100%; height: 92px; margin-top: 5px; overflow: visible; }
-.metric-grid-line { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 1; }
-.metric-line { fill: none; stroke: var(--portal-red); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 7px rgba(229,25,27,.55)); }
-.metric-dot { fill: #0b0b0d; stroke: var(--portal-red); stroke-width: 3; }
-.metric-dot.is-current { fill: #fff; }
-.metric-spark--peso .metric-line { stroke: var(--portal-gold); filter: drop-shadow(0 0 7px rgba(245,166,35,.5)); }
-.metric-spark--peso .metric-dot { stroke: var(--portal-gold); }
-.metric-spark-foot { color: #74747d; font-size: 7px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-
-.metric-history { margin-top: 18px; }
-.metric-history-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
-.metric-history-head span { color: #7a7a80; font-size: 8px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
-.metric-history-head h4 { margin: 2px 0 0; font-family: "Bebas Neue", Impact, sans-serif; font-size: 27px; font-weight: 400; text-transform: uppercase; }
-.metric-history-head > strong { display: grid; width: 35px; height: 35px; place-items: center; color: #fff; border-radius: 50%; background: var(--portal-red); font-family: "Bebas Neue", Impact, sans-serif; font-size: 20px; font-weight: 400; }
-.metric-history-list { display: grid; gap: 7px; }
-.metric-history-row { display: grid; grid-template-columns: minmax(105px, .8fr) minmax(0, 1.2fr); align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid #e5e5e3; border-radius: 13px; background: #fafaf8; }
-.metric-history-row.is-latest { border-color: rgba(229,25,27,.35); background: #fff5f5; }
-.metric-history-row > div > span { display: block; color: var(--portal-red); font-size: 7px; font-weight: 1000; letter-spacing: .12em; }
-.metric-history-row > div > strong { display: block; margin-top: 3px; font-size: 11px; }
-.metric-history-row dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
-.metric-history-row dl div { min-width: 0; }
-.metric-history-row dt { color: #85858a; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
-.metric-history-row dd { margin: 2px 0 0; font-family: "Bebas Neue", Impact, sans-serif; font-size: 21px; }
-.performance-empty { display: flex; align-items: center; gap: 13px; margin-top: 14px; padding: 18px; color: #5f5f65; border: 1px dashed #d1d1ce; border-radius: 15px; background: #f7f7f4; }
-.performance-empty > span { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; color: #fff; border-radius: 50%; background: var(--portal-red); font-size: 24px; }
-.performance-empty strong { display: block; color: #17171a; font-size: 12px; }
-.performance-empty p { margin: 3px 0 0; font-size: 10px; line-height: 1.45; }
-
-.attendance-zone { padding-top: 26px; }
-.attendance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-.attendance-grid article { min-width: 0; padding: 14px; border-radius: 14px; background: #f3f3f0; }
-.attendance-grid strong { display: block; overflow-wrap: anywhere; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(30px, 5cqw, 46px); font-weight: 400; line-height: .9; }
-.attendance-grid span { display: block; margin-top: 8px; color: #77777d; font-size: 7px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
-.momentum-strip { display: flex; align-items: center; gap: 13px; margin-top: 10px; padding: 14px; color: #fff; border-radius: 14px; background: linear-gradient(110deg, #0b0b0d, #26080b); }
-.momentum-mark { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 12px; background: var(--portal-red); font-size: 22px; }
-.momentum-strip strong { font-family: "Bebas Neue", Impact, sans-serif; font-size: 20px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
-.momentum-strip p { margin: 2px 0 0; color: #a6a6ae; font-size: 9px; line-height: 1.4; }
-.player-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--portal-line-light); }
-.player-facts div { min-width: 0; }
-.player-facts span { display: block; color: #85858a; font-size: 7px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
-.player-facts strong { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: 11px; }
-.epic-actions { padding-top: 15px; }
-.epic-share { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 20px; color: #fff; border-radius: 12px; background: var(--portal-red); font-family: "Bebas Neue", Impact, sans-serif; font-size: 20px; letter-spacing: .08em; text-decoration: none; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
-.epic-share b { font-size: 22px; }
-.epic-share:hover { background: #c81013; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(229, 25, 27, .25); }
-.epic-share:focus-visible,
-.epic-pay:focus-visible,
-.epic-history summary:focus-visible { outline: 3px solid var(--portal-gold); outline-offset: 3px; }
-
-/* Mensualidad pendiente */
-.epic-card.is-locked .epic-player-panel { filter: saturate(.72); }
-.epic-locked-panel { display: flex; flex-direction: column; }
-.epic-lock { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 34px 20px 20px; text-align: center; }
-.epic-lock-mark { position: absolute; color: rgba(229, 25, 27, .055); font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(80px, 13cqw, 145px); line-height: 1; transform: rotate(-12deg); }
-.epic-lock-icon { position: relative; font-size: 36px; }
-.epic-lock h3 { position: relative; margin-top: 11px; font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(34px, 5cqw, 50px); font-weight: 400; line-height: .95; }
-.epic-lock p { position: relative; max-width: 430px; margin: 11px auto 20px; color: #68686e; font-size: 12px; line-height: 1.6; }
-.epic-pay { position: relative; width: 100%; min-height: 50px; padding: 10px 16px; color: #fff; border: 0; border-radius: 11px; background: var(--portal-red); font-family: "Bebas Neue", Impact, sans-serif; font-size: 20px; letter-spacing: .06em; cursor: pointer; }
-
-/* Ranking */
-.rk-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 48px; padding: 8px 11px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 11px; background: rgba(255, 255, 255, .035); }
-.rk-item.first { border-color: rgba(245, 166, 35, .42); background: linear-gradient(90deg, rgba(245, 166, 35, .12), rgba(255, 255, 255, .035)); }
-.rk-pos { display: grid; width: 30px; height: 30px; place-items: center; color: #fff; border-radius: 8px; background: rgba(255, 255, 255, .08); font-family: "Bebas Neue", Impact, sans-serif; font-size: 18px; }
-.rk-item.first .rk-pos { color: #050505; background: var(--portal-gold); }
-.rk-name { min-width: 0; overflow: hidden; color: #ddd; font-size: 12px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.rk-score { color: var(--portal-gold); font-family: "Bebas Neue", Impact, sans-serif; font-size: 19px; }
-.rk-empty { padding: 22px 12px; color: #77777d; font-size: 12px; text-align: center; }
-
-@media (max-width: 767px) {
-  .portal-body:not(.portal-player-view) { height: auto; min-height: 100svh; overflow: visible; background: #f3f5f9; }
-  .portal-body:not(.portal-player-view) .portal-main { width: 100%; max-width: 100%; min-height: 100svh; padding: max(10px, env(safe-area-inset-top)) 18px max(12px, env(safe-area-inset-bottom)) !important; overflow: visible; background: transparent !important; color: #0a0b0f; }
-  .portal-body:not(.portal-player-view) .portal-main::before { display: none; }
-  .portal-shell { width: 100%; max-width: 430px !important; align-items: center; justify-content: flex-start; margin-inline: auto; }
-  .portal-body:not(.portal-player-view) .portal-topbar { position: relative; z-index: 2; min-height: 48px; margin-bottom: 18px; padding-bottom: 9px; color: #0a0b0f; border-color: #e0e4ec !important; }
-  .portal-body:not(.portal-player-view) .portal-topbar img { width: 34px; height: 34px; }
-  .portal-body:not(.portal-player-view) .portal-topbar .font-display { font-size: 20px; }
-  .portal-body:not(.portal-player-view) .portal-topbar .text-brand { color: #c41315 !important; opacity: 1; }
-  .portal-body:not(.portal-player-view) .portal-topbar-season { color: #6b7488; }
-  .portal-body:not(.portal-player-view) #p1 { display: grid; width: 100%; max-width: 420px; min-height: 0; flex: 1; align-items: center; justify-content: center; margin-inline: auto; padding-bottom: 4vh; }
-  .portal-search-title { position: relative; z-index: 1; width: 100%; margin-bottom: 24px !important; color: #0a0b0f !important; font-size: clamp(48px, 15vw, 64px) !important; line-height: .82 !important; text-align: center; text-shadow: none; }
-  .portal-search-title span { color: #c41315 !important; }
-  .portal-search-card { max-width: none; }
-  .portal-search-card::before { display: none; }
-  .portal-input-label { color: #6b7488; font-size: 8px; text-align: left; }
-  .portal-search-card #dni { min-height: 60px; padding: 8px 14px !important; color: #0a0b0f !important; border: 1px solid #d9dfea !important; border-radius: 0 !important; background: #f6f8fb !important; font-size: 1.9rem !important; text-align: center; box-shadow: none; }
-  .portal-search-card #dni::placeholder { color: #a6afbf !important; }
-  .portal-search-card .slant-btn { min-height: 50px; margin-top: 0 !important; padding: 10px 14px !important; border-radius: 0 !important; transform: none; }
-  .portal-search-card .slant-btn:hover { transform: none; box-shadow: none; }
-  .portal-search-card .slant-btn-content { transform: none; font-size: 18px !important; }
-  .portal-search-card #btnC { color: #fff !important; border-color: var(--jr-red, #e5191b) !important; background: var(--jr-red, #e5191b) !important; box-shadow: none; }
-  .portal-scanner-modal { padding-inline: 12px; }
-  .portal-scanner-shell { padding: 14px; border-radius: 22px; }
-  .portal-scanner-stage { padding: 10px; }
-  .portal-player-view .portal-main { padding: 0 0 48px !important; background: #050505 !important; }
-  .portal-player-view .portal-topbar { margin-bottom: 0; padding: 16px 16px 12px; background: #e5191b; border-bottom: none; }
-  .portal-player-view .portal-topbar .text-white, 
-  .portal-player-view .portal-topbar .text-gray-400,
-  .portal-player-view .portal-topbar .text-brand { color: #ffffff !important; }
-  .portal-player-view .portal-topbar .bg-white\\/5 { background: #050505 !important; color: #ffffff !important; }
-  .portal-player-view #p3 > .grid { grid-template-columns: 1fr; padding: 0 16px; }
-  .epic-card { border-radius: 0; border: 0; box-shadow: none; background: #fff; }
-  .epic-player-topline { padding: 17px 18px 0; }
-  .player-overview-grid { grid-template-columns: minmax(0, 1fr) 142px; gap: 10px; min-height: 292px; padding: 14px 18px 23px; }
-  .player-crest { width: 43px; height: 43px; margin-bottom: 11px; }
-  .epic-kicker { font-size: 7px; letter-spacing: .15em; }
-  .epic-name { margin-top: 7px; font-size: clamp(38px, 11.6vw, 51px); line-height: .84; }
-  .epic-meta { gap: 5px; margin-top: 13px; }
-  .epic-chip { padding: 4px 7px; font-size: 6px; }
-  .streak-stage { padding: 7px 0 0; }
-  .streak-overline { font-size: 6px; letter-spacing: .12em; }
-  .streak-star-shell { width: 140px; margin-top: 0; }
-  .streak-value strong { font-size: 54px; }
-  .streak-value span { margin-top: 6px; font-size: 6px; }
-  .streak-title { font-size: 18px; }
-  .streak-stage p { max-width: 145px; font-size: 8px; }
-  .epic-data-panel { padding: 24px 19px 20px; }
-  .performance-heading { align-items: flex-start; }
-  .performance-heading h3 { font-size: clamp(40px, 12vw, 52px); }
-  .performance-heading b { margin-top: 2px; padding: 7px 8px; font-size: 6px; }
-  .performance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .performance-metric { padding: 14px; }
-  .performance-metric--score { grid-column: 1 / -1; }
-  .performance-metric strong { font-size: clamp(34px, 10vw, 44px); }
-  .metric-charts { grid-template-columns: 1fr; }
-  .metric-spark svg { height: 82px; }
-  .metric-history-row { grid-template-columns: minmax(92px, .72fr) minmax(0, 1.28fr); gap: 9px; padding: 11px; }
-  .metric-history-row dd { font-size: 19px; }
-  .attendance-grid article { padding: 12px 10px; }
-  .attendance-grid strong { font-size: clamp(26px, 8vw, 35px); }
-  .player-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .player-facts div:last-child { grid-column: 1 / -1; }
+  gap: 1.25rem;
+  padding: 0 max(4%, calc((100% - 1200px) / 2));
+  background: rgba(6, 19, 45, 0.94);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(14px);
+  color: #ffffff;
 }
 
-@media (max-width: 767px) and (max-height: 680px) {
-  .portal-body:not(.portal-player-view) .portal-topbar { margin-bottom: 8px; }
-  .portal-body:not(.portal-player-view) #p1 { justify-content: flex-start; padding-top: 10px; padding-bottom: 0; }
-  .portal-search-title { margin-bottom: 12px !important; font-size: clamp(40px, 12vw, 50px) !important; }
-  .portal-search-card { padding: 12px !important; }
+.pt-nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: max-content;
 }
-
-@media (max-width: 600px) {
-  .epic-player-topline { overflow: hidden; padding-inline: 18px; white-space: nowrap; }
-  .epic-status { flex: 0 0 auto; font-size: 0; }
-  .epic-status::before { width: 9px; height: 9px; }
+.pt-nav-brand img {
+  width: 38px;
+  height: 46px;
+  object-fit: contain;
 }
-
-@media (max-width: 420px) {
-  .portal-topbar-season { display: none; }
-  .epic-player-topline { padding-inline: 18px; font-size: 8px; }
-  .player-overview-grid { grid-template-columns: minmax(0, 1fr) 128px; min-height: 276px; padding-inline: 16px; }
-  .epic-name { font-size: clamp(35px, 11vw, 46px); }
-  .streak-star-shell { width: 126px; }
-  .streak-value strong { font-size: 49px; }
-  .streak-title { font-size: 16px; }
-  .streak-stage p { font-size: 7px; }
-  .performance-heading b { max-width: 78px; text-align: center; }
+.pt-nav-brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
 }
-
-@media (max-width: 350px) {
-  .player-overview-grid { grid-template-columns: 1fr; gap: 14px; padding-top: 17px; text-align: center; }
-  .player-crest { margin-inline: auto; }
-  .epic-meta { justify-content: center; }
-  .streak-stage { border-top: 1px solid rgba(255,255,255,.1); }
-  .streak-stage p { max-width: 220px; }
-  .performance-metrics { grid-template-columns: 1fr; }
-  .performance-metric--score { grid-column: auto; }
-  .attendance-grid { grid-template-columns: 1fr 1fr; }
-  .attendance-grid article:last-child { grid-column: 1 / -1; }
-  .metric-history-row { grid-template-columns: 1fr; }
+.pt-nav-brand-copy strong {
+  font: 1.75rem/0.95 var(--pt-display);
+  letter-spacing: 0.04em;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .epic-share { transition: none; }
-  .streak-stage.is-active .streak-star path { animation: none; }
-  .portal-scan-line { animation: none; top: 50%; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   PALETA COMPARTIDA CON EL LANDING
-   El portal y la web pública usan los mismos tokens para no tener dos
-   identidades distintas: se cambia el token y cambia en todas partes.
-   Valores tomados de css/landing-effects.css.
-   ═══════════════════════════════════════════════════════════════════════ */
-:root {
-  --jr-red: #e5191b;
-  --jr-blue: #153a79;
-  --jr-deep: #091d45;
-  --jr-ink: #050505;
-  --jr-gold: #f5a623;
-  --jr-burgundy: #76263a;
-  --jr-salmon: #f4847d;
-  --jr-muted: #687083;
-  --jr-paper: #f2f4f8;
-  --jr-paper-line: #e0e4ec;
-  --jr-line-dark: rgba(255, 255, 255, .14);
-  --jr-nav-h: 76px;
-  --jr-nav-z: 90;
-  --jr-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --jr-font-display: "Bebas Neue", Impact, sans-serif;
-
-  /* Alias: el resto de la hoja sigue usando los nombres del portal. */
-  --portal-red: var(--jr-red);
-  --portal-gold: var(--jr-gold);
-  --portal-black: var(--jr-ink);
-  --portal-deep: var(--jr-deep);
-  --portal-blue: var(--jr-blue);
-  --portal-burgundy: var(--jr-burgundy);
-  --portal-salmon: var(--jr-salmon);
-  --portal-paper: var(--jr-paper);
-}
-
-html { scroll-behavior: smooth; }
-
-/* Componentes que vivían en el bloque Tailwind en línea: sin el CDN ese
-   bloque no se procesa, así que las tarjetas y el spinner salían planos. */
-.bento-card {
-  background-color: #0a0a0a;
-  border: 1px solid rgba(255, 255, 255, .08);
-  border-radius: 1.5rem;
-}
-.spinner {
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  border: 3px solid rgba(255, 255, 255, .18);
-  border-top-color: var(--portal-red);
-  border-radius: 50%;
-  animation: pt-spin 1s ease-in-out infinite;
-}
-@keyframes pt-spin { to { transform: rotate(360deg); } }
-
-/* Ayuda breve bajo el buscador */
-.pt-help {
-  margin: 2px 0 0;
-  padding: 12px 14px;
-  color: #fff;
-  border: 1px solid rgba(0, 0, 0, .22);
-  border-radius: 14px;
-  background: rgba(0, 0, 0, .2);
-  font-family: var(--jr-font-body);
-  font-size: 11.5px;
-  line-height: 1.55;
-}
-.pt-help strong {
-  display: block;
-  margin-bottom: 3px;
-  color: #fff;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: .15em;
+.pt-nav-brand-copy small {
+  margin-top: 0.18rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-.pt-help a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-
-/* Desde tablet la nota vive dentro de la tarjeta clara del buscador. */
-@media (min-width: 768px) {
-  .pt-help {
-    color: #566074;
-    border: 1px solid var(--jr-paper-line);
-    border-radius: 0;
-    background: var(--jr-paper);
-  }
-  .pt-help strong { color: var(--jr-blue); }
+  color: #cbd5e1;
 }
 
-/* Enlace para saltar al contenido: solo aparece con teclado.
-   Mismo tratamiento que el .skip-link del landing. */
-.pt-skip {
+.pt-nav-links {
+  display: flex;
+  align-items: center;
+}
+.pt-nav-set {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+body:not(.portal-player-view) .pt-nav-set[data-pt-set='ficha'],
+body.portal-player-view .pt-nav-set[data-pt-set='buscador'],
+body.portal-locked-view .pt-nav-set[data-pt-set='ficha'] a[href='#asistencia'],
+body.portal-locked-view .pt-nav-set[data-pt-set='ficha'] a[href='#progreso'],
+body.portal-locked-view .pt-nav-set[data-pt-set='ficha'] a[href='#cuentas'] {
+  display: none;
+}
+
+.pt-nav-link {
+  position: relative;
+  padding: 0.5rem 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #dbe4f3;
+}
+.pt-nav-link::after {
+  content: '';
   position: absolute;
-  top: -80px;
-  left: 16px;
-  z-index: 300;
-  padding: 12px 18px;
-  color: var(--jr-ink);
-  border-radius: 0;
-  background: #fff;
-  font: 800 12px/1 var(--jr-font-body);
-  letter-spacing: .06em;
-  text-decoration: none;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  background: var(--pt-gold);
+  transition: width 0.2s ease;
 }
-.pt-skip:focus { top: 0; }
-
-/* ═══════════════════════════════════════════════════════════════════════
-   BARRA DE NAVEGACIÓN DE ESCRITORIO
-   Desde 768px el portal usa la misma pieza que la cabecera del landing:
-   azul profundo traslúcido, enlaces con subrayado rojo al pasar, marca con
-   escudo y subtítulo salmón, y la franja roja inclinada del WhatsApp.
-   En móvil se conserva la cabecera compacta del portal.
-   ═══════════════════════════════════════════════════════════════════════ */
-.pt-nav { display: none; }
-
-/* 768px (tablet) es el ancho mínimo real de la barra: por debajo manda la
-   cabecera compacta del portal, que es la que usan los teléfonos. */
-@media (min-width: 768px) {
-  /* La barra es fija: el contenido empieza debajo para no quedar tapado. */
-  .portal-body { padding-top: var(--jr-nav-h); }
-
-  /* La barra ya lleva marca y salida: la cabecera compacta sobra. */
-  .portal-body .portal-topbar,
-  .portal-body.portal-player-view .portal-topbar { display: none !important; }
-  .portal-body > .portal-visual,
-  .portal-body > .portal-main { min-height: calc(100vh - var(--jr-nav-h)) !important; }
-
-  /* Igual que .site-header.is-scrolled del landing. */
-  .pt-nav {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: var(--jr-nav-z);
-    display: flex;
-    align-items: center;
-    gap: clamp(1rem, 2.5vw, 2.6rem);
-    height: var(--jr-nav-h);
-    padding: 0 clamp(1rem, 4vw, 4.5rem);
-    color: #fff;
-    font-family: var(--jr-font-body);
-    background: rgba(9, 29, 69, .96);
-    border-bottom: 1px solid var(--jr-line-dark);
-    box-shadow: 0 8px 34px rgba(0, 0, 0, .2);
-    backdrop-filter: blur(18px);
-  }
-
-  /* Marca: escudo + Bebas Neue + subtítulo salmón, como el landing. */
-  .pt-nav-brand {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: .7rem;
-    color: #fff;
-    text-decoration: none;
-  }
-  .pt-nav-brand img {
-    width: 44px;
-    height: 50px;
-    object-fit: contain;
-    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .28));
-    transition: transform .25s ease;
-  }
-  .pt-nav-brand:hover img { transform: scale(1.05); }
-  .pt-nav-brand-copy { display: flex; flex-direction: column; line-height: .86; }
-  .pt-nav-brand-copy strong {
-    font-family: var(--jr-font-display);
-    font-size: 2rem;
-    font-weight: 400;
-    letter-spacing: .045em;
-  }
-  .pt-nav-brand-copy small {
-    margin-top: .3rem;
-    color: #ffb6b3;
-    font-size: .54rem;
-    font-weight: 800;
-    letter-spacing: .22em;
-    text-transform: uppercase;
-  }
-
-  /* Secciones: enlaces del landing, con el subrayado rojo al pasar el mouse
-     y en la sección visible. Cambian según se busque o se vea una ficha. */
-  .pt-nav-links {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(1rem, 2.5vw, 2.6rem);
-    min-width: 0;
-  }
-  .pt-nav-set { display: none; flex: 0 0 auto; align-items: center; gap: clamp(1rem, 2.5vw, 2.6rem); }
-  .portal-body:not(.portal-player-view) .pt-nav-set[data-pt-set="buscador"],
-  .portal-player-view .pt-nav-set[data-pt-set="ficha"] { display: flex; }
-
-  .pt-nav-link {
-    position: relative;
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    min-height: 44px;
-    padding: .5rem 0;
-    color: #fff;
-    font-size: .72rem;
-    font-weight: 800;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .pt-nav-link::after {
-    content: "";
-    position: absolute;
-    bottom: 6px;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: var(--jr-red);
-    transition: width .2s ease;
-  }
-  .pt-nav-link:hover::after,
-  .pt-nav-link:focus-visible::after,
-  .pt-nav-link.is-current::after { width: 100%; }
-  .pt-nav-link:focus-visible,
-  .pt-nav-ghost:focus-visible,
-  .pt-nav-cta:focus-visible {
-    outline: 3px solid var(--jr-gold);
-    outline-offset: 4px;
-  }
-
-  /* Acciones */
-  .pt-nav-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .7rem; }
-  .pt-nav-who {
-    display: inline-flex;
-    align-items: center;
-    max-width: 220px;
-    height: 38px;
-    padding: 0 .8rem;
-    overflow: hidden;
-    color: #fff;
-    border: 0;
-    border-left: 3px solid var(--jr-red);
-    background: rgba(255, 255, 255, .07);
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pt-nav-who[hidden] { display: none; }
-
-  /* Botón fantasma del landing (.button-ghost) */
-  .pt-nav-ghost {
-    display: none;
-    align-items: center;
-    min-height: 44px;
-    padding: .7rem .9rem;
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, .32);
-    background: rgba(255, 255, 255, .07);
-    font-family: inherit;
-    font-size: .68rem;
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    cursor: pointer;
-    backdrop-filter: blur(10px);
-    transition: background-color .2s ease, color .2s ease;
-  }
-  .portal-player-view .pt-nav-ghost { display: inline-flex; }
-  .pt-nav-ghost:hover { background: #fff; color: var(--jr-ink); }
-
-  /* CTA: la franja roja inclinada del landing (.header-whatsapp) */
-  .pt-nav-cta {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: .75rem 1rem;
-    color: #fff;
-    border: 0;
-    background: var(--jr-red);
-    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
-    font-size: .72rem;
-    font-weight: 800;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: background-color .2s ease;
-  }
-  .pt-nav-cta:hover { color: #fff; background: #fa2729; }
-
-  /* Anclas de la ficha: no quedan debajo de la barra fija. */
-  #ficha-jugador, #asistencia, #progreso, #kiosko, #ranking-card {
-    scroll-margin-top: calc(var(--jr-nav-h) + 18px);
-  }
-
-  /* Botones deportivos inclinados, como en la portada del club. */
-  .slant-btn {
-    transform: skewX(-10deg);
-    transition: transform .3s cubic-bezier(.25, 1, .5, 1), box-shadow .3s ease, background-color .2s ease;
-  }
-  .slant-btn-content { display: block; transform: skewX(10deg); }
-  .slant-btn:hover { transform: skewX(-10deg) scale(1.02); box-shadow: 0 0 22px rgba(229, 25, 27, .32); }
-}
-
-/* Escritorio estrecho: la barra se compacta antes de apretarse. */
-@media (min-width: 768px) and (max-width: 1439px) {
-  .pt-nav-who { display: none; }
-}
-
-@media (min-width: 768px) and (max-width: 1279px) {
-  .pt-nav { gap: .9rem; padding: 0 1rem; }
-  .pt-nav-links, .pt-nav-set { gap: .8rem; }
-  .pt-nav-link { font-size: .66rem; letter-spacing: .08em; }
-  .pt-nav-brand-copy strong { font-size: 1.7rem; }
-  .pt-nav-brand-copy small { letter-spacing: .16em; }
-}
-
-/* Tablet (768–991): solo marca, secciones y volver. La franja de WhatsApp se
-   reserva para pantallas con espacio; en el celular queda la cabecera. */
-@media (min-width: 768px) and (max-width: 991px) {
-  .pt-nav { gap: .7rem; padding: 0 .75rem; }
-  .pt-nav-links, .pt-nav-set { gap: .7rem; }
-  .pt-nav-link { font-size: .62rem; letter-spacing: .06em; }
-  .pt-nav-brand img { width: 38px; height: 44px; }
-  .pt-nav-brand-copy strong { font-size: 1.6rem; }
-  .pt-nav-brand-copy small { margin-top: .25rem; font-size: .46rem; letter-spacing: .14em; }
-  .pt-nav-cta { display: none; }
-  .pt-nav-ghost { min-height: 40px; padding: .5rem .7rem; font-size: .62rem; letter-spacing: .06em; }
-}
-
-/* Mensualidad bloqueada: la navegación no ofrece secciones que no existen. */
-.portal-locked-view .pt-nav-link[href="#asistencia"],
-.portal-locked-view .pt-nav-link[href="#progreso"] { display: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .pt-nav-brand img { transition: none; }
-  .slant-btn { transition: none; }
-  .spinner { animation: none; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   IDENTIDAD DEL LANDING APLICADA AL PORTAL (desde 768px)
-   El manual (§3) pide que azul/negro/blanco dominen las superficies, que el
-   rojo marque movimiento y CTA, y que el oro sea un acento breve. Estas
-   reglas alinean las piezas del portal con las piezas equivalentes del
-   landing (hero, hero-card, button-primary, promise-card-blue).
-   ═══════════════════════════════════════════════════════════════════════ */
-@media (min-width: 768px) {
-  /* El foco de la franja inclinada se recorta con el clip-path. */
-  .pt-nav-cta:focus-visible { outline-offset: -3px; }
-
-  /* Titular: "DEL JUGADOR" sobre la franja roja inclinada del hero. */
-  .portal-search-title span {
-    position: relative;
-    z-index: 0;
-    color: #fff !important;
-    font-style: inherit;
-  }
-  .portal-search-title span::before {
-    content: "";
-    position: absolute;
-    inset: 11% -4% 4% -3%;
-    z-index: -1;
-    background: var(--jr-red);
-    transform: skewX(-9deg);
-  }
-
-  /* El landing usa piezas planas: fuera el brillo de la tarjeta. */
-  .portal-search-card::before { display: none; }
-
-  /* Dentro de la tarjeta clara todo es tinta sobre blanco. */
-  .portal-search-card .portal-input-label {
-    color: var(--jr-red);
-    font-size: .68rem;
-    letter-spacing: .18em;
-  }
-  .portal-search-card #dni {
-    color: var(--jr-ink) !important;
-    border: 1px solid #d9dfea !important;
-    border-radius: 0 !important;
-    background: #f6f8fb !important;
-    font-size: 2rem !important;
-    letter-spacing: .14em !important;
-    text-align: center;
-  }
-  .portal-search-card #dni::placeholder { color: #a6afbf !important; }
-  .portal-search-card .slant-btn { border-radius: 0 !important; }
-  .portal-search-card #btnC {
-    color: #fff !important;
-    background: var(--jr-red) !important;
-    border-color: var(--jr-red) !important;
-    box-shadow: none;
-  }
-  .portal-search-card #btnC:hover { background: #c41315 !important; }
-  .portal-search-card .portal-scan-trigger {
-    color: #153a79 !important;
-    border-color: #d9dfea !important;
-    background: #fff !important;
-  }
-  .portal-search-card .portal-scan-trigger:hover { background: #f3f5f9 !important; }
-  .portal-search-card #ld {
-    color: #566074 !important;
-    border-radius: 0 !important;
-    background: var(--jr-paper) !important;
-  }
-  .portal-search-card #err {
-    border-color: #f1c7c7 !important;
-    border-radius: 0 !important;
-    background: #fdf1f1 !important;
-  }
-  .portal-search-card #err .font-display { color: var(--jr-ink) !important; }
-  .portal-search-card #err a {
-    color: #fff !important;
-    border-color: transparent !important;
-    border-radius: 0 !important;
-    background: #0a0b0f !important;
-  }
-  .portal-search-card #err a:hover { background: #153a79 !important; }
-
-  /* Portada lateral: el mismo azul del hero del landing. */
-  .portal-visual {
-    color: #fff;
-    background: linear-gradient(100deg, #030c20 0%, #091d45 52%, #0d2757 100%) !important;
-    border-right-color: rgba(255, 255, 255, .12) !important;
-  }
-  /* El rojo sobre azul no alcanza 4,5:1 (§3): la etiqueta va en salmón. */
-  .portal-visual .text-brand { color: var(--jr-salmon) !important; }
-  /* Titular del hero del landing: Bebas Neue recta, sin cursiva. */
-  .portal-visual-copy strong { font-style: normal; }
-  .portal-visual-copy > span { color: #dce6fb; }
-  .portal-visual-copy p { color: #aebad2; }
-
-  /* La ficha es una pieza del landing: sin esquinas redondeadas. */
-  .epic-card { border-radius: 0; }
-  /* Debajo del contenido (overscroll) late el mismo azul, no el negro. */
-  .portal-player-view { background: var(--jr-deep); }
-
-  /* Kiosko y ranking: el azul del uniforme (--blue), como promise-card-blue. */
-  .portal-player-view #p3 .bento-card {
-    background: var(--jr-blue) !important;
-    border: 1px solid rgba(255, 255, 255, .14) !important;
-    border-radius: 0 !important;
-  }
-  /* Rojo sobre azul queda en 2,35:1 (§3 del manual): el acento de texto es oro. */
-  .portal-player-view #p3 .bento-card .text-brand { color: var(--jr-gold) !important; }
-  /* Los grises del tema negro perdían contraste sobre azul (§3, WCAG 2.2). */
-  .portal-player-view #p3 .bento-card .text-gray-400,
-  .portal-player-view #p3 .bento-card .text-gray-500,
-  .portal-player-view #p3 .bento-card .rk-empty { color: #c3cde0 !important; }
-  .portal-player-view #p3 .bento-card .rounded-lg,
-  .portal-player-view #p3 .bento-card .rounded-xl,
-  .portal-player-view #p3 .bento-card .rounded-full { border-radius: 0 !important; }
-  .portal-player-view #p3 .bento-card .slant-btn { border-radius: 0 !important; }
-  .rk-item { border-color: rgba(255, 255, 255, .16); }
-  .rk-item.first {
-    border-color: rgba(245, 166, 35, .5);
-    background: linear-gradient(90deg, rgba(245, 166, 35, .16), rgba(255, 255, 255, .05));
-  }
-
-  /* Modal de recarga: misma pieza que la tarjeta del buscador. */
-  #modal-yape .bento-card {
-    border: 0 !important;
-    border-top: 4px solid var(--jr-gold) !important;
-    border-radius: 0 !important;
-    background: var(--jr-deep) !important;
-  }
-  #modal-yape .bento-card .rounded-xl,
-  #modal-yape .bento-card .rounded-2xl,
-  #modal-yape .bento-card .rounded-lg { border-radius: 0 !important; }
-
-  /* Lector QR: un panel del sistema, no una pastilla. */
-  .portal-scanner-shell { border-radius: 0; }
-  .portal-scanner-stage,
-  .portal-scanner-viewport { border-radius: 0; }
-  .portal-scanner-close,
-  .portal-scanner-cancel { border-radius: 0 !important; }
-
-  /* Botones del portal: esquinas rectas, como todos los del landing. */
-  .portal-main .slant-btn { border-radius: 0 !important; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   ADMINISTRACIÓN: mensualidad y kiosko
-   Van al final de la ficha y separadas de lo deportivo: son cuentas, no
-   logros. Ninguna cifra de dinero se muestra sin estar verificada.
-   ═══════════════════════════════════════════════════════════════════════ */
-.portal-player-view #cuentas {
-  border-top: 4px solid var(--jr-gold, #f5a623) !important;
-  background: var(--jr-deep, #091d45) !important;
-}
-.pc-admin-head { margin-bottom: 18px; }
-.pc-admin-kicker {
-  display: block; margin: 0 0 6px;
-  font-size: .65rem; font-weight: 800; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--jr-salmon, #f4847d);
-}
-.pc-admin-sub {
-  margin: 8px 0 0; max-width: 52ch;
-  font-size: .82rem; line-height: 1.55; color: #aebad2;
-}
-.pc-admin-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-.pc-admin-row {
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 18px; border: 1px solid rgba(255, 255, 255, .12);
-  background: rgba(255, 255, 255, .04);
-}
-.pc-admin-label {
-  margin: 0;
-  font-size: .6rem; font-weight: 800; letter-spacing: .14em;
-  text-transform: uppercase; color: #c3cde0;
-}
-.pc-admin-value {
-  margin: 0;
-  font-family: "Bebas Neue", Impact, sans-serif;
-  font-size: 34px; font-weight: 400; line-height: 1; letter-spacing: .04em;
-  color: #fff;
-}
-.pc-admin-note { margin: 0 0 12px; font-size: .75rem; line-height: 1.5; color: #aebad2; }
-.pc-admin-row .slant-btn { margin-top: auto; }
-
-/* ═══════════════════════════════════════════════════════════════════════
-   LA FICHA EN PANTALLA GRANDE (desde 768px)
-   La ficha nació como tarjeta de celular y sus tipografías se miden en vw:
-   estirada a los 1.180px del contenedor el nombre llegaba a 78px y sobraba
-   lienzo. Desde 768px se limita a un ancho de lectura y las cifras se miden
-   por el ancho de la tarjeta, no por el de la ventana.
-   El móvil (<768px) conserva su diseño aprobado.
-   ═══════════════════════════════════════════════════════════════════════ */
-@media (min-width: 768px) {
-  .portal-player-view .portal-shell {
-    display: block !important;
-    max-width: 940px !important;
-  }
-  .portal-player-view .pc-admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-
-  /* Escala de tarjeta, no de valla publicitaria. */
-  .portal-player-view #card-wrap .pc-name {
-    font-size: clamp(38px, 3.4vw, 54px);
-  }
-  .portal-player-view #card-wrap .pc-section-head-left > h3 {
-    font-size: clamp(34px, 3vw, 46px);
-  }
-  .portal-player-view #card-wrap .pc-att-card strong {
-    font-size: clamp(26px, 2.6vw, 36px);
-  }
-  .portal-player-view #card-wrap .pc-avatar,
-  .portal-player-view #card-wrap .pc-avatar-fallback {
-    width: clamp(88px, 8vw, 108px);
-    height: clamp(88px, 8vw, 108px);
-  }
-  .portal-player-view #card-wrap .pc-hero-body {
-    gap: clamp(16px, 1.8vw, 26px);
-  }
-  /* El panel del héroe pasa de granate turbio a noche limpia, con el rojo
-     del club sólo como resplandor (§4 del manual). */
-  .portal-player-view #card-wrap .pc-hero {
-    background:
-      radial-gradient(circle at 84% 6%, rgba(229, 25, 27, .28) 0%, transparent 46%),
-      linear-gradient(155deg, #0f1626 0%, #070a12 58%, #150609 100%);
-  }
-}
-
-/* -----------------------------------------------------------------------
-   FICHA A TODO EL ANCHO (desde 1024px)
-   Hasta aquí la ficha era una columna de lectura centrada: en un monitor
-   ancho quedaba un pasillo de aire a cada lado. Desde 1024px la tarjeta
-   ocupa el ancho disponible y cada bloque se reparte en horizontal.
-   El móvil y la tablet conservan su diseño.
-   ----------------------------------------------------------------------- */
-@media (min-width: 1024px) {
-  .portal-player-view .portal-main {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding-inline: clamp(24px, 3vw, 72px) !important;
-  }
-  .portal-player-view .portal-shell {
-    display: block !important;
-    width: 100%;
-    max-width: 1560px !important;
-    margin-inline: auto !important;
-    padding-inline: 0 !important;
-  }
-
-  /* Tipografía medida por el ancho de la ventana, no de una tarjeta angosta. */
-  .portal-player-view #card-wrap .pc-name { font-size: clamp(44px, 3.4vw, 62px); }
-  .portal-player-view #card-wrap .pc-avatar,
-  .portal-player-view #card-wrap .pc-avatar-fallback {
-    width: clamp(96px, 7.4vw, 120px);
-    height: clamp(96px, 7.4vw, 120px);
-  }
-  .portal-player-view #card-wrap .pc-hero { padding: clamp(24px, 2.1vw, 38px); }
-  .portal-player-view #card-wrap .pc-hero-line { font-size: 13px; max-width: 60ch; }
-
-  /* El cuerpo se parte en dos paneles densos separados por una línea fina:
-     asistencia a la izquierda, marcas a la derecha. Antes cada bloque era una
-     banda a 1400px con 50px de aire dentro; en un monitor eso se lee como un
-     cuadro estirado, no como un panel de trabajo. */
-  .portal-player-view #card-wrap .pc-body {
-    --pc-pad: clamp(22px, 1.8vw, 34px);
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: stretch;
-    padding: 0;
-  }
-  .portal-player-view .pc-band,
-  .portal-player-view .pc-band + .pc-band {
-    padding: var(--pc-pad);
-    border-top: 0;
-    border-left: 1px solid #e9ebf1;
-  }
-  .portal-player-view .pc-band--ritmo { border-left: 0; }
-
-  .portal-player-view .pc-band-head { margin-bottom: 18px; }
-  .portal-player-view .pc-band-title { font-size: clamp(26px, 1.9vw, 34px); }
-  .portal-player-view .pc-band-sub { margin-top: 8px; font-size: clamp(13px, .9vw, 15px); }
-
-  /* Ritmo: las barras arriba; anillo, cifras y hito debajo, en una sola fila. */
-  .portal-player-view .pc-ritmo { gap: 28px; }
-  .portal-player-view .pc-ritmo-grafica { height: clamp(210px, 14.5vw, 256px); gap: clamp(8px, 1.1vw, 16px); }
-  .portal-player-view .pc-ritmo-pista { max-width: min(100%, 104px); }
-  .portal-player-view .pc-ritmo-num { font-size: 20px; }
-  .portal-player-view .pc-ritmo-lado { flex-direction: row; align-items: center; justify-content: flex-start; gap: 22px; }
-  .portal-player-view .pc-anillo { width: 96px; height: 96px; }
-  .portal-player-view .pc-anillo-centro strong { font-size: 38px; }
-  .portal-player-view .pc-anillo-centro span { font-size: 8px; }
-  .portal-player-view .pc-ritmo-copy { flex: 1 1 auto; gap: 14px; }
-  .portal-player-view .pc-ritmo-datos { flex-direction: row; gap: 28px; }
-  .portal-player-view .pc-ritmo-hito { max-width: none; }
-
-  /* Evolución (panel de la derecha): cada control se lee como una fila, cifra
-     a la izquierda y curva a la derecha. La barra de "posición en su
-     historial" se retiró: duplicaba el dato y estiraba un relleno de lado a
-     lado sin decir nada nuevo. */
-  .portal-player-view .pc-band--evolucion .pc-charts { grid-template-columns: 1fr; margin: 0; gap: 0; border-top: 1px solid #e9ebf1; }
-  .portal-player-view .pc-band--evolucion .ms-card {
-    display: grid;
-    grid-template-columns: minmax(120px, 168px) minmax(0, 1fr);
-    grid-template-areas: "cabeza curva" "cabeza pie";
-    align-items: center;
-    column-gap: clamp(14px, 1.4vw, 24px);
-    border: 0; border-radius: 0; background: transparent;
-    padding: 14px 2px;
-  }
-  .portal-player-view .pc-band--evolucion .ms-head {
-    grid-area: cabeza;
-    flex-direction: column; align-items: flex-start; gap: 3px;
-  }
-  .portal-player-view .pc-band--evolucion .ms-svg {
-    grid-area: curva;
-    height: auto; aspect-ratio: 3 / 1;
-    margin-top: 0;
-  }
-  .portal-player-view .pc-band--evolucion .ms-foot { grid-area: pie; }
-  .portal-player-view .pc-band--evolucion .ms-card + .ms-card { border-top: 1px solid #e9ebf1; }
-  .portal-player-view .pc-band--evolucion .ms-card:hover { transform: none; box-shadow: none; }
-  .portal-player-view .pc-band--evolucion .ms-value { font-size: clamp(26px, 2vw, 34px); }
-  .portal-player-view .pc-evo-note { margin-top: 14px; max-width: none; }
-
-  /* Crecimiento desplegado: dos curvas, sin estirar a todo el ancho. */
-  .portal-player-view .pc-crecimiento .pc-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
-  .portal-player-view .pc-crecimiento .pc-compare > div { border-bottom: 1px solid #ececec; }
-  .portal-player-view .pc-crecimiento .pc-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 6px; }
-  .portal-player-view .pc-crecimiento .ms-svg { height: 128px; }
-
-  /* Plegado y botón: a todo el ancho, alineados con el margen de los paneles. */
-  .portal-player-view .pc-crecimiento,
-  .portal-player-view .pc-share { grid-column: 1 / -1; }
-  .portal-player-view .pc-crecimiento {
-    margin: 0;
-    padding: 0 var(--pc-pad) 4px;
-    border-top: 1px solid #e9ebf1;
-  }
-  .portal-player-view .pc-crecimiento > summary { margin-top: 18px; }
-  .portal-player-view .pc-crecimiento[open] { padding-bottom: var(--pc-pad); }
-  .portal-player-view .pc-crecimiento .pc-charts { margin-top: 4px; }
-  .portal-player-view .pc-share { max-width: none; margin: var(--pc-pad); margin-top: 18px; }
-
-  /* Cuentas: dos columnas legibles, con el ancho del bloque. */
-  .portal-player-view .pc-admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-  .portal-player-view .pc-admin-value { font-size: 40px; }
-}
-
-/* Monitores muy anchos: la ficha no se estira sin freno y el aire vuelve. */
-@media (min-width: 1700px) {
-  .portal-player-view .portal-shell { max-width: 1600px !important; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   REDISEÑO EDITORIAL DEL PORTAL · 2026-10-20
-   Una sola idea: papel claro, azul profundo para la cabecera y el héroe,
-   rojo solo como acento y CTA. Sin verde ni indigo: los gráficos usan la
-   paleta de la academia. No cambia la estructura de datos ni el JS salvo
-   los colores de las curvas.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* ── Lienzo claro ────────────────────────────────────────────────────── */
-html,
-body,
-.portal-body {
-  background: #f3f5f9 !important;
-  color: #0a0b0f;
-}
-
-/* Tailwind v4 vive en capas y pierde frente a esta hoja sin capas:
-   el interruptor de vistas del portal necesita su propia regla. */
-#p1.hidden,
-#p2.hidden,
-#p3.hidden {
-  display: none !important;
-}
-
-.portal-body {
-  min-height: 100svh;
-}
-
-.portal-main {
-  width: 100% !important;
-  background: transparent !important;
-  color: #0a0b0f;
-  padding: clamp(1rem, 3.5vw, 2.75rem) clamp(1rem, 4vw, 4rem) 4rem !important;
-}
-
-.portal-body:not(.portal-player-view) .portal-shell {
-  max-width: 1140px !important;
+.pt-nav-link:hover::after,
+.pt-nav-link.is-current::after {
   width: 100%;
 }
-
-/* ── Portada de acceso: panel visual + inicio de sesión ─────────────── */
-.portal-gate {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(1.4rem, 3vw, 2rem);
-  width: 100%;
-  max-width: 520px;
-  margin: auto;
-  padding: clamp(0.5rem, 2vw, 2rem) 0;
+.pt-nav-link.is-current {
+  color: #ffffff;
 }
 
-.portal-gate-visual { display: block; }
-.portal-gate-foot { display: none; }
-
-.portal-gate-access {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-  width: 100%;
-}
-
-.portal-gate-access .portal-gate-note { margin: 0; }
-
-@media (max-width: 767px) {
-  .portal-body:not(.portal-player-view) #p1.portal-gate {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    max-width: 420px;
-    padding-bottom: 0;
-  }
-}
-
-.portal-gate-kicker {
+.pt-nav-actions {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  margin: 0 0 1rem;
-  color: #c41315;
-  font-size: 0.66rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
-
-.portal-gate-kicker::before {
-  content: "";
-  width: 26px;
-  height: 3px;
-  background: var(--jr-red, #e5191b);
-}
-
-.portal-gate-title {
-  margin: 0;
-  color: #0a0b0f;
-  font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-  font-size: clamp(2.7rem, 5.2vw, 4.4rem);
-  font-weight: 400;
-  line-height: 0.92;
-  letter-spacing: 0.005em;
-  text-transform: uppercase;
-}
-
-.portal-gate-title em {
-  color: var(--jr-red, #e5191b);
-  font-style: normal;
-}
-
-.portal-gate-lead {
-  max-width: 46ch;
-  margin: 1.4rem 0 0;
-  color: #4e5768;
-  font-size: clamp(0.94rem, 1.4vw, 1.05rem);
-  line-height: 1.65;
-}
-
-.portal-gate-note {
-  max-width: 46ch;
-  margin: 0;
-  padding-left: 0.9rem;
-  border-left: 3px solid var(--jr-gold, #f5a623);
-  color: #5b6474;
-  font-size: 0.78rem;
-  line-height: 1.6;
-}
-
-/* Escritorio: la foto del héroe a la izquierda, el acceso a la derecha. */
-@media (min-width: 1024px) {
-  .portal-gate {
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 0;
-    max-width: 1160px;
-    min-height: min(720px, calc(100svh - var(--jr-nav-h, 76px) - 5.5rem));
-    padding: 0;
-    background: #f3f5f9;
-    border: 1px solid #dfe5ee;
-    box-shadow: 0 40px 90px -55px rgba(5, 12, 30, 0.55);
-  }
-
-  .portal-gate-visual {
-    position: relative;
-    z-index: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 2rem;
-    min-width: 0;
-    padding: clamp(2.2rem, 3.4vw, 3.2rem);
-    overflow: hidden;
-    color: #fff;
-    background: #091d45 url("../img/hero-jr-stars-vertical.webp") center 30% / cover no-repeat;
-  }
-
-  .portal-gate-visual::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      linear-gradient(180deg, rgba(5, 14, 36, 0.82) 0%, rgba(9, 29, 69, 0.35) 42%, rgba(5, 12, 30, 0.94) 100%),
-      linear-gradient(90deg, rgba(9, 29, 69, 0.45), transparent 70%);
-  }
-
-  .portal-gate-visual .portal-gate-kicker {
-    color: #ffdda6;
-  }
-
-  .portal-gate-visual .portal-gate-kicker::before {
-    background: var(--jr-gold, #f5a623);
-  }
-
-  .portal-gate-visual .portal-gate-title {
-    color: #fff;
-    font-size: clamp(3.4rem, 4.6vw, 5rem);
-  }
-
-  .portal-gate-visual .portal-gate-title em {
-    color: var(--jr-gold, #f5a623);
-  }
-
-  .portal-gate-visual .portal-gate-lead {
-    max-width: 36ch;
-    color: #dbe4f3;
-  }
-
-  .portal-gate-foot {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    padding-top: 1.4rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.22);
-    color: #fff;
-  }
-
-  .portal-gate-foot img {
-    width: 42px;
-    height: 48px;
-    object-fit: contain;
-  }
-
-  .portal-gate-foot span {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    line-height: 1;
-  }
-
-  .portal-gate-foot strong {
-    font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-    font-size: 1.55rem;
-    font-weight: 400;
-    letter-spacing: 0.06em;
-  }
-
-  .portal-gate-foot small {
-    color: #c3cde0;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
-  .portal-gate-access {
-    justify-content: center;
-    padding: clamp(2.4rem, 4vw, 4rem);
-    background: #f3f5f9;
-  }
-
-  .portal-gate-access .portal-search-card,
-  .portal-gate-access .portal-gate-note {
-    width: 100%;
-    max-width: 420px;
-    margin-inline: auto;
-  }
-}
-
-.portal-search-card { width: 100%; }
-
-
-/* ── Tarjeta de acceso ───────────────────────────────────────────────── */
-.portal-search-card {
-  display: grid;
-  gap: 0.7rem;
-  padding: clamp(1.4rem, 3vw, 2rem) !important;
-  background: #fff !important;
-  border: 1px solid #dfe5ee !important;
-  border-top: 4px solid var(--jr-red, #e5191b) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 30px 70px -40px rgba(5, 12, 30, 0.55);
-  color: #0a0b0f;
-}
-
-.portal-card-kicker {
-  margin: 0 0 0.35rem;
-  color: #c41315;
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.portal-search-card .portal-input-label {
-  margin: 0;
-  color: #6b7488;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-}
-
-.portal-input {
-  width: 100%;
-  height: 64px;
-  padding: 0 1rem;
-  background: #f6f8fb !important;
-  border: 1px solid #d9dfea !important;
-  border-radius: 0 !important;
-  color: #0a0b0f !important;
-  font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif) !important;
-  font-size: 2rem !important;
-  letter-spacing: 0.18em;
-  text-align: center;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.portal-input::placeholder {
-  color: #a6afbf !important;
-}
-
-.portal-input:focus {
-  background: #fff !important;
-  border-color: var(--jr-red, #e5191b) !important;
-  outline: 2px solid rgba(229, 25, 27, 0.35);
-  outline-offset: 1px;
-}
-
-.portal-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 54px;
-  margin-top: 0.3rem;
-  padding: 0 1.5rem;
-  background: var(--jr-red, #e5191b);
-  border: 1px solid var(--jr-red, #e5191b);
-  border-radius: 0;
-  box-shadow: none;
-  color: #fff;
-  font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-  font-size: 1.4rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.portal-submit:hover {
-  background: #c41315;
-}
-
-.portal-submit:active {
-  transform: translateY(1px);
-}
-
-.portal-submit:focus-visible {
-  outline: 3px solid #153a79;
-  outline-offset: 2px;
-}
-
-.portal-scan-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 48px;
-  padding: 0 1rem;
-  background: #fff !important;
-  border: 1px solid #d9dfea !important;
-  border-radius: 0 !important;
-  color: #153a79 !important;
-  font-size: 0.72rem !important;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.portal-scan-trigger:hover {
-  background: #f3f5f9 !important;
-}
-
-.portal-scan-trigger:focus-visible {
-  outline: 3px solid #153a79;
-  outline-offset: 2px;
-}
-
-/* Estados de la tarjeta */
-#ld {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0.9rem;
-  background: #f3f5f9;
-  color: #4e5768;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-#err {
-  display: grid;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  padding: 1rem 1.1rem;
-  background: #fdf1f1;
-  border: 1px solid #f1c7c7;
-}
-
-#ld.hidden,
-#err.hidden {
-  display: none !important;
-}
-
-.portal-error-kicker {
-  color: #c41315;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.portal-error-title {
-  color: #0a0b0f;
-  font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-  font-size: 1.55rem;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.02em;
-}
-
-.portal-error-copy {
-  margin: 0;
-  color: #4e5768;
-  font-size: 0.82rem;
-  line-height: 1.55;
-}
-
-.portal-error-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.4rem;
-  padding: 0.8rem 1rem;
-  background: #0a0b0f;
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.portal-error-link:hover {
-  background: #153a79;
-}
-
-.portal-search-card .pt-help {
-  margin: 0.8rem 0 0;
-  padding: 0.9rem 0 0;
-  background: transparent !important;
-  border: 0;
-  border-top: 1px solid #e6eaf1;
-  border-radius: 0;
-  color: #6b7488;
-  font-size: 0.76rem;
-  line-height: 1.6;
-}
-
-.portal-search-card .pt-help strong {
-  display: block;
-  margin-bottom: 0.2rem;
-  color: #0a0b0f;
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-}
-
-.portal-search-card .pt-help a {
-  color: #c41315;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* ── Barra superior móvil ────────────────────────────────────────────── */
-.portal-topbar {
-  border-color: #e0e4ec !important;
-}
-
-.portal-topbar .text-white {
-  color: #0a0b0f !important;
-}
-
-.portal-topbar .text-brand {
-  color: #c41315 !important;
-}
-
-.portal-topbar-season {
-  color: #6b7488 !important;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-/* ── Ficha del jugador sobre papel ───────────────────────────────────── */
-.portal-player-view,
-.portal-player-view .portal-main {
-  background: #f3f5f9 !important;
-  color: #0a0b0f;
-}
-
-.portal-player-view .portal-main {
-  padding-top: clamp(1rem, 2.5vw, 2rem) !important;
-}
-
-.portal-player-view #p2 > button {
-  color: #5b6474 !important;
-}
-
-.portal-player-view #p2 > button:hover {
-  color: #0a0b0f !important;
-}
-
-.portal-player-view #card-wrap .pc-hero,
-.portal-player-view #card-wrap .pc-hero {
-  padding: clamp(22px, 2.4vw, 40px) !important;
-  background:
-    radial-gradient(circle at 88% 0%, rgba(229, 25, 27, 0.28) 0%, transparent 46%),
-    linear-gradient(140deg, #0b2350 0%, #091d45 58%, #13284f 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 0;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-@media (max-width: 640px) {
-  .portal-player-view #card-wrap .pc-hero {
-    margin: 0;
-    padding: 22px 20px !important;
-    background:
-      radial-gradient(circle at 85% 0%, rgba(229, 25, 27, 0.32) 0%, transparent 52%),
-      linear-gradient(150deg, #0b2350 0%, #091d45 100%) !important;
-  }
-}
-
-.portal-player-view .pc-hero::before {
-  opacity: 1;
-  background: linear-gradient(112deg, transparent 56%, rgba(229, 25, 27, 0.22) 56.2%, transparent 76%);
-}
-
-.portal-player-view .pc-hero::after {
-  border-color: rgba(245, 166, 35, 0.14);
-}
-
-.portal-player-view .pc-kicker {
-  color: var(--jr-gold, #f5a623);
-}
-
-.portal-player-view .pc-name {
-  font-style: normal !important;
-  text-shadow: none !important;
-}
-
-.portal-player-view .pc-hero-line {
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.portal-player-view .pc-avatar {
-  border-color: var(--jr-gold, #f5a623) !important;
-  box-shadow: 0 0 0 5px rgba(245, 166, 35, 0.16), 0 16px 36px rgba(0, 0, 0, 0.35) !important;
-}
-
-.portal-player-view .pc-chip {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #e8eefa;
-}
-
-.portal-player-view .pc-streak {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.18);
-  border-radius: 0;
-}
-
-.portal-player-view .pc-body {
-  background: #fff;
-  border: 1px solid #e0e4ec;
-  border-top: 0;
-  box-shadow: 0 40px 80px -60px rgba(5, 12, 30, 0.6);
-}
-
-.portal-player-view .pc-band-kicker {
-  color: #c41315;
-}
-
-.portal-player-view .pc-band-title,
-.portal-player-view .pc-band-sub {
-  color: #091d45;
-}
-
-/* Bebas recta, como en el landing: sin cursiva sintética. */
-.portal-player-view .pc-band-title {
-  font-style: normal;
-}
-
-/* El resumen del crecimiento venía con un filo negro de 6px: se alinea con
-   las tarjetas blancas y el acento de oro. */
-.portal-player-view .pc-crecimiento > summary {
-  padding: 13px 16px;
-  background: #f7f9fc;
-  border: 1px solid #e0e4ec;
-  border-left: 4px solid var(--jr-gold, #f5a623);
-  color: #0a0b0f;
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-}
-
-.portal-player-view .pc-crecimiento > summary::after {
-  color: #6b7488;
-}
-
-/* Textos pequeños de los gráficos: el gris original no llegaba a 4,5:1
-   sobre blanco (WCAG 2.2, AA). */
-.portal-player-view .ms-foot,
-.portal-player-view .pc-evo-note {
-  color: #5b6474;
-}
-
-.portal-player-view .ms-label {
-  color: #566074;
-}
-
-/* ── Vista bloqueada: mismo papel y misma tipografía que la ficha ────── */
-.portal-player-view .epic-data-panel {
-  background: #fff;
-  color: #0a0b0f;
-}
-
-.portal-player-view .epic-report-head {
-  padding-bottom: 18px;
-  border-bottom: 1px solid #e0e4ec;
-}
-
-.portal-player-view .epic-report-head span {
-  color: #c41315;
-  font-size: 0.62rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.portal-player-view .epic-report-head h3 {
-  color: #091d45;
-  font-size: clamp(2.2rem, 4vw, 3rem);
-  font-style: normal;
-}
-
-.portal-player-view .epic-report-head > strong {
-  color: #c9d1de;
-}
-
-.portal-player-view .epic-lock {
-  padding: 40px 20px 28px;
+.pt-nav-who {
+  max-width: 190px;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e2e8f0;
 }
-
-.portal-player-view .epic-lock-mark {
-  display: none;
-}
-
-.portal-player-view .epic-lock-icon {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  place-items: center;
-  color: #c41315;
-  background: #f7f9fc;
-  border: 2px solid #e0e4ec;
-  border-radius: 50%;
-  font-size: 30px;
-  line-height: 1;
-}
-
-.portal-player-view .epic-lock h3 {
-  color: #091d45;
-  font-size: clamp(2rem, 4vw, 2.8rem);
-  font-style: normal;
-}
-
-.portal-player-view .epic-lock p {
-  max-width: 46ch;
-  color: #566074;
-  font-size: 0.82rem;
-  line-height: 1.65;
-}
-
-.portal-player-view .epic-pay {
-  max-width: 360px;
-  min-height: 52px;
-  margin: 0 auto;
-  padding: 0 1.25rem;
-  border-radius: 0;
-  background: var(--jr-red, #e5191b);
-  font-size: 1.2rem;
-}
-
-.portal-player-view .epic-pay:hover {
-  background: #c41315;
-}
-
-.portal-topbar .font-display {
-  font-style: normal;
-}
-
-.portal-player-view .ms-card {
-  background: #fff;
-  border: 1px solid #e6eaf1;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.portal-player-view .pc-anillo-track {
-  stroke: #e6eaf1;
-}
-
-/* Estados: sin verde. Azul para lo resuelto, oro para lo pendiente. */
-.portal-player-view .pc-status-active {
-  color: #f7d8a0 !important;
-}
-
-.portal-player-view .pc-status-active::before,
-.epic-status::before {
-  background: var(--jr-gold, #f5a623);
-  box-shadow: 0 0 10px rgba(245, 166, 35, 0.75);
-}
-
-.portal-player-view .pc-status-pending {
-  color: #f7d8a0 !important;
-}
-
-.portal-player-view .pc-status-locked {
-  color: #ffb3b1 !important;
-}
-
-/* Sin verde: la cámara activa usa el oro de la casa. */
-.portal-scanner-status i {
-  background: var(--jr-gold, #f5a623) !important;
-  box-shadow: 0 0 10px rgba(245, 166, 35, 0.75) !important;
-}
-
-/* ── Cuentas: tarjetas blancas, no panel oscuro ──────────────────────── */
-.portal-player-view #cuentas {
-  background: #fff !important;
-  border: 1px solid #e0e4ec !important;
-  border-top: 4px solid var(--jr-gold, #f5a623) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 30px 60px -50px rgba(5, 12, 30, 0.5);
-  color: #0a0b0f !important;
-}
-
-.portal-player-view #cuentas .text-white {
-  color: #0a0b0f !important;
-}
-
-.portal-player-view .pc-admin-kicker {
-  color: #c41315;
-}
-
-.portal-player-view .pc-admin-sub {
-  color: #566074;
-}
-
-.portal-player-view .pc-admin-row {
-  background: #f7f9fc;
-  border: 1px solid #e0e4ec;
-}
-
-.portal-player-view .pc-admin-label {
-  color: #6b7488;
-}
-
-.portal-player-view .pc-admin-value {
-  color: #0a0b0f;
-}
-
-.portal-player-view .pc-admin-note {
-  color: #566074;
-}
-
-.portal-player-view #cuentas .bg-white {
-  background: #0a0b0f !important;
-  color: #fff !important;
-  border-color: #0a0b0f !important;
-}
-
-.portal-player-view #cuentas .bg-white:hover {
-  background: #153a79 !important;
-  border-color: #153a79 !important;
-}
-
-/* Enlace de ayuda impreso en claro */
-.portal-player-view #cuentas a {
-  color: #153a79;
-}
-
-/* Los botones de cuentas heredan la franja inclinada del landing, que aquí
-   desborda la tarjeta: se enderezan y ocupan el ancho de su columna. */
-.portal-player-view #cuentas .slant-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 1rem !important;
-  border-radius: 0 !important;
-  transform: none !important;
-}
-
-.portal-player-view #cuentas .slant-btn-content {
-  display: block;
-  width: 100%;
-  text-align: center;
-  transform: none !important;
-}
-
-.portal-player-view #cuentas .slant-btn:hover {
-  transform: none !important;
-}
-
-/* En escritorio el panel de cuentas hereda el azul de la vieja tarjeta:
-   se devuelve al papel blanco, con el filo de oro como acento. */
-.portal-player-view #p3 .bento-card,
-.portal-player-view #cuentas {
-  background: #fff !important;
-  border: 1px solid #e0e4ec !important;
-  border-top: 4px solid var(--jr-gold, #f5a623) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 30px 60px -50px rgba(5, 12, 30, 0.5);
-}
-
-.portal-player-view #p3 .bento-card .text-brand {
-  color: #c41315 !important;
-}
-
-.portal-player-view #p3 .bento-card .text-gray-400,
-.portal-player-view #p3 .bento-card .text-gray-500,
-.portal-player-view #p3 .bento-card .rk-empty {
-  color: #566074 !important;
-}
-
-/* Compartir: acción secundaria, no otra barra roja de lado a lado. */
-.portal-player-view .pc-share {
-  max-width: 340px;
-  margin: 18px auto var(--pc-pad, 28px);
-  border-radius: 0;
-  background: var(--jr-red, #e5191b);
-  box-shadow: none;
-}
-
-.portal-player-view .pc-share:hover {
-  background: #c41315;
-  box-shadow: none;
-  transform: none;
-}
-
-@media (max-width: 640px) {
-  .portal-player-view .pc-share {
-    max-width: none;
-  }
-}
-
-/* ── Barra superior de la ficha en móvil: papel, no rojo ─────────────── */
-@media (max-width: 767px) {
-  .portal-player-view .portal-topbar {
-    background: #fff !important;
-    border-bottom: 1px solid #e0e4ec !important;
-    color: #0a0b0f !important;
-  }
-
-  .portal-player-view .portal-topbar .text-white,
-  .portal-player-view .portal-topbar .text-gray-400 {
-    color: #0a0b0f !important;
-  }
-
-  .portal-player-view .portal-topbar .text-brand {
-    color: #c41315 !important;
-  }
-
-  .portal-player-view .portal-topbar .bg-white\/5 {
-    background: #f3f5f9 !important;
-    color: #0a0b0f !important;
-  }
-
-  .portal-player-view .portal-topbar .bg-white\/5:hover {
-    background: #e6eaf1 !important;
-  }
-}
-
-/* ── Móvil: la tarjeta de acceso no debe pegarse al borde ────────────── */
-@media (max-width: 420px) {
-  .portal-search-card {
-    padding: 1.2rem !important;
-  }
-
-  .portal-gate-title {
-    font-size: clamp(2.4rem, 11vw, 3.2rem);
-  }
-}
-
-
-/* ── Novedades: campana, panel y salida de sesión ─────────────────────── */
 .pt-notif {
   position: relative;
+  width: 44px;
+  height: 44px;
   display: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, .32);
-  background: rgba(255, 255, 255, .07);
-  cursor: pointer;
-  transition: background-color .2s ease, color .2s ease;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
 }
-
-.portal-player-view .pt-notif { display: inline-flex; }
-.pt-notif:hover { background: #fff; color: var(--jr-ink); }
-.pt-notif:focus-visible { outline: 3px solid var(--jr-gold); outline-offset: 4px; }
-
+body.portal-player-view .pt-notif {
+  display: inline-flex;
+}
 .pt-notif-dot {
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--jr-red, #e5191b);
-  box-shadow: 0 0 0 2px #091d45;
+  background: var(--pt-red);
+  box-shadow: 0 0 0 2px var(--pt-midnight);
 }
-
-.topbar-notif {
-  position: relative;
+.pt-nav-ghost {
+  display: none;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+body.portal-player-view .pt-nav-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  color: #0a0b0f;
-  border: 1px solid #e0e4ec;
-  border-radius: 0;
-  background: #f3f5f9;
-  cursor: pointer;
 }
-
-.topbar-notif:hover { background: #e6eaf1; }
-
-.topbar-notif .pt-notif-dot { top: 5px; right: 5px; box-shadow: 0 0 0 2px #fff; }
-
-.topbar-exit {
+.pt-nav-cta {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  min-height: 36px;
-  padding: 0 .8rem;
-  color: #0a0b0f;
-  border: 1px solid #e0e4ec;
-  border-radius: 0;
-  background: #f3f5f9;
-  font: 800 .62rem/1 var(--jr-font-body, inherit);
-  letter-spacing: .16em;
-  cursor: pointer;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.05rem;
+  border-radius: 10px;
+  background: var(--pt-red);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.pt-nav-cta:hover {
+  background: var(--pt-red-dark);
 }
 
-.topbar-exit:hover { background: #e6eaf1; }
+/* ── Mobile Topbar ── */
+.portal-topbar {
+  display: none;
+}
 
-.portal-notif {
-  position: fixed;
-  z-index: 130;
-  top: calc(var(--jr-nav-h, 76px) + 12px);
-  right: clamp(1rem, 4vw, 3rem);
+/* ── Main Layout ── */
+.portal-main {
+  min-height: calc(100svh - var(--pt-nav-h));
+  padding: 36px 20px 64px;
+}
+
+body:not(.portal-player-view) .portal-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(900px 520px at 14% 12%, rgba(21, 58, 121, 0.72) 0%, transparent 62%),
+    radial-gradient(640px 460px at 88% 88%, rgba(229, 25, 27, 0.16) 0%, transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    var(--pt-midnight);
+  background-size: auto, auto, 52px 52px, 52px 52px, auto;
+}
+
+.portal-shell {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+/* ── Gate / Search Screen ── */
+.portal-gate {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: center;
+  gap: 3rem;
+}
+
+.portal-gate-hero {
   display: flex;
   flex-direction: column;
-  width: min(390px, calc(100vw - 2rem));
-  max-height: calc(100svh - var(--jr-nav-h, 76px) - 2rem);
-  color: #0a0b0f;
-  border: 1px solid #dfe5ee;
-  border-top: 4px solid var(--jr-gold, #f5a623);
-  background: #fff;
-  box-shadow: 0 34px 80px -34px rgba(5, 12, 30, .55);
+  gap: 1.5rem;
 }
 
-#portal-notif.hidden { display: none !important; }
+.portal-gate-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #dce5f4;
+}
+.portal-gate-eyebrow span {
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--pt-gold);
+}
 
+.portal-gate-copy h1 {
+  margin: 0.75rem 0 1rem;
+  font: clamp(3.3rem, 5.5vw, 5.2rem)/0.92 var(--pt-display);
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+.portal-gate-copy h1 em {
+  font-style: normal;
+  color: var(--pt-gold);
+}
+.portal-gate-copy p {
+  margin: 0;
+  max-width: 440px;
+  font-size: 1.06rem;
+  color: #dbe4f3;
+}
+
+.portal-gate-mascot {
+  position: relative;
+  margin: 0;
+  align-self: flex-start;
+  padding-top: 0.25rem;
+}
+.portal-gate-halo {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 166, 35, 0.22) 0%, rgba(21, 58, 121, 0.18) 55%, transparent 72%);
+}
+.portal-gate-mascot img {
+  position: relative;
+  z-index: 1;
+  width: 195px;
+  height: auto;
+  filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.45));
+}
+
+.portal-search-card {
+  background: #ffffff;
+  color: var(--pt-ink);
+  border-radius: 22px;
+  border-top: 5px solid var(--pt-gold);
+  padding: 2rem;
+  box-shadow: 0 28px 64px rgba(3, 10, 26, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.portal-search-kicker {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pt-blue);
+}
+.portal-search-head h2 {
+  margin: 0.2rem 0 0;
+  font: 2.2rem/1 var(--pt-display);
+  color: var(--pt-deep);
+}
+
+.portal-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+.portal-input-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--pt-ink);
+}
+
+.portal-dni-input {
+  width: 100%;
+  min-height: 58px;
+  padding: 0.75rem 1rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: var(--pt-ink);
+  font: 1.85rem/1 var(--pt-display);
+  letter-spacing: 0.1em;
+  text-align: center;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.portal-dni-input::placeholder {
+  color: #94a3b8;
+  font-family: var(--pt-body);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.portal-dni-input:focus {
+  outline: none;
+  border-color: var(--pt-blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(21, 58, 121, 0.12);
+}
+
+.portal-btn-primary {
+  width: 100%;
+  min-height: 54px;
+  padding: 0.85rem 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pt-red);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 12px 24px rgba(229, 25, 27, 0.25);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.portal-btn-primary:hover {
+  background: var(--pt-red-dark);
+  transform: translateY(-1px);
+}
+.portal-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.portal-btn-scan {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.8rem 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--pt-deep);
+  font-size: 0.96rem;
+  font-weight: 700;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.portal-btn-scan:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.portal-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: var(--pt-deep);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #cbd5e1;
+  border-top-color: var(--pt-red);
+  border-radius: 50%;
+  animation: pt-spin 0.85s linear infinite;
+}
+@keyframes pt-spin {
+  to { transform: rotate(360deg); }
+}
+
+.portal-error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.15rem;
+  border-radius: 14px;
+  background: #fff1f2;
+  border: 1.5px solid #fecdd3;
+  color: #881337;
+}
+.portal-error-badge {
+  align-self: flex-start;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pt-red-dark);
+}
+.portal-error h3 {
+  margin: 0;
+  font: 1.65rem/1 var(--pt-display);
+  color: #881337;
+}
+.portal-error p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #4c0519;
+}
+.portal-error-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--pt-red);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.pt-help {
+  margin: 0.25rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.88rem;
+  color: var(--pt-muted);
+}
+.pt-help strong {
+  display: block;
+  color: var(--pt-ink);
+  margin-bottom: 0.15rem;
+}
+.pt-help a {
+  color: var(--pt-blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Scanner QR Modal ── */
+.portal-scanner-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  background: rgba(6, 19, 45, 0.88);
+  backdrop-filter: blur(12px);
+}
+.portal-scanner-shell {
+  width: min(100%, 460px);
+  padding: 1.25rem;
+  border-radius: 22px;
+  background: #0a1938;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+}
+.portal-scanner-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.portal-scanner-head span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--pt-gold);
+}
+.portal-scanner-head h2 {
+  margin: 0.2rem 0 0;
+  font: 2.1rem/1 var(--pt-display);
+}
+.portal-scanner-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.portal-scanner-stage {
+  padding: 0.85rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.portal-scanner-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #cbd5e1;
+  margin-bottom: 0.65rem;
+}
+.portal-scanner-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+.portal-scanner-status b {
+  margin-left: auto;
+  color: #94a3b8;
+}
+.portal-scanner-viewport {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000000;
+}
+.portal-scanner-viewport #reader {
+  width: 100%;
+  height: 100%;
+  border: 0 !important;
+}
+.portal-scanner-viewport #reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+.portal-scanner-viewport #reader__dashboard {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  padding: 8px !important;
+  border-radius: 10px;
+  background: rgba(6, 19, 45, 0.82);
+}
+.portal-scanner-viewport #reader__dashboard button,
+.portal-scanner-viewport #reader__dashboard select {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--pt-deep);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.portal-scanner-viewport #reader__dashboard a {
+  color: var(--pt-gold) !important;
+  font-size: 0.82rem;
+}
+.portal-scan-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--pt-gold);
+  pointer-events: none;
+}
+.portal-scan-corner--tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; }
+.portal-scan-corner--tr { top: 12px; right: 12px; border-left: 0; border-bottom: 0; }
+.portal-scan-corner--bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; }
+.portal-scan-corner--br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; }
+.portal-scanner-stage p {
+  margin: 0.75rem 0 0;
+  font-size: 0.86rem;
+  color: #cbd5e1;
+  text-align: center;
+}
+.portal-scanner-cancel {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* ── Notifications Drawer ── */
+.portal-notif-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 520;
+  background: rgba(6, 19, 45, 0.65);
+}
+.portal-notif {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 530;
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border-radius: 20px;
+  background: #ffffff;
+  color: var(--pt-ink);
+  box-shadow: 0 24px 64px rgba(6, 19, 45, 0.35);
+}
 .portal-notif-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.05rem 1.15rem .95rem;
-  border-bottom: 1px solid #e9edf4;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--pt-line);
 }
-
 .portal-notif-kicker {
-  display: block;
-  color: #c41315;
-  font-size: .58rem;
-  font-weight: 800;
-  letter-spacing: .2em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: var(--pt-blue);
 }
-
 .portal-notif-head h2 {
-  margin: .2rem 0 0;
-  color: #091d45;
-  font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-  font-size: 1.9rem;
-  font-weight: 400;
-  line-height: .9;
-  letter-spacing: .02em;
+  margin: 0.15rem 0 0;
+  font: 1.9rem/1 var(--pt-display);
+  color: var(--pt-deep);
 }
-
 .portal-notif-close {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: #566074;
-  border: 1px solid #e0e4ec;
-  background: #fff;
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--pt-line);
+  background: #f8fafc;
+  color: var(--pt-ink);
+  font-size: 1.4rem;
 }
-
-.portal-notif-close:hover { background: #f3f5f9; color: #0a0b0f; }
-
 .portal-notif-list {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: .35rem 1.15rem;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 0;
 }
-
 .portal-notif-item {
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr);
-  gap: .8rem;
-  padding: .95rem 0;
-  border-bottom: 1px solid #eef1f6;
+  grid-template-columns: 10px 1fr;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--pt-line);
 }
-
-.portal-notif-item:last-child { border-bottom: 0; }
-
 .portal-notif-bullet {
-  width: 9px;
-  height: 9px;
-  margin-top: .3rem;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.35rem;
   border-radius: 50%;
-  background: #153a79;
+  background: var(--pt-blue);
 }
-
-.portal-notif-item[data-tone="ok"] .portal-notif-bullet { background: var(--jr-gold, #f5a623); }
-.portal-notif-item[data-tone="warn"] .portal-notif-bullet { background: var(--jr-red, #e5191b); }
-
+.portal-notif-item[data-tone='ok'] .portal-notif-bullet { background: #16a34a; }
+.portal-notif-item[data-tone='warn'] .portal-notif-bullet { background: var(--pt-gold); }
 .portal-notif-item strong {
   display: block;
-  color: #091d45;
-  font-size: .86rem;
-  font-weight: 800;
-  line-height: 1.35;
+  font-size: 0.94rem;
+  color: var(--pt-ink);
 }
-
 .portal-notif-item p {
-  margin: .2rem 0 0;
-  color: #566074;
-  font-size: .8rem;
-  line-height: 1.5;
+  margin: 0.2rem 0 0;
+  font-size: 0.86rem;
+  color: var(--pt-muted);
 }
-
 .portal-notif-item small {
-  display: block;
-  margin-top: .3rem;
-  color: #6b7488;
-  font-size: .64rem;
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: .08em;
+  color: var(--pt-blue);
   text-transform: uppercase;
 }
-
-.portal-notif-empty {
-  padding: 1.5rem 0;
-  color: #566074;
-  font-size: .84rem;
-  line-height: 1.6;
-}
-
 .portal-notif-foot {
   margin: 0;
-  padding: .8rem 1.15rem 1rem;
-  color: #5b6474;
-  border-top: 1px solid #e9edf4;
-  font-size: .68rem;
-  line-height: 1.5;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--pt-line);
+  font-size: 0.78rem;
+  color: var(--pt-muted);
 }
 
-.portal-notif-backdrop {
+/* ── Yape Modal ── */
+.portal-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 120;
-  border: 0;
-  background: rgba(5, 12, 30, .38);
-}
-
-#portal-notif-backdrop.hidden { display: none !important; }
-
-@media (max-width: 767px) {
-  .portal-notif {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    max-height: 80svh;
-    border-right: 0;
-    border-left: 0;
-    border-bottom: 0;
-  }
-}
-
-body.portal-notif-open { overflow: hidden; }
-
-/* Indicadores del tablero: base móvil en dos columnas. */
-.pc-kpis {
+  z-index: 600;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 6px;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 19, 45, 0.78);
+  backdrop-filter: blur(8px);
 }
-
-.pc-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 10px 12px;
-  border: 1px solid #e6eaf1;
-  background: #fbfcfe;
+.portal-modal-card {
+  position: relative;
+  width: min(100%, 400px);
+  padding: 2rem 1.75rem;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--pt-ink);
+  text-align: center;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.4);
 }
-
-.pc-kpi > span {
-  color: #6b7488;
-  font-size: 7px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.portal-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--pt-line);
+  background: #f8fafc;
+  color: var(--pt-ink);
+  font-size: 1.4rem;
 }
-
-.pc-kpi strong {
-  color: #091d45;
-  font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-  font-size: 28px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.pc-kpi strong.pc-kpi-text {
-  margin-top: auto;
-  font-size: 16px;
-  line-height: 1.15;
-}
-
-.pc-kpi small {
-  color: #6b7488;
-  font-size: 7px;
+.portal-modal-kicker {
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--pt-blue);
+}
+.portal-modal-card h2 {
+  margin: 0.25rem 0 0.4rem;
+  font: 2.3rem/1 var(--pt-display);
+  color: var(--pt-deep);
+}
+.portal-modal-card > p {
+  margin: 0 0 1.25rem;
+  font-size: 0.92rem;
+  color: var(--pt-muted);
+}
+.portal-yape-qr {
+  display: inline-flex;
+  padding: 0.85rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid var(--pt-line);
+  margin-bottom: 1rem;
+}
+.portal-yape-num {
+  font: 2.1rem/1 var(--pt-display);
+  letter-spacing: 0.1em;
+  color: var(--pt-deep);
+  margin-bottom: 1.25rem;
 }
 
-@media (min-width: 640px) {
-  .pc-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* ── Tablero del jugador en escritorio ──────────────────────────────── */
-@media (min-width: 1024px) {
-  .portal-player-view .portal-shell {
-    max-width: 1240px !important;
-  }
-
-  /* Cabecera compacta: la racha pasa a los indicadores. */
-  .portal-player-view #card-wrap .pc-hero {
-    padding: 20px 26px;
-  }
-
-  .portal-player-view #card-wrap .pc-topline {
-    margin-bottom: 12px;
-  }
-
-  .portal-player-view #card-wrap .pc-hero-body {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 18px;
-  }
-
-  .portal-player-view #card-wrap .pc-avatar,
-  .portal-player-view #card-wrap .pc-avatar-fallback {
-    width: 76px;
-    height: 76px;
-    border-width: 2px;
-  }
-
-  .portal-player-view #card-wrap .pc-avatar-fallback { font-size: 30px; }
-
-  .portal-player-view #card-wrap .pc-name {
-    font-size: clamp(34px, 2.8vw, 44px);
-    line-height: 0.9;
-  }
-
-  .portal-player-view #card-wrap .pc-kicker { font-size: 8px; margin-bottom: 4px; }
-  .portal-player-view #card-wrap .pc-meta { margin-top: 6px; gap: 5px; }
-  .portal-player-view #card-wrap .pc-chip { font-size: 8px; padding: 3px 8px; }
-  .portal-player-view #card-wrap .pc-hero-line { font-size: 12px; margin-top: 6px; }
-  .portal-player-view #card-wrap .pc-streak { display: none; }
-
-  /* Lienzo del tablero. */
-  .portal-player-view #card-wrap .pc-body {
-    --pc-pad: 20px;
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 14px;
-    padding: 14px;
-    background: #eef1f6;
-  }
-
-  .portal-player-view .pc-kpis {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .portal-player-view .pc-kpi {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 92px;
-    padding: 12px 14px;
-    border: 1px solid #e2e7f0;
-    background: #fff;
-  }
-
-  .portal-player-view .pc-kpi > span {
-    color: #6b7488;
-    font-size: 8px;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
-  .portal-player-view .pc-kpi strong {
-    color: #091d45;
-    font-family: var(--jr-font-display, "Bebas Neue", Impact, sans-serif);
-    font-size: 36px;
-    font-weight: 400;
-    line-height: 0.95;
-  }
-
-  .portal-player-view .pc-kpi strong.pc-kpi-text {
-    margin-top: auto;
-    font-size: 20px;
-    line-height: 1.1;
-  }
-
-  .portal-player-view .pc-kpi small {
-    color: #6b7488;
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  /* Tarjetas del tablero. */
-  .portal-player-view .pc-band,
-  .portal-player-view .pc-band + .pc-band {
-    padding: 20px;
-    border: 1px solid #e2e7f0;
-    background: #fff;
-  }
-
-  .portal-player-view .pc-band--ritmo { grid-column: span 7; }
-  .portal-player-view .pc-band--evolucion { grid-column: span 5; }
-  .portal-player-view .pc-band-head { margin-bottom: 14px; }
-  .portal-player-view .pc-band-title { font-size: clamp(24px, 1.6vw, 30px); }
-
-  .portal-player-view .pc-crecimiento {
-    grid-column: 1 / -1;
-    margin: 0;
-    padding: 0 20px 18px;
-    border: 1px solid #e2e7f0;
-    background: #fff;
-  }
-
-  .portal-player-view .pc-crecimiento > summary {
-    margin: 0;
-    padding: 16px 0 12px;
-    border: 0;
-    border-bottom: 1px solid #e9edf4;
-    background: transparent;
-    font-size: 9px;
-    letter-spacing: 0.16em;
-    color: #091d45;
-  }
-
-  .portal-player-view .pc-crecimiento[open] > summary { margin-bottom: 14px; }
-
-  .portal-player-view .pc-crecimiento .pc-compare {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 44px;
-    margin-bottom: 12px;
-  }
-
-  .portal-player-view .pc-crecimiento .pc-charts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
-    margin-top: 8px;
-  }
-
-  .portal-player-view .pc-share {
-    grid-column: 1 / -1;
-    max-width: 340px;
-    min-height: 46px;
-    margin: 2px auto 4px;
-    font-size: 18px;
-  }
-
-  .portal-player-view .pc-ritmo-grafica {
-    height: clamp(190px, 14vw, 220px);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
-   ACCESO: portada publicada en el último push
-   El login vuelve a ser el de origin/master: móvil rojo a pantalla completa
-   y escritorio con la portada visual azul + tarjeta clara. La ficha del
-   jugador conserva el tablero editorial de arriba.
-   ═══════════════════════════════════════════════════════════════════════ */
-.portal-body:not(.portal-player-view) {
-  background: var(--portal-red);
-}
-
-.portal-body:not(.portal-player-view) .portal-main {
-  color: #fff;
-  background:
-    linear-gradient(180deg, rgba(9, 29, 69, 0) 60%, #091d45 100%),
-    linear-gradient(110deg, transparent 52%, rgba(229, 25, 27, .17) 52.2%, transparent 66%),
-    linear-gradient(100deg, #030c20 0%, #091d45 46%, #0d2757 100%) !important;
-}
-
-.portal-body:not(.portal-player-view) .portal-search-title {
-  color: #fff !important;
-}
-
-.portal-body:not(.portal-player-view) .portal-search-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  overflow: hidden;
-  color: var(--portal-black);
-  background: rgba(255, 255, 255, .96) !important;
-  border: 0 !important;
-  border-top: 4px solid var(--portal-gold) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, .3);
-}
-
-.portal-body:not(.portal-player-view) .portal-search-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.portal-body:not(.portal-player-view) .portal-search-card::before {
-  content: "";
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  top: -100px;
-  right: -70px;
-  border-radius: 50%;
-  background: var(--portal-red);
-  filter: blur(60px);
-  opacity: .18;
-  pointer-events: none;
-}
-
-@media (min-width: 768px) {
-  .portal-body:not(.portal-player-view) {
-    background: var(--portal-black);
-  }
-
-  .portal-body:not(.portal-player-view) .portal-main {
-    padding: 3rem !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-shell {
-    width: 100%;
-    max-width: 36rem !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card {
-    padding: 2rem !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .portal-input-label {
-    color: var(--jr-red);
-    font-size: .68rem;
-    letter-spacing: .18em;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #dni {
-    color: var(--jr-ink) !important;
-    border: 1px solid rgba(5, 5, 5, .18) !important;
-    border-radius: 0 !important;
-    background: #fff !important;
-    font-size: 2rem !important;
-    letter-spacing: .14em !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #dni::placeholder {
-    color: #9aa0ac !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .slant-btn {
-    border-radius: 0 !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #btnC {
-    color: #fff !important;
-    border-color: var(--jr-red) !important;
-    background: var(--jr-red) !important;
-    box-shadow: 0 14px 34px rgba(229, 25, 27, .28);
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #btnC:hover {
-    background: #fa2729 !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .portal-scan-trigger {
-    display: block !important;
-    min-height: 74px;
-    padding: 12px 24px !important;
-    color: var(--jr-ink) !important;
-    border-color: rgba(5, 5, 5, .16) !important;
-    background: rgba(5, 5, 5, .04) !important;
-    font-size: 16px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .portal-scan-trigger .slant-btn-content {
-    display: block;
-    width: 100%;
-    font-size: 20px !important;
-    line-height: 1.3;
-    transform: skewX(10deg);
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .portal-scan-trigger svg {
-    display: block;
-    width: 20px;
-    height: 20px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .portal-scan-trigger:hover {
-    background: rgba(5, 5, 5, .09) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .pt-help {
-    margin: 2px 0 0;
-    padding: 12px 14px;
-    color: #566074;
-    border: 1px solid var(--jr-paper-line);
-    border-radius: 0;
-    background: var(--jr-paper) !important;
-    font-size: 11.5px;
-    line-height: 1.55;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .pt-help strong {
-    display: block;
-    margin-bottom: 3px;
-    color: var(--jr-blue);
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: .15em;
-    text-transform: uppercase;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .pt-help a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #ld {
-    color: #566074 !important;
-    border-radius: 0 !important;
-    background: var(--jr-paper) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #err {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    margin-top: 1rem;
-    padding: 1.5rem;
-    border: 1px solid rgba(229, 25, 27, .28) !important;
-    border-radius: 0 !important;
-    background: rgba(229, 25, 27, .06) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #err .font-display {
-    color: var(--jr-ink) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #err a {
-    color: #fff !important;
-    border-color: transparent !important;
-    border-radius: 0 !important;
-    background: var(--jr-red) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #err a:hover {
-    background: #fa2729 !important;
-  }
-}
-
-@media (min-width: 1024px) {
-  .portal-body:not(.portal-player-view) .portal-main {
-    width: 50% !important;
-    max-width: 50%;
-  }
-}
-
-@media (max-width: 767px) {
-  .portal-body:not(.portal-player-view) {
-    height: 100svh;
-    min-height: 560px;
-    overflow: hidden;
-    background: var(--portal-red);
-  }
-
-  .portal-body:not(.portal-player-view) .portal-main {
-    width: 100%;
-    max-width: 100%;
-    min-height: 100svh;
-    padding: max(10px, env(safe-area-inset-top)) 18px max(12px, env(safe-area-inset-bottom)) !important;
-    overflow: hidden;
-    background: linear-gradient(145deg, #ef1b1f 0%, #d20f14 58%, #ad090d 100%) !important;
-    color: #fff;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-main::before {
-    content: "";
-    position: absolute;
-    right: -110px;
-    bottom: -120px;
-    width: 340px;
-    height: 340px;
-    border: 54px solid rgba(0, 0, 0, .08);
-    border-radius: 50%;
-    pointer-events: none;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-shell {
-    width: 100%;
-    max-width: 430px !important;
-    align-items: center;
-    justify-content: flex-start;
-    margin-inline: auto;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-topbar {
-    position: relative;
-    z-index: 2;
-    min-height: 48px;
-    margin-bottom: 18px;
-    padding-bottom: 9px;
-    color: #fff;
-    border-color: rgba(255, 255, 255, .25) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-topbar img {
-    width: 34px;
-    height: 34px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-topbar .font-display {
-    font-size: 20px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-topbar .text-white {
-    color: #fff !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-topbar .text-brand {
-    color: #fff !important;
-    opacity: .72;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-topbar-season {
-    color: rgba(255, 255, 255, .68) !important;
-  }
-
-  .portal-body:not(.portal-player-view) #p1 {
-    display: flex;
-    width: 100%;
-    max-width: 420px;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    margin-inline: auto;
-    padding-bottom: 5vh;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-title {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    margin-bottom: 24px !important;
-    color: #fff !important;
-    font-size: clamp(48px, 15vw, 64px) !important;
-    line-height: .82 !important;
-    text-align: center;
-    text-shadow: 0 8px 24px rgba(100, 0, 0, .18);
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-title span {
-    color: #fff !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card {
-    width: 100%;
-    max-width: 370px;
-    gap: 11px !important;
-    margin-inline: auto;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    box-shadow: none;
-    overflow: visible;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card::before {
+/* ── Responsive <= 960px ── */
+@media (max-width: 960px) {
+  .pt-nav {
     display: none;
   }
 
-  .portal-body:not(.portal-player-view) .portal-search-card .portal-input-label {
-    color: rgba(255, 255, 255, .78);
-    font-size: 8px;
-    text-align: center;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #dni {
-    min-height: 56px;
-    padding: 10px 14px !important;
-    color: #050505 !important;
-    border: 0 !important;
-    border-radius: 12px !important;
-    background: #fff !important;
-    font-size: 26px !important;
-    box-shadow: 0 12px 30px rgba(92, 0, 0, .16);
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #dni::placeholder {
-    color: #9a9aa0 !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .slant-btn {
-    min-height: 50px;
-    margin-top: 0 !important;
-    padding: 10px 14px !important;
-    border-radius: 12px !important;
-    transform: none;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .slant-btn:hover {
-    transform: none;
-    box-shadow: none;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .slant-btn-content {
-    transform: none;
-    font-size: 18px !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #btnC {
-    color: #fff !important;
-    border-color: #050505 !important;
-    background: #050505 !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card button:not(#btnC) {
-    color: #050505 !important;
-    border-color: rgba(255, 255, 255, .8) !important;
-    background: rgba(255, 255, 255, .92) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card button:not(#btnC) svg {
-    width: 17px;
-    height: 17px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .pt-help {
-    margin: 2px 0 0;
-    padding: 12px 14px;
-    color: #fff;
-    border: 1px solid rgba(0, 0, 0, .22);
-    border-radius: 14px;
-    background: rgba(0, 0, 0, .2) !important;
-    font-size: 11.5px;
-    line-height: 1.55;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .pt-help strong {
-    display: block;
-    margin-bottom: 3px;
-    color: #fff;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: .15em;
-    text-transform: uppercase;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card .pt-help a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #ld {
-    color: rgba(255, 255, 255, .72) !important;
-    border-radius: 12px !important;
-    background: rgba(255, 255, 255, .06) !important;
-  }
-
-  .portal-body:not(.portal-player-view) .portal-search-card #err {
+  .portal-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 300;
+    height: 64px;
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    margin-top: 1rem;
-    padding: 1.5rem;
-    border: 1px solid rgba(229, 25, 27, .35) !important;
-    border-radius: 12px !important;
-    background: rgba(229, 25, 27, .1) !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 16px;
+    background: rgba(6, 19, 45, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(12px);
+    color: #ffffff;
   }
 
-  .portal-body:not(.portal-player-view) .portal-scanner-modal {
-    padding-inline: 12px;
+  .portal-topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .portal-topbar-brand img {
+    width: 34px;
+    height: 40px;
+    object-fit: contain;
+  }
+  .portal-topbar-brand strong {
+    display: block;
+    font: 1.55rem/0.95 var(--pt-display);
+    letter-spacing: 0.04em;
+  }
+  .portal-topbar-brand small {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #cbd5e1;
   }
 
-  .portal-body:not(.portal-player-view) .portal-scanner-shell {
-    padding: 14px;
-    border-radius: 22px;
+  .portal-topbar-season {
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--pt-gold);
   }
 
-  .portal-body:not(.portal-player-view) .portal-scanner-stage {
-    padding: 10px;
+  .topbar-player {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
   }
-}
-
-@media (max-width: 767px) and (max-height: 680px) {
-  .portal-body:not(.portal-player-view) .portal-topbar {
-    margin-bottom: 8px;
+  body.portal-player-view .topbar-default {
+    display: none;
   }
-
-  .portal-body:not(.portal-player-view) #p1 {
-    justify-content: flex-start;
-    padding-top: 10px;
-    padding-bottom: 0;
+  body.portal-player-view .topbar-player {
+    display: flex;
   }
 
-  .portal-body:not(.portal-player-view) .portal-search-title {
-    margin-bottom: 12px !important;
-    font-size: clamp(40px, 12vw, 50px) !important;
+  .topbar-notif {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+  .topbar-exit {
+    min-height: 42px;
+    padding: 0 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
   }
 
-  .portal-body:not(.portal-player-view) .portal-search-card {
-    padding: 12px !important;
+  .portal-main {
+    min-height: calc(100svh - 64px);
+    padding: 20px 14px 48px;
+  }
+
+  body:not(.portal-player-view) .portal-main {
+    align-items: flex-start;
+  }
+
+  .portal-gate {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .portal-gate-hero {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .portal-gate-copy h1 {
+    font-size: clamp(2.5rem, 11vw, 3.2rem);
+    margin: 0.45rem 0 0.5rem;
+  }
+  .portal-gate-copy p {
+    font-size: 0.94rem;
+  }
+
+  .portal-gate-mascot {
+    flex-shrink: 0;
+  }
+  .portal-gate-halo {
+    width: 110px;
+    height: 110px;
+    left: 0;
+    top: 8px;
+  }
+  .portal-gate-mascot img {
+    width: 104px;
+  }
+
+  .portal-search-card {
+    padding: 1.35rem;
+    border-radius: 18px;
   }
 }

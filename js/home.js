@@ -701,11 +701,19 @@ function buildMetricSparkline(history, key, unit, label) {
     };
     const c = colors[key] || colors.talla;
 
+    const iconMap = {
+        salto_cm: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+        sprint_10m_seg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+        talla: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M8 7h4M8 12h3M8 17h4"/></svg>',
+        peso: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M9 11a3 3 0 0 1 6 0"/></svg>'
+    };
+    const metricIcon = `<span class="ms-label-icon">${iconMap[key] || iconMap.salto_cm}</span>`;
+
     return `
-      <button type="button" class="ms-card ms-card--${key}" onclick="openMetricModal('${key}', '${unit}', '${label}')" aria-label="Ver historial de ${escapePortalHtml(label.replace(/[^\p{L}\p{N}\s.]/gu, '').trim())}">
+      <button type="button" class="ms-card ms-card--${key}" onclick="openMetricModal('${key}', '${unit}', '${label}')" aria-label="Ver historial de ${escapePortalHtml(label)}">
         <span class="ms-head">
           <span class="ms-head-left">
-            <span class="ms-label">${escapePortalHtml(label)}</span>
+            <span class="ms-label">${metricIcon}${escapePortalHtml(label)}</span>
             <span class="ms-value">${escapePortalHtml(last[key])}${realUnit}</span>
           </span>
           <span class="ms-trend" style="color:${finalColor};">${trendArrow} ${deltaText}${smallUnit}</span>
@@ -863,17 +871,17 @@ function renderCard(d) {
 
     const chartsJuego = historyData.length ? `
       <div class="pc-charts">
-        ${buildMetricSparkline(historyData, 'salto_cm', 'cm', '🦵 Salto')}
-        ${buildMetricSparkline(historyData, 'sprint_10m_seg', 's', '⚡ Sprint 10 m')}
+        ${buildMetricSparkline(historyData, 'salto_cm', 'cm', 'Salto')}
+        ${buildMetricSparkline(historyData, 'sprint_10m_seg', 's', 'Sprint 10 m')}
       </div>` : `
       <div class="performance-empty">
-        <span aria-hidden="true">＋</span>
+        <span aria-hidden="true">+</span>
         <div><strong>Primera medición pendiente</strong><p>Cuando el entrenador registre el primer control, aquí aparecerá su evolución.</p></div>
       </div>`;
     const chartsCuerpo = historyData.length ? `
       <div class="pc-charts is-cuerpo">
-        ${buildMetricSparkline(historyData, 'talla', 'm', '📏 Estatura')}
-        ${buildMetricSparkline(historyData, 'peso', 'kg', '⚖️ Peso')}
+        ${buildMetricSparkline(historyData, 'talla', 'm', 'Estatura')}
+        ${buildMetricSparkline(historyData, 'peso', 'kg', 'Peso')}
       </div>` : '';
 
     // ── Datos de la tarjeta que se comparte ────────────────────────────
@@ -934,6 +942,11 @@ function renderCard(d) {
             : estadoPago === 'en-plazo'
               ? '<p class="pc-status-pending">Pago pendiente</p>'
               : '<p class="pc-status-active">Al día</p>'}
+          ${estadoPago !== 'bloqueado' ? `
+          <button type="button" onclick="compartirProgreso()" class="pc-hero-share" aria-label="Descargar o compartir carta de progreso">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span>Presumir carta</span>
+          </button>` : ''}
         </div>
         <div class="pc-hero-body">
           ${d.foto_url
@@ -1068,42 +1081,61 @@ function renderCard(d) {
     // Guardar para el modal
     window._currentHistoryData = historyData;
 
+    // Logros reales cumplidos por el jugador (cero inventados).
+    const logrosReales = [];
+    if (streak >= 3) logrosReales.push({ t: `${streak} seguidos`, d: 'Racha activa' });
+    if (monthSessions >= 4) logrosReales.push({ t: `${monthSessions} este mes`, d: 'Ritmo constante' });
+    if (physicalRecords >= 1) logrosReales.push({ t: `${physicalRecords} ${physicalRecords === 1 ? 'control' : 'controles'}`, d: 'Evolución medida' });
+    if (totalSessions >= 10) logrosReales.push({ t: `${totalSessions} entrenos`, d: 'Temporada sólida' });
+    const hitoPct = Math.max(0, Math.min(100, Math.round((anilloPct || 0) * 100)));
+    const badgeIconSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>';
+    const logrosSectionHtml = `
+      <section class="pc-achievements" aria-label="Logros de la temporada">
+        <div class="pc-achievements-head">
+          <span>Logros reales de temporada</span>
+          <strong>${totalSessions} de ${siguienteHito} entrenamientos (${hitoPct}%)</strong>
+        </div>
+        ${logrosReales.length ? `
+        <div class="pc-badges-grid">
+          ${logrosReales.slice(0, 3).map(l => `
+            <div class="pc-badge-card">
+              <span class="pc-badge-icon">${badgeIconSvg}</span>
+              <div><strong>${escapePortalHtml(l.t)}</strong><span>${escapePortalHtml(l.d)}</span></div>
+            </div>`).join('')}
+        </div>` : ''}
+        <div class="pc-milestone-bar">
+          <div class="pc-milestone-labels">
+            <span>Camino a los ${siguienteHito} entrenamientos</span>
+            <span>Faltan ${faltanHito}</span>
+          </div>
+          <div class="pc-milestone-track"><i class="pc-milestone-fill" style="width:${hitoPct}%"></i></div>
+        </div>
+      </section>`;
+
     wrap.innerHTML = `
       <article class="epic-card" id="ficha-jugador" aria-labelledby="ficha-nombre">
         ${playerPanel}
         <div class="pc-body">
 
-          <!-- TABLERO: los datos clave, de un vistazo -->
-          <div class="pc-kpis" role="group" aria-label="Resumen del jugador">
-            <div class="pc-kpi">
+          <div class="pc-summary-strip" role="group" aria-label="Resumen rápido">
+            <div class="pc-summary-pill">
               <span>Este mes</span>
               <strong data-contar="${monthSessions}">${monthSessions}</strong>
-              <small>entrenos</small>
+              <small>${monthSessions === 1 ? 'entrenamiento' : 'entrenamientos'}</small>
             </div>
-            <div class="pc-kpi">
-              <span>Temporada</span>
+            <div class="pc-summary-pill">
+              <span>En la temporada</span>
               <strong data-contar="${totalSessions}">${totalSessions}</strong>
-              <small>entrenos</small>
+              <small>${totalSessions === 1 ? 'entrenamiento' : 'entrenamientos'}</small>
             </div>
-            <div class="pc-kpi">
-              <span>Racha</span>
-              <strong data-contar="${streak}">${streak}</strong>
-              <small>${streak === 1 ? 'seguida' : 'seguidas'}</small>
-            </div>
-            <div class="pc-kpi">
+            <div class="pc-summary-pill">
               <span>Último entreno</span>
-              <strong class="pc-kpi-text">${escapePortalHtml(d.ultima_sesion || '—')}</strong>
-            </div>
-            <div class="pc-kpi">
-              <span>Controles</span>
-              <strong data-contar="${physicalRecords}">${physicalRecords}</strong>
-              <small>registrados</small>
-            </div>
-            <div class="pc-kpi">
-              <span>Mensualidad</span>
-              <strong class="pc-kpi-text">${estadoPago === 'al-dia' ? 'Al día' : estadoPago === 'en-plazo' ? 'Pendiente' : 'Vencida'}</strong>
+              <strong>${escapePortalHtml(d.ultima_sesion || '—')}</strong>
+              <small>${physicalRecords} ${physicalRecords === 1 ? 'control físico' : 'controles físicos'}</small>
             </div>
           </div>
+
+          ${logrosSectionHtml}
 
           <!-- RITMO: asistencia real por mes -->
           <section class="pc-band pc-band--ritmo" id="asistencia" aria-labelledby="ritmo-titulo">
@@ -1167,9 +1199,17 @@ function renderCard(d) {
             ${chartsCuerpo}
           </details>` : ''}
 
-          <button type="button" onclick="compartirProgreso()" class="pc-share" id="btn-compartir">
-            <span id="share-text">COMPARTIR PROGRESO</span><b id="share-icon" aria-hidden="true">↗</b>
-          </button>
+          <section class="pc-share-banner" aria-label="Compartir progreso del jugador">
+            <img class="pc-share-jota" src="../img/jota-celebra.webp" alt="Jota celebrando el progreso" width="560" height="711">
+            <div class="pc-share-copy">
+              <span>Carta oficial JR Stars</span>
+              <h3>PRESUME SU PROGRESO</h3>
+              <p>Descarga su carta en alta definición para compartir en WhatsApp, Instagram o Facebook.</p>
+            </div>
+            <button type="button" onclick="compartirProgreso()" class="pc-share" id="btn-compartir">
+              <span id="share-text">DESCARGAR / COMPARTIR CARTA</span><b id="share-icon" aria-hidden="true">↗</b>
+            </button>
+          </section>
         </div>
       </article>`;
 
@@ -1459,13 +1499,147 @@ function shareProgressFileFromUserTap(file) {
     });
 }
 
-// ── TARJETA PARA COMPARTIR ────────────────────────────────────────────
-// Una pieza aparte, de 1080×1350, pensada como carta de jugador: el ancho se
-// usa completo, sin la columna de lectura del portal y sin márgenes muertos.
-// Sólo lleva datos registrados; las barras comparan al niño consigo mismo.
-function construirTarjetaCompartir() {
-    const d = window._shareData || {};
-    const esc = escapePortalHtml;
+// ── TARJETA COMPARTIBLE 1080×1350 (CANVAS 2D NATIVO) ─────────────────
+// Dibujo directo en Canvas 2D: tipografía nítida, cero colisiones de layout,
+// carga rápida y compatible con móviles de gama baja.
+function canvasRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+}
+
+function loadCardImage(src, allowCors = false) {
+    return new Promise(resolve => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        if (allowCors) img.crossOrigin = 'anonymous';
+        let done = false;
+        const finish = (val) => {
+            if (done) return;
+            done = true;
+            resolve(val);
+        };
+        const timer = window.setTimeout(() => finish(null), 5000);
+        img.onload = () => { window.clearTimeout(timer); finish(img); };
+        img.onerror = () => { window.clearTimeout(timer); finish(null); };
+        img.src = src;
+    });
+}
+
+function wrapCardLines(ctx, text, maxWidth, maxLines) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return ['JUGADOR JR STARS'];
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (ctx.measureText(candidate).width <= maxWidth || !current) {
+            current = candidate;
+        } else {
+            lines.push(current);
+            current = word;
+            if (lines.length === maxLines - 1) {
+                const restIdx = words.indexOf(word);
+                current = words.slice(restIdx).join(' ');
+                break;
+            }
+        }
+    }
+    if (current) lines.push(current);
+    return lines.slice(0, maxLines);
+}
+
+function drawFittedName(ctx, text, x, y, maxWidth) {
+    const clean = String(text || 'JUGADOR JR STARS').toUpperCase();
+    for (let size = 82; size >= 46; size -= 4) {
+        ctx.font = `400 ${size}px "Bebas Neue", Impact, sans-serif`;
+        const lines = wrapCardLines(ctx, clean, maxWidth, 2);
+        const fitsAll = lines.every(line => ctx.measureText(line).width <= maxWidth);
+        if (fitsAll || size === 46) {
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            const lineH = Math.round(size * 0.96);
+            lines.forEach((line, idx) => {
+                ctx.fillText(line, x, y + idx * lineH, maxWidth);
+            });
+            return y + lines.length * lineH;
+        }
+    }
+    return y + 72;
+}
+
+function drawMedalIcon(ctx, cx, cy) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(245, 166, 35, 0.18)';
+    ctx.strokeStyle = '#f5a623';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f5a623';
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+        const outerA = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        const innerA = outerA + Math.PI / 5;
+        const ox = cx + Math.cos(outerA) * 10;
+        const oy = cy + Math.sin(outerA) * 10;
+        const ix = cx + Math.cos(innerA) * 4.5;
+        const iy = cy + Math.sin(innerA) * 4.5;
+        if (i === 0) ctx.moveTo(ox, oy);
+        else ctx.lineTo(ox, oy);
+        ctx.lineTo(ix, iy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawFlameIcon(ctx, cx, cy) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(cx, cy - 18, cx, cy + 14);
+    grad.addColorStop(0, '#fde68a');
+    grad.addColorStop(0.45, '#f5a623');
+    grad.addColorStop(1, '#e5191b');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 18);
+    ctx.bezierCurveTo(cx + 12, cy - 8, cx + 15, cy + 6, cx, cy + 14);
+    ctx.bezierCurveTo(cx - 15, cy + 6, cx - 12, cy - 8, cx, cy - 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+async function generarCartaProgresoCanvas(d) {
+    await esperarFuentesYCuadro();
+    if (document.fonts && typeof document.fonts.load === 'function') {
+        await Promise.allSettled([
+            document.fonts.load('400 72px "Bebas Neue"'),
+            document.fonts.load('700 24px "Inter"'),
+            document.fonts.load('600 18px "Inter"')
+        ]);
+    }
+
+    const [crestImg, jotaImg, fotoImg] = await Promise.all([
+        loadCardImage('../img/escudo-192.png'),
+        loadCardImage('../img/jota-celebra.webp'),
+        d.foto ? loadCardImage(d.foto, true) : Promise.resolve(null)
+    ]);
+
+    const W = 1080, H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
     const total = Number(d.totalSessions) || 0;
     const mes = Number(d.monthSessions) || 0;
     const racha = Number(d.streak) || 0;
@@ -1474,135 +1648,399 @@ function construirTarjetaCompartir() {
     const season = d.season || new Date().getFullYear();
     const pct = (a, b) => Math.max(0, Math.min(100, Math.round((b > 0 ? a / b : 0) * 100)));
     const fix = (n, dec) => Number(n).toFixed(dec).replace(/\.0+$/, '');
+    const avance = pct(total, meta);
 
+    // 1. Fondo estadio JR Stars
+    const bgGrad = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    bgGrad.addColorStop(0, '#091d45');
+    bgGrad.addColorStop(0.55, '#06132d');
+    bgGrad.addColorStop(1, '#040a18');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const haloBlue = ctx.createRadialGradient(W * 0.85, 120, 10, W * 0.85, 120, 560);
+    haloBlue.addColorStop(0, 'rgba(21, 58, 121, 0.72)');
+    haloBlue.addColorStop(1, 'rgba(21, 58, 121, 0)');
+    ctx.fillStyle = haloBlue;
+    ctx.fillRect(0, 0, W, H);
+
+    const haloGold = ctx.createRadialGradient(140, 1180, 10, 140, 1180, 480);
+    haloGold.addColorStop(0, 'rgba(245, 166, 35, 0.16)');
+    haloGold.addColorStop(1, 'rgba(245, 166, 35, 0)');
+    ctx.fillStyle = haloGold;
+    ctx.fillRect(0, 0, W, H);
+
+    // Retícula sutil de cancha
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.lineWidth = 1;
+    for (let gx = 54; gx < W; gx += 54) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (let gy = 54; gy < H; gy += 54) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // Banda superior tricolor y marco dorado
+    ctx.fillStyle = '#e5191b'; ctx.fillRect(0, 0, 420, 10);
+    ctx.fillStyle = '#f5a623'; ctx.fillRect(420, 0, 200, 10);
+    ctx.fillStyle = '#153a79'; ctx.fillRect(620, 0, 460, 10);
+
+    canvasRoundRect(ctx, 24, 24, W - 48, H - 48, 28);
+    ctx.strokeStyle = 'rgba(245, 166, 35, 0.34)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 2. Cabecera oficial
+    if (crestImg) {
+        const aspect = crestImg.naturalWidth / Math.max(1, crestImg.naturalHeight);
+        const ch = 104, cw = Math.round(ch * aspect);
+        ctx.drawImage(crestImg, 60, 56, cw, ch);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '700 15px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('ACADEMIA DE FÚTBOL', 164, 62);
+
+    ctx.font = '400 58px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('JR STARS', 164, 80);
+
+    ctx.font = '700 14px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText('SANGRE DE CAMPEÓN · CAJAMARCA', 164, 144);
+
+    canvasRoundRect(ctx, 814, 64, 206, 84, 16);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245, 166, 35, 0.38)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 13px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('TEMPORADA', 917, 78);
+    ctx.font = '400 44px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText(String(season), 917, 98);
+
+    // 3. Bloque Héroe del Jugador
+    const avX = 162, avY = 326, avR = 94;
+    ctx.beginPath();
+    ctx.arc(avX, avY, avR + 6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(245, 166, 35, 0.16)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(avX, avY, avR, 0, Math.PI * 2);
+    ctx.fillStyle = '#0e2656';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#f5a623';
+    ctx.stroke();
+
+    if (fotoImg && fotoImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(avX, avY, avR - 3, 0, Math.PI * 2);
+        ctx.clip();
+        const scale = Math.max((avR * 2) / fotoImg.naturalWidth, (avR * 2) / fotoImg.naturalHeight);
+        const dw = fotoImg.naturalWidth * scale;
+        const dh = fotoImg.naturalHeight * scale;
+        ctx.drawImage(fotoImg, avX - dw / 2, avY - dh / 2, dw, dh);
+        ctx.restore();
+    } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '400 76px "Bebas Neue", Impact, sans-serif';
+        ctx.fillStyle = '#f5a623';
+        ctx.fillText(String(d.iniciales || 'JR').toUpperCase(), avX, avY + 4);
+    }
+
+    // Identidad central
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '800 15px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText('CARTA OFICIAL DE PROGRESO', 290, 212);
+
+    const nameBottom = drawFittedName(ctx, d.nombre || 'Jugador JR Stars', 290, 236, 488);
+
+    // Chips con wrap automático
+    const chips = (d.chips || []).slice(0, 4);
+    let cx = 290, cy = Math.min(nameBottom + 12, 392);
+    ctx.font = '700 14px "Inter", system-ui, sans-serif';
+    for (const chip of chips) {
+        const label = String(chip).toUpperCase();
+        const tw = Math.ceil(ctx.measureText(label).width) + 28;
+        if (cx + tw > 778) {
+            cx = 290;
+            cy += 42;
+        }
+        if (cy + 34 <= 472) {
+            canvasRoundRect(ctx, cx, cy, tw, 34, 17);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(label, cx + 14, cy + 17);
+            cx += tw + 10;
+        }
+    }
+
+    // Tarjeta Constancia derecha
+    canvasRoundRect(ctx, 804, 200, 216, 256, 22);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245, 166, 35, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '800 14px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('CONSTANCIA', 912, 220);
+
+    drawFlameIcon(ctx, 912, 268);
+
+    ctx.textBaseline = 'middle';
+    ctx.font = '400 84px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText(racha > 0 ? String(racha) : '—', 912, 336);
+
+    ctx.textBaseline = 'top';
+    ctx.font = '700 13px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(racha > 0 ? 'ENTRENOS SEGUIDOS' : 'SIN RACHA', 912, 388);
+
+    if (d.streakTitle) {
+        canvasRoundRect(ctx, 826, 416, 172, 26, 13);
+        ctx.fillStyle = 'rgba(245, 166, 35, 0.16)';
+        ctx.fill();
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 12px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(String(d.streakTitle).toUpperCase(), 912, 429);
+    }
+
+    // 4. Meta de Temporada
+    canvasRoundRect(ctx, 60, 484, 960, 128, 20);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '800 13px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText('PRÓXIMA META DE TEMPORADA', 88, 504);
+
+    ctx.font = '400 34px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${total} DE ${meta} ENTRENAMIENTOS`, 88, 524);
+
+    ctx.textAlign = 'right';
+    ctx.font = '400 48px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText(`${avance}%`, 992, 508);
+
+    canvasRoundRect(ctx, 88, 564, 904, 14, 7);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fill();
+
+    if (avance > 0) {
+        const fillW = Math.max(24, Math.round((904 * avance) / 100));
+        canvasRoundRect(ctx, 88, 564, fillW, 14, 7);
+        const barGrad = ctx.createLinearGradient(88, 0, 88 + fillW, 0);
+        barGrad.addColorStop(0, '#e5191b');
+        barGrad.addColorStop(1, '#f5a623');
+        ctx.fillStyle = barGrad;
+        ctx.fill();
+    }
+
+    ctx.textAlign = 'left';
+    ctx.font = '600 14px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`Faltan ${faltan} ${faltan === 1 ? 'entrenamiento' : 'entrenamientos'} para alcanzar su próximo hito`, 88, 588);
+
+    // 5. Logros Reales (hasta 3 tarjetas)
+    const logros = [];
+    const controles = Number(d.controles) || 0;
+    if (racha >= 3) logros.push({ t: `${racha} seguidos`, d: 'Racha activa' });
+    if (mes >= 4) logros.push({ t: `${mes} este mes`, d: 'Ritmo constante' });
+    if (controles >= 1) logros.push({ t: `${controles} ${controles === 1 ? 'control' : 'controles'}`, d: 'Evolución medida' });
+    if (total >= 10) logros.push({ t: `${total} entrenos`, d: 'Temporada sólida' });
+
+    if (logros.length) {
+        const shown = logros.slice(0, 3);
+        const gap = 24;
+        const cardW = Math.floor((960 - gap * (shown.length - 1)) / shown.length);
+        shown.forEach((l, i) => {
+            const lx = 60 + i * (cardW + gap);
+            canvasRoundRect(ctx, lx, 634, cardW, 88, 16);
+            ctx.fillStyle = 'rgba(245, 166, 35, 0.08)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(245, 166, 35, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            drawMedalIcon(ctx, lx + 38, 678);
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.font = '800 20px "Inter", system-ui, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(l.t.toUpperCase(), lx + 72, 654, cardW - 88);
+
+            ctx.font = '600 14px "Inter", system-ui, sans-serif';
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText(l.d, lx + 72, 682, cardW - 88);
+        });
+    } else {
+        canvasRoundRect(ctx, 60, 634, 960, 88, 16);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 18px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText('EN CAMINO A SU PRIMER LOGRO · CADA ENTRENAMIENTO CUENTA', 540, 678);
+    }
+
+    // 6. Grid 2x2 de Estadísticas (geometría sin solapamiento)
     const filas = [
-        { k: 'Entrenos este mes', v: String(mes), u: '', n: 'Del total de la temporada', p: pct(mes, Math.max(mes, total)) },
-        { k: 'Entrenos en la temporada', v: String(total), u: '', n: `Siguiente meta: ${meta}`, p: pct(total, meta) }
+        { k: 'ENTRENOS ESTE MES', v: String(mes), u: '', n: 'Del total de la temporada', p: pct(mes, Math.max(mes, total)), c: '#38bdf8' },
+        { k: 'ENTRENOS EN TEMPORADA', v: String(total), u: '', n: `Siguiente meta: ${meta}`, p: pct(total, meta), c: '#e5191b' }
     ];
     if (d.salto) {
         const dif = +(d.salto.fin - d.salto.ini).toFixed(1);
         filas.push({
-            k: 'Salto', v: fix(d.salto.fin, 1), u: 'cm', p: pct(d.salto.ini, Math.max(d.salto.ini, d.salto.fin)),
-            n: dif >= 0 ? `+${fix(dif, 1)} cm desde el primer control` : `${fix(dif, 1)} cm desde el primer control`
+            k: 'SALTO VERTICAL', v: fix(d.salto.fin, 1), u: 'cm',
+            p: pct(d.salto.ini, Math.max(d.salto.ini, d.salto.fin)),
+            n: dif >= 0 ? `+${fix(dif, 1)} cm desde el primer control` : `${fix(dif, 1)} cm desde el primer control`,
+            c: '#f5a623'
         });
     }
     if (d.sprint) {
         const dif = +(d.sprint.ini - d.sprint.fin).toFixed(2);
         filas.push({
-            k: 'Sprint 10 m', v: fix(d.sprint.fin, 2), u: 's',
+            k: 'SPRINT 10 METROS', v: fix(d.sprint.fin, 2), u: 's',
             p: pct(Math.min(d.sprint.ini, d.sprint.fin), d.sprint.ini),
-            n: dif >= 0 ? `${fix(dif, 2)} s menos que al inicio` : `${fix(Math.abs(dif), 2)} s más que al inicio`
+            n: dif >= 0 ? `${fix(dif, 2)} s más rápido que al inicio` : `${fix(Math.abs(dif), 2)} s respecto al inicio`,
+            c: '#22c55e'
         });
     }
     if (filas.length < 4) {
         filas.push({
-            k: 'Controles registrados', v: String(Number(d.controles) || 0), u: '', n: 'Mediciones del entrenador', p: 0
+            k: 'CONTROLES REGISTRADOS', v: String(controles), u: '',
+            n: 'Mediciones del entrenador', p: controles > 0 ? 100 : 0, c: '#f5a623'
+        });
+    }
+    if (filas.length < 4) {
+        filas.push({
+            k: 'RACHA ACTUAL', v: String(racha), u: '',
+            n: d.streakTitle || 'Constancia en cancha', p: Math.min(100, racha * 12), c: '#22c55e'
         });
     }
 
-    const chips = (d.chips || []).map(c => `<span class="sc-chip">${esc(c)}</span>`).join('');
-    const largoNombre = String(d.nombre || '').length;
-    const claseNombre = largoNombre > 24 ? ' is-xl' : largoNombre > 17 ? ' is-l' : '';
-    const foto = d.foto
-        ? `<img src="${esc(d.foto)}" alt="">`
-        : `<span class="sc-iniciales">${esc(d.iniciales || 'JR')}</span>`;
+    const statW = 468, statH = 176, statGap = 24;
+    filas.slice(0, 4).forEach((f, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const sx = 60 + col * (statW + statGap);
+        const sy = 746 + row * (statH + statGap);
 
-    const el = document.createElement('div');
-    el.id = 'share-card';
-    el.className = 'sc';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `
-      <div class="sc-bg">
-        <span class="sc-halo"></span>
-        <span class="sc-halo-oro"></span>
-        <span class="sc-banda"></span>
-        <span class="sc-puntos"></span>
-        <span class="sc-aro"></span>
-        <span class="sc-filete"></span>
-        <img class="sc-sello" src="../img/escudo.png" alt="">
-      </div>
+        ctx.save();
+        canvasRoundRect(ctx, sx, sy, statW, statH, 20);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.clip();
+        ctx.fillStyle = f.c;
+        ctx.fillRect(sx, sy, statW, 6);
+        ctx.restore();
 
-      <header class="sc-top">
-        <div class="sc-marca">
-          <img src="../img/escudo.png" alt="">
-          <div>
-            <span>ACADEMIA DE FÚTBOL</span>
-            <strong>JR STARS</strong>
-            <small class="sc-lema">SANGRE DE CAMPEÓN</small>
-          </div>
-        </div>
-        <div class="sc-temporada">TEMPORADA ${season}</div>
-      </header>
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.font = '800 14px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(f.k, sx + 28, sy + 24);
 
-      <section class="sc-id">
-        <div class="sc-foto">${foto}</div>
-        <div class="sc-id-copy">
-          <span class="sc-kicker">FICHA DEL JUGADOR</span>
-          <h1 class="sc-nombre${claseNombre}">${esc(d.nombre || 'Jugador JR Stars')}</h1>
-          <div class="sc-chips">${chips}</div>
-        </div>
-        <div class="sc-racha">
-          <span class="sc-racha-label">CONSTANCIA</span>
-          <div class="sc-racha-valor">
-            <span class="sc-llama">🔥</span>
-            <strong>${racha > 0 ? racha : '—'}</strong>
-          </div>
-          <span class="sc-racha-unidad">${racha > 0 ? 'ENTRENOS SEGUIDOS' : 'SIN RACHA'}</span>
-          <span class="sc-racha-titulo">${esc(d.streakTitle || '')}</span>
-        </div>
-      </section>
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = '400 72px "Bebas Neue", Impact, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(f.v, sx + 28, sy + 114);
+        if (f.u) {
+            const vw = ctx.measureText(f.v).width;
+            ctx.font = '700 22px "Inter", system-ui, sans-serif';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText(f.u, sx + 28 + vw + 8, sy + 110);
+        }
 
-      <section class="sc-meta">
-        <div class="sc-meta-copy">
-          <span>PRÓXIMA META</span>
-          <strong>${meta} entrenamientos de la temporada</strong>
-        </div>
-        <div class="sc-meta-barra"><i style="width:${pct(total, meta)}%"></i></div>
-        <span class="sc-meta-falta">Le faltan ${faltan}</span>
-      </section>
+        canvasRoundRect(ctx, sx + 28, sy + 126, statW - 56, 8, 4);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fill();
+        if (f.p > 0) {
+            const bw = Math.max(12, Math.round(((statW - 56) * Math.min(100, f.p)) / 100));
+            canvasRoundRect(ctx, sx + 28, sy + 126, bw, 8, 4);
+            ctx.fillStyle = f.c;
+            ctx.fill();
+        }
 
-      <section class="sc-stats">
-        ${filas.map(f => `
-          <div class="sc-stat">
-            <div class="sc-stat-head">
-              <span class="sc-stat-label">${esc(f.k)}</span>
-              <span class="sc-stat-valor">${esc(f.v)}${f.u ? `<small>${f.u}</small>` : ''}</span>
-            </div>
-            <div class="sc-stat-barra"><i style="width:${f.p}%"></i></div>
-            <small class="sc-stat-nota">${esc(f.n)}</small>
-          </div>`).join('')}
-      </section>
+        ctx.textBaseline = 'top';
+        ctx.font = '600 14px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(f.n, sx + 28, sy + 144, statW - 56);
+    });
 
-      <footer class="sc-pie">
-        <div class="sc-pie-marca">
-          <strong>SIGUE SU PROGRESO</strong>
-          <span>academiajrstars.com · Portal del Jugador</span>
-        </div>
-        <div class="sc-pie-datos">
-          <span>955 515 693</span>
-          <span>@academiajrstars</span>
-        </div>
-      </footer>`;
-    return el;
-}
+    // 7. Pie presumible con Jota celebrando
+    ctx.strokeStyle = 'rgba(245, 166, 35, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(60, 1148);
+    ctx.lineTo(1020, 1148);
+    ctx.stroke();
 
-// Monta la tarjeta fuera de pantalla y espera a que sus imágenes carguen.
-async function montarTarjetaCompartir() {
-    const previa = document.getElementById('share-card');
-    if (previa) previa.remove();
-    const el = construirTarjetaCompartir();
-    document.body.appendChild(el);
-    await esperarFuentesYCuadro();
-    await Promise.all(Array.from(el.querySelectorAll('img')).map(img => (
-        img.complete && img.naturalWidth > 0
-            ? Promise.resolve()
-            : new Promise(res => {
-                img.addEventListener('load', res, { once: true });
-                img.addEventListener('error', res, { once: true });
-                window.setTimeout(res, 6000);
-            })
-    )));
-    return el;
+    if (jotaImg) {
+        const jAspect = jotaImg.naturalWidth / Math.max(1, jotaImg.naturalHeight);
+        const jh = 144, jw = Math.round(jh * jAspect);
+        ctx.drawImage(jotaImg, 62, 1164, jw, jh);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '400 38px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText('ORGULLO JR STARS · CAJAMARCA', 194, 1204);
+
+    ctx.font = '600 18px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('Cada entrenamiento cuenta · academiajrstars.com', 194, 1248);
+
+    ctx.textAlign = 'right';
+    ctx.font = '700 20px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('WhatsApp · 955 515 693', 1016, 1210);
+
+    ctx.font = '600 16px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Portal del Jugador', 1016, 1242);
+
+    return canvas;
 }
 
 async function compartirProgreso() {
@@ -1614,45 +2052,28 @@ async function compartirProgreso() {
     const originalText = btnText.textContent;
     const originalIcon = btnIcon ? btnIcon.textContent : '';
     window._sharingPlayerProgress = true;
-    btnText.textContent = 'PREPARANDO IMAGEN…';
+    btnText.textContent = 'PREPARANDO CARTA…';
     if (btnIcon) btnIcon.textContent = '⏳';
     if (button) {
         button.disabled = true;
         button.setAttribute('aria-busy', 'true');
     }
     showShareProgress();
-    updateShareProgress(6, 'Preparando la ficha…');
+    updateShareProgress(12, 'Cargando tipografía y escudo…');
 
-    // Se declara fuera del try para que el bloque finally también lo vea.
     let panelAbierto = false;
-    let tarjeta = null;
 
     try {
-        if (typeof html2canvas !== 'function') throw new Error('Generador de imágenes no disponible');
         if (!window._shareData) throw new Error('Ficha no cargada');
 
-        updateShareProgress(34, 'Armando la tarjeta…');
-        tarjeta = await montarTarjetaCompartir();
-        updateShareProgress(68, 'Creando imagen para redes…');
+        updateShareProgress(48, 'Diseñando su carta oficial…');
+        const canvas = await generarCartaProgresoCanvas(window._shareData);
+        updateShareProgress(84, 'Generando imagen PNG…');
 
-        const canvas = await html2canvas(tarjeta, {
-            scale: 1.2,
-            width: 1080,
-            height: 1350,
-            windowWidth: 1200,
-            windowHeight: 1450,
-            useCORS: true,
-            allowTaint: false,
-            imageTimeout: 10000,
-            logging: false,
-            backgroundColor: '#05070d'
-        });
-
-        updateShareProgress(90, 'Empaquetando archivo PNG…');
         const blob = await canvasToPngBlob(canvas);
         const fileName = getShareFileName();
         const file = new File([blob], fileName, { type: 'image/png' });
-        updateShareProgress(100, 'Imagen lista');
+        updateShareProgress(100, 'Tu carta está lista');
         const canShareFile = canShareProgressFile(file);
 
         if (canShareFile) {
@@ -1664,16 +2085,13 @@ async function compartirProgreso() {
                 showShareResult('No se pudo abrir el menú de compartir. Descarga la imagen desde este aviso.', true);
             }
         } else {
-            // Sin menú nativo (PC o navegador que no lo soporta): se muestra la
-            // imagen con botones de descarga que sí cuentan como acción del usuario.
             showShareDownload(blob, fileName);
             panelAbierto = true;
         }
     } catch (error) {
         console.error('Error al compartir progreso:', error);
-        showShareResult('No pudimos crear la imagen. Revisa tu conexión e inténtalo nuevamente.', true);
+        showShareResult('No pudimos crear la imagen. Inténtalo nuevamente.', true);
     } finally {
-        if (tarjeta) tarjeta.remove();
         if (!panelAbierto) hideShareProgress();
         window._sharingPlayerProgress = false;
         btnText.textContent = originalText;

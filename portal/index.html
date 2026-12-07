@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <script>
   (function() {
@@ -12,72 +12,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <title>Portal del Jugador | JR Stars 2026</title>
-  <link rel="icon" href="../img/escudo.png" type="image/png">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <!-- Tailwind CSS v3 CDN -->
-  
-  
-    <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
-
-  <style type="text/tailwindcss">
-    @layer base {
-      body {
-        background-color: #050505;
-        color: #ffffff;
-      }
-    }
-
-    @layer components {
-      .slant-btn {
-        transform: skewX(-10deg);
-        transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-      }
-      .slant-btn-content {
-        display: block;
-        transform: skewX(10deg);
-      }
-      .slant-btn:hover {
-        box-shadow: 0 0 20px rgba(229, 25, 27, 0.4);
-        transform: skewX(-10deg) scale(1.02);
-      }
-
-      .bento-card {
-        background-color: #0a0a0a;
-        border: 1px solid rgba(255,255,255,0.05);
-        border-radius: 1.5rem;
-        transition: all 0.3s ease;
-      }
-
-      .hidden { display: none; }
-
-      .spinner {
-        width: 20px; height: 20px;
-        border: 3px solid rgba(255,255,255,0.1);
-        border-radius: 50%;
-        border-top-color: #E5191B;
-        animation: spin 1s ease-in-out infinite;
-      }
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  </style>
-  <link rel="stylesheet" href="../css/player-card.css?v=20261102b">
-  <link rel="stylesheet" href="../css/portal.css?v=20261020h">
-  <link rel="stylesheet" href="../css/tailwind.css">
+  <meta name="theme-color" content="#06132D">
+  <title>Portal del Jugador | JR Stars</title>
+  <link rel="icon" href="../img/escudo-192.png" type="image/png" sizes="192x192">
+  <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/player-card.css?v=20261207b">
+  <link rel="stylesheet" href="../css/portal.css?v=20261207b">
+  <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
 </head>
 
-<body class="portal-body min-h-screen flex flex-col lg:flex-row font-body antialiased selection:bg-brand selection:text-white">
-
+<body class="portal-body">
   <a class="pt-skip" href="#portal-contenido">Saltar al contenido</a>
 
-  <!-- Navegación de escritorio: misma jerarquía y paleta que el landing -->
+  <!-- Navegación fija (Desktop) -->
   <header class="pt-nav" id="pt-nav">
     <a class="pt-nav-brand" href="../">
-      <img src="../img/escudo.png" alt="" width="400" height="400">
+      <img src="../img/escudo-128.webp" alt="Escudo JR Stars" width="40" height="48">
       <span class="pt-nav-brand-copy">
         <strong>JR STARS</strong>
         <small>Portal del jugador</small>
@@ -102,7 +53,7 @@
     <div class="pt-nav-actions">
       <span class="pt-nav-who" id="pt-nav-who" hidden></span>
       <button type="button" class="pt-notif" id="pt-notif-btn" onclick="abrirNotif()" aria-label="Novedades" aria-expanded="false" aria-controls="portal-notif">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
         <span class="pt-notif-dot" data-notif-dot hidden></span>
       </button>
       <button type="button" class="pt-nav-ghost" onclick="volver()">Salir</button>
@@ -110,159 +61,144 @@
     </div>
   </header>
 
-  <!-- Hero Visual Izquierdo (Desktop): portada publicada del portal -->
-  <div class="portal-visual hidden lg:flex relative w-1/2 min-h-screen items-center justify-center bg-[#000] border-r border-white/5 overflow-hidden">
-    <div class="absolute inset-0 bg-gradient-to-tr from-[#050505] via-transparent to-transparent z-10"></div>
-    <div class="portal-visual-inner relative z-20 flex flex-col items-center text-center p-12">
-      <a href="../" class="portal-brand flex flex-col items-center gap-4 group">
-        <img src="../img/escudo.png" alt="Escudo JR Stars" class="h-24 w-24 transition-transform group-hover:scale-110 drop-shadow-[0_0_20px_rgba(229,25,27,0.3)]" onerror="this.style.display='none'">
-        <div class="flex flex-col leading-none">
-          <span class="font-display text-[3rem] tracking-wider italic">JR STARS</span>
-          <span class="font-body text-[0.65rem] font-bold text-brand uppercase tracking-[0.3em] mt-2">Portal Jugador</span>
-        </div>
-      </a>
-      <div class="portal-visual-copy">
-        <span>PERFIL DE RENDIMIENTO · 2026</span>
-        <strong>LEE.<br>MIDE.<br><em>DOMINA.</em></strong>
-        <p>Tu temporada, tu disciplina y tu evolución en una sola ficha.</p>
+  <!-- Barra superior (Móvil / Tablet) -->
+  <header class="portal-topbar">
+    <a href="../" class="portal-topbar-brand" aria-label="Volver al inicio de JR Stars">
+      <img src="../img/escudo-128.webp" alt="Escudo JR Stars" width="38" height="44">
+      <div>
+        <strong>JR STARS</strong>
+        <small>Portal jugador</small>
       </div>
+    </a>
+    <span class="portal-topbar-season topbar-default">TEMPORADA 2026</span>
+
+    <div class="topbar-player">
+      <button type="button" class="topbar-notif" onclick="abrirNotif()" aria-label="Novedades" aria-expanded="false" aria-controls="portal-notif">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="pt-notif-dot" data-notif-dot hidden></span>
+      </button>
+      <button type="button" onclick="volver()" class="topbar-exit" aria-label="Salir de la ficha">
+        <span>Salir</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
-    <div class="portal-season-mark" aria-hidden="true">26</div>
-  </div>
+  </header>
 
-  <!-- Contenido Interactivo -->
-  <main id="portal-contenido" class="portal-main w-full lg:w-1/2 min-h-screen flex flex-col px-4 py-6 sm:p-12 relative overflow-y-auto bg-[#050505]">
+  <main id="portal-contenido" class="portal-main">
+    <div class="portal-shell">
 
-    <!-- Mobile Topbar -->
-    <div class="portal-topbar lg:hidden flex items-center justify-between mb-8 pb-4 border-b border-white/10 relative">
-      <a href="../" class="flex items-center gap-3" aria-label="Volver al inicio de JR Stars">
-        <img src="../img/escudo.png" alt="Escudo JR Stars" class="h-10 w-10">
-        <div class="flex flex-col leading-none">
-          <span class="font-display text-2xl tracking-wide italic text-white">JR STARS</span>
-          <span class="text-[0.55rem] font-bold tracking-[0.2em] text-brand uppercase mt-0.5">Portal Jugador</span>
+      <!-- PANTALLA DE BÚSQUEDA -->
+      <section id="p1" class="portal-gate" aria-labelledby="gate-title">
+        <div class="portal-gate-hero">
+          <div class="portal-gate-copy">
+            <span class="portal-gate-eyebrow"><span></span>Temporada 2026 · Familias JR Stars</span>
+            <h1 id="gate-title">SIGUE CADA PASO<br>DE TU <em>CAMPEÓN.</em></h1>
+            <p>Asistencias, racha de entrenos, logros reales y evolución de la temporada en una ficha lista para compartir.</p>
+          </div>
+          <figure class="portal-gate-mascot">
+            <div class="portal-gate-halo" aria-hidden="true"></div>
+            <img src="../img/jota-celebra.webp" alt="Jota celebrando el progreso del jugador" width="560" height="711">
+          </figure>
         </div>
-      </a>
-      <span class="portal-topbar-season topbar-default">TEMPORADA 26</span>
 
-      <div class="topbar-player hidden items-center gap-1.5">
-        <button type="button" class="topbar-notif" onclick="abrirNotif()" aria-label="Novedades" aria-expanded="false" aria-controls="portal-notif">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-          <span class="pt-notif-dot" data-notif-dot hidden></span>
-        </button>
-        <button type="button" onclick="volver()" class="topbar-exit" aria-label="Salir de la ficha">
-          SALIR
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-    </div>
-    <style>
-      .portal-player-view .topbar-default { display: none !important; }
-      .portal-player-view .topbar-player { display: flex !important; }
-    </style>
-
-    <div class="portal-shell flex-grow flex flex-col w-full max-w-xl mx-auto">
-
-      <!-- BÚSQUEDA -->
-      <section id="p1" class="w-full transition-opacity duration-300">
-        <h1 class="portal-search-title font-display text-5xl sm:text-6xl uppercase italic leading-tight sm:leading-[0.85] mb-4 text-white">
-          DNI <br><span class="text-brand">DEL JUGADOR</span>
-        </h1>
-
-        <div class="portal-search-card bento-card p-6 sm:p-8 flex flex-col gap-5">
-          <label for="dni" class="portal-input-label">DNI O CÓDIGO DEL JUGADOR</label>
-          <input type="tel" id="dni" aria-label="DNI o código del jugador" placeholder="76543210" maxlength="8" inputmode="numeric" enterkeyhint="go" autocomplete="off"
-                 class="w-full bg-[#050505] border border-white/20 rounded-xl text-white font-display text-3xl tracking-[0.2em] px-6 py-4 focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand text-center placeholder:text-gray-700 transition-all">
-
-          <button type="button" id="btnC" onclick="buscar()" class="slant-btn w-full bg-brand text-white px-8 py-4 rounded-xl border border-transparent">
-            <span class="slant-btn-content font-display text-2xl uppercase tracking-wider">VER ESTATUS</span>
-          </button>
-
-          <button type="button" onclick="toggleScanner()" class="portal-scan-trigger slant-btn w-full bg-white/5 hover:bg-white/10 text-white px-6 py-3 rounded-xl transition-colors border border-white/10 mt-2">
-            <span class="slant-btn-content font-display text-xl uppercase tracking-wider flex items-center justify-center gap-2">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M9 9h6v6H9z"/></svg>
-              ESCANEAR CÓDIGO QR
-            </span>
-          </button>
-
-          <div id="scanner-container" class="portal-scanner-modal hidden" role="dialog" aria-modal="true" aria-labelledby="portal-scanner-title" aria-hidden="true">
-            <div class="portal-scanner-shell">
-              <header class="portal-scanner-head">
-                <div>
-                  <span>ACCESO INSTANTÁNEO</span>
-                  <h2 id="portal-scanner-title">ESCANEA SU FICHA</h2>
-                </div>
-                <button type="button" class="portal-scanner-close" onclick="toggleScanner()" aria-label="Cerrar lector QR">×</button>
-              </header>
-              <div class="portal-scanner-stage">
-                <div class="portal-scanner-status"><i></i><span>CÁMARA ACTIVA</span><b>QR / CREDENCIAL</b></div>
-                <div class="portal-scanner-viewport">
-                  <div id="reader" aria-label="Vista de la cámara para escanear el código QR"></div>
-                  <span class="portal-scan-corner portal-scan-corner--tl" aria-hidden="true"></span>
-                  <span class="portal-scan-corner portal-scan-corner--tr" aria-hidden="true"></span>
-                  <span class="portal-scan-corner portal-scan-corner--bl" aria-hidden="true"></span>
-                  <span class="portal-scan-corner portal-scan-corner--br" aria-hidden="true"></span>
-                  <span class="portal-scan-line" aria-hidden="true"></span>
-                </div>
-                <p>Centra el QR de la credencial dentro del marco. La ficha se abrirá automáticamente.</p>
-              </div>
-              <button type="button" onclick="toggleScanner()" class="portal-scanner-cancel">CANCELAR ESCANEO</button>
-            </div>
+        <div class="portal-search-card">
+          <div class="portal-search-head">
+            <span class="portal-search-kicker">Acceso directo</span>
+            <h2>CONSULTA SU FICHA</h2>
           </div>
 
-          <div id="ld" role="status" aria-live="polite" class="hidden flex items-center justify-center gap-3 text-gray-400 font-bold uppercase tracking-widest text-sm mt-4 p-4 rounded-xl bg-white/5">
-            <div class="spinner"></div><span>Procesando...</span>
+          <div class="portal-input-wrap">
+            <label for="dni" class="portal-input-label">DNI o código del jugador</label>
+            <input type="text" id="dni" aria-label="DNI o código del jugador" placeholder="Ej. 76543210 o STU-..." maxlength="64" inputmode="text" enterkeyhint="go" autocomplete="off" class="portal-dni-input">
           </div>
 
-          <div id="err" role="alert" class="hidden flex flex-col gap-4 mt-4 bg-brand/10 border border-brand/30 rounded-xl p-6">
-            <div class="text-brand font-bold text-xs uppercase tracking-widest border-b border-brand/20 pb-2">Error 404</div>
-            <div class="font-display text-3xl uppercase text-white leading-none">JUGADOR NO REGISTRADO</div>
-            <a href="https://wa.me/51955515693" target="_blank" class="slant-btn bg-white/10 hover:bg-white/20 text-white font-display text-lg px-4 py-2 mt-2 rounded-lg border border-white/10">
-              <span class="slant-btn-content text-center">CONTACTAR ACADEMIA</span>
-            </a>
+          <button type="button" id="btnC" onclick="buscar()" class="portal-btn-primary">
+            VER FICHA DEL JUGADOR
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </button>
+
+          <button type="button" onclick="toggleScanner()" class="portal-btn-scan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M9 9h6v6H9z"/></svg>
+            Escanear credencial QR
+          </button>
+
+          <div id="ld" role="status" aria-live="polite" class="portal-loading hidden">
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Cargando ficha del jugador…</span>
+          </div>
+
+          <div id="err" role="alert" class="portal-error hidden">
+            <span class="portal-error-badge">No encontrado</span>
+            <h3>JUGADOR NO REGISTRADO</h3>
+            <p>Verifica el DNI o código. Si el problema sigue, escríbenos y lo revisamos al instante.</p>
+            <a href="https://wa.me/51955515693?text=Hola%2C%20no%20encuentro%20la%20ficha%20de%20mi%20hijo%2Fa%20en%20el%20portal%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer" class="portal-error-btn">Contactar a JR Stars</a>
           </div>
 
           <p class="pt-help">
             <strong>¿Dónde encuentro el código?</strong>
-            Está en la credencial del jugador. Si no la tienes a mano, <a href="https://wa.me/51955515693?text=Hola%2C%20necesito%20el%20c%C3%B3digo%20del%20portal%20para%20un%20jugador%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer">escríbenos por WhatsApp</a> con el nombre del jugador y te ayudamos.
+            Está en la credencial del jugador o puedes ingresar su DNI. ¿Necesitas ayuda? <a href="https://wa.me/51955515693?text=Hola%2C%20necesito%20el%20c%C3%B3digo%20del%20portal%20para%20un%20jugador%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>.
           </p>
         </div>
       </section>
 
+      <!-- MODAL ESCÁNER QR -->
+      <div id="scanner-container" class="portal-scanner-modal hidden" role="dialog" aria-modal="true" aria-labelledby="portal-scanner-title" aria-hidden="true">
+        <div class="portal-scanner-shell">
+          <header class="portal-scanner-head">
+            <div>
+              <span>ACCESO INSTANTÁNEO</span>
+              <h2 id="portal-scanner-title">ESCANEA SU FICHA</h2>
+            </div>
+            <button type="button" class="portal-scanner-close" onclick="toggleScanner()" aria-label="Cerrar lector QR">×</button>
+          </header>
+          <div class="portal-scanner-stage">
+            <div class="portal-scanner-status"><i></i><span>CÁMARA ACTIVA</span><b>QR / CREDENCIAL</b></div>
+            <div class="portal-scanner-viewport">
+              <div id="reader" aria-label="Vista de la cámara para escanear el código QR"></div>
+              <span class="portal-scan-corner portal-scan-corner--tl" aria-hidden="true"></span>
+              <span class="portal-scan-corner portal-scan-corner--tr" aria-hidden="true"></span>
+              <span class="portal-scan-corner portal-scan-corner--bl" aria-hidden="true"></span>
+              <span class="portal-scan-corner portal-scan-corner--br" aria-hidden="true"></span>
+              <span class="portal-scan-line" aria-hidden="true"></span>
+            </div>
+            <p>Centra el QR de la credencial dentro del marco. La ficha se abrirá automáticamente.</p>
+          </div>
+          <button type="button" onclick="toggleScanner()" class="portal-scanner-cancel">Cancelar escaneo</button>
+        </div>
+      </div>
+
       <!-- FICHA JUGADOR -->
-      <section id="p2" class="hidden w-full transition-opacity duration-300">
-        <div id="card-wrap" class="w-full" aria-live="polite"></div>
+      <section id="p2" class="hidden" aria-live="polite">
+        <div id="card-wrap"></div>
       </section>
 
       <!-- ADMINISTRACIÓN: mensualidad y kiosko, al final y separados de lo deportivo -->
-      <section id="p3" class="hidden w-full mt-10" aria-labelledby="cuentas-titulo">
-        <div id="cuentas" class="bento-card p-6 sm:p-8">
-
+      <section id="p3" class="hidden" aria-labelledby="cuentas-titulo">
+        <div id="cuentas" class="pc-accounts-card">
           <header class="pc-admin-head">
             <p class="pc-admin-kicker">Administración</p>
-            <h2 id="cuentas-titulo" class="font-display text-4xl uppercase text-white">MENSUALIDAD <span class="text-brand">Y KIOSKO</span></h2>
-            <p class="pc-admin-sub">Las cuentas van aparte de lo deportivo: aquí están el estado de la mensualidad y el saldo de batidos.</p>
+            <h2 id="cuentas-titulo">MENSUALIDAD <em>Y KIOSKO</em></h2>
+            <p class="pc-admin-sub">Las cuentas van aparte de lo deportivo: aquí ves el estado de la mensualidad y el saldo para batidos.</p>
           </header>
 
           <div class="pc-admin-grid">
-
             <article class="pc-admin-row">
               <h3 class="pc-admin-label">Mensualidad</h3>
               <p id="admin-pago" class="pc-admin-value">—</p>
               <p id="admin-pago-sub" class="pc-admin-note">—</p>
-              <button type="button" onclick="document.getElementById('modal-yape').classList.remove('hidden')" class="slant-btn bg-brand text-white px-6 py-3 w-full border border-transparent">
-                <span class="slant-btn-content font-display text-lg uppercase tracking-wider">COORDINAR PAGO</span>
+              <button type="button" onclick="document.getElementById('modal-yape').classList.remove('hidden')" class="pc-admin-btn pc-admin-btn--red">
+                Coordinar pago
               </button>
             </article>
 
             <article class="pc-admin-row" id="kiosko">
-              <h3 class="pc-admin-label">Kiosko JR · batidos</h3>
+              <h3 class="pc-admin-label">Kiosko JR · Batidos</h3>
               <p id="kiosk-credit-balance" class="pc-admin-value">0 CRÉDITOS</p>
               <p class="pc-admin-note">El saldo se usa en el kiosco durante los entrenamientos.</p>
-              <button type="button" onclick="document.getElementById('modal-yape').classList.remove('hidden')" class="slant-btn bg-white text-black px-6 py-3 w-full border border-transparent">
-                <span class="slant-btn-content font-display text-lg uppercase tracking-wider">COORDINAR RECARGA</span>
+              <button type="button" onclick="document.getElementById('modal-yape').classList.remove('hidden')" class="pc-admin-btn pc-admin-btn--dark">
+                Coordinar recarga
               </button>
             </article>
-
           </div>
         </div>
       </section>
@@ -283,34 +219,31 @@
     <p class="portal-notif-foot">Se arman con los registros de tu ficha. No son mensajes externos.</p>
   </section>
 
-  <!-- MODAL RECARGA -->
-  <div id="modal-yape" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-    <div class="bento-card bg-[#0a0a0a] border border-white/10 p-8 max-w-sm w-full flex flex-col items-center text-center relative shadow-[0_0_50px_rgba(229,25,27,0.15)]">
-      <button type="button" onclick="document.getElementById('modal-yape').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white text-2xl font-bold transition-colors">✕</button>
-      <div class="font-display text-4xl italic text-white mb-2 mt-4">YAPE / PLIN</div>
-      <p class="text-gray-400 font-medium text-sm mb-6">Escanea y envía comprobante al soporte.</p>
+  <!-- MODAL YAPE / PLIN -->
+  <div id="modal-yape" class="portal-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="yape-title">
+    <div class="portal-modal-card">
+      <button type="button" onclick="document.getElementById('modal-yape').classList.add('hidden')" class="portal-modal-close" aria-label="Cerrar">×</button>
+      <span class="portal-modal-kicker">Pago rápido</span>
+      <h2 id="yape-title">YAPE / PLIN</h2>
+      <p>Escanea el QR y envíanos tu comprobante por WhatsApp para actualizar la ficha.</p>
 
-      <div class="bg-white p-3 rounded-2xl mb-6">
-        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=955515693&color=0a0a0a&bgcolor=ffffff" alt="QR Yape" class="w-48 h-48 rounded-lg">
+      <div class="portal-yape-qr">
+        <img src="../img/qr-yape-955515693.svg" alt="QR Yape 955 515 693" width="192" height="192">
       </div>
 
-      <div class="font-display text-3xl tracking-widest text-brand mb-6">955 515 693</div>
+      <div class="portal-yape-num">955 515 693</div>
 
-      <a href="https://wa.me/51955515693?text=Hola%2C%20quiero%20coordinar%20un%20pago%20del%20Portal%20del%20Jugador%20de%20JR%20Stars." target="_blank" class="slant-btn bg-white text-black px-6 py-3 w-full rounded-xl">
-        <span class="slant-btn-content font-display text-lg uppercase tracking-wider font-bold">ENVIAR WHATSAPP</span>
+      <a href="https://wa.me/51955515693?text=Hola%2C%20quiero%20coordinar%20un%20pago%20del%20Portal%20del%20Jugador%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer" class="portal-btn-primary">
+        Enviar comprobante por WhatsApp
       </a>
     </div>
   </div>
 
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
-  <script src="../js/lib/html2canvas.min.js"></script>
-  <script src="../js/home.js?v=20261102a"></script>
+  <script src="../js/home.js?v=20261207b"></script>
 
   <script>
-    // Navegación de escritorio: marca la sección visible y muestra de quién
-    // es la ficha abierta. Es una mejora progresiva: si algo falla, la barra
-    // sigue funcionando con sus enlaces normales.
     (function () {
       const nav = document.getElementById('pt-nav');
       if (!nav) return;
@@ -329,10 +262,9 @@
       };
 
       const seccionVisible = () => {
-        // Al llegar al final, la última sección es la que se está viendo.
         const fin = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 6;
         if (fin) return SECCIONES[SECCIONES.length - 1];
-        const limite = 96; // alto de la barra fija más un respiro
+        const limite = 96;
         let actual = SECCIONES[0];
         for (const id of SECCIONES) {
           const bloque = document.getElementById(id);
@@ -350,15 +282,13 @@
         }
         if (who) {
           const nombre = String(window._currentPlayerShareName || '').trim();
-          who.textContent = nombre ? 'Ficha de ' + nombre : '';
+          who.textContent = nombre ? nombre : '';
           who.hidden = !nombre;
         }
         marcar(seccionVisible());
       };
 
       const alDesplazar = () => {
-        // Responde al primer evento y vuelve a revisar al terminar la ráfaga,
-        // para que el estado final siempre coincida con lo que se ve.
         if (temporizador) return;
         revisar();
         temporizador = window.setTimeout(() => {
