@@ -38,7 +38,7 @@
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./img/hero-jr-stars-horizontal.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-jr-stars-horizontal-1280.avif 1280w, ./img/hero-jr-stars-horizontal.avif 2055w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="./img/hero-jr-stars-vertical.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-jr-stars-vertical-720.avif 720w, ./img/hero-jr-stars-vertical.avif 1122w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="./css/landing-effects.css?v=20261207l">
+  <link rel="stylesheet" href="./css/landing-effects.css?v=20261207m">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -271,14 +271,15 @@
           <h2 id="propuesta-title">EL JUEGO NOS<br><em>HACE EQUIPO.</em></h2>
           <p class="section-intro">Fútbol formativo para niños y niñas en Cajamarca. Un espacio para aprender, compartir y disfrutar la cancha.</p>
         </div>
-        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="dribling,lamine,siuu,trofeo,six-seven,dominadas,regate">
+        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
           <div class="jota-halo" aria-hidden="true"></div>
-          <img src="./img/jota-anim/dribling.webp" alt="Jota animado con balón, mascota estrella de JR Stars" width="384" height="384">
-          <figcaption>
+          <img src="./img/jota-anim/dribling-poster.webp" alt="Jota con balón, mascota estrella de JR Stars" width="384" height="384" loading="lazy" decoding="async">
+          <figcaption class="jota-controls">
             <button type="button" class="jota-switch-pill" data-jota-next aria-label="Cambiar animación de Jota">
               <span>Jota · <strong data-jota-label>Dribling</strong></span>
               <span class="jota-switch-icon" aria-hidden="true">↻</span>
             </button>
+            <button type="button" class="jota-pause" data-jota-pause aria-label="Pausar animaciones de Jota" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
           </figcaption>
         </figure>
       </div>
@@ -350,12 +351,13 @@
             <p class="visit-lead">Conversa con nosotros antes de decidir.</p>
           </div>
           <figure class="jota-visit" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="saludo,lamine,six-seven,siuu,trofeo">
-            <img src="./img/jota-anim/saludo.webp" alt="Jota saludando a las familias" width="384" height="384">
-            <figcaption>
+            <img src="./img/jota-anim/saludo-poster.webp" alt="Jota saludando a las familias" width="384" height="384" loading="lazy" decoding="async">
+            <figcaption class="jota-controls">
               <button type="button" class="jota-switch-pill jota-switch-pill--dark" data-jota-next aria-label="Cambiar animación de Jota">
                 <strong data-jota-label>Saludo</strong>
                 <span class="jota-switch-icon" aria-hidden="true">↻</span>
               </button>
+              <button type="button" class="jota-pause jota-pause--dark" data-jota-pause aria-label="Pausar animaciones de Jota" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
             </figcaption>
           </figure>
         </div>
@@ -398,12 +400,13 @@
         <h2 id="preguntas-title">ANTES DE<br><em>EMPEZAR.</em></h2>
         <p class="faq-intro">Respuestas claras para tomar una buena decisión en familia.</p>
         <figure class="jota-faq" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="muecas,saludo,six-seven">
-          <img src="./img/jota-anim/muecas.webp" alt="Jota resolviendo dudas frecuentes" width="384" height="384">
-          <figcaption>
+          <img src="./img/jota-anim/muecas-poster.webp" alt="Jota resolviendo dudas frecuentes" width="384" height="384" loading="lazy" decoding="async">
+          <figcaption class="jota-controls">
             <button type="button" class="jota-switch-pill" data-jota-next aria-label="Cambiar animación de Jota">
               <strong data-jota-label>Muecas</strong>
               <span class="jota-switch-icon" aria-hidden="true">↻</span>
             </button>
+            <button type="button" class="jota-pause" data-jota-pause aria-label="Pausar animaciones de Jota" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
           </figcaption>
         </figure>
       </div>
@@ -538,6 +541,6 @@
       window.dispatchEvent(new CustomEvent('jrstars:whatsapp-click', { detail: { placement: link.dataset.waLocation } }));
     }));
   </script>
-  <script src="./js/jota-anim.js?v=20261207e" defer></script>
+  <script src="./js/jota-landing.js?v=20261207a" defer></script>
 </body>
 </html>

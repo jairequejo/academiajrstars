@@ -622,6 +622,12 @@ em {
   transform: scale(1.04);
 }
 
+.promise-top .jota-feature-hero img {
+  width: clamp(220px, 24vw, 288px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
 .jota-feature figcaption {
   position: relative;
   z-index: 1;
@@ -646,6 +652,41 @@ em {
   text-transform: uppercase;
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.jota-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.jota-pause {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: var(--deep);
+  font-size: 1rem;
+}
+
+.jota-pause:hover {
+  background: #e2e8f0;
+}
+
+.jota-pause--dark {
+  border-color: rgba(245, 166, 35, 0.55);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.jota-pause--dark:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .jota-switch-pill strong {
