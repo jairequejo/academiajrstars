@@ -599,7 +599,7 @@ em {
     radial-gradient(circle, rgba(21, 58, 121, 0.14) 0%, rgba(245, 166, 35, 0.08) 55%, transparent 72%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  animation: jota-halo-spin 11s linear infinite;
+  animation: none;
   transition: filter 0.3s ease, transform 0.3s ease;
   z-index: 0;
 }
@@ -661,6 +661,28 @@ em {
   flex-wrap: wrap;
   gap: 0.45rem;
 }
+
+.jota-visual {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+
+.jota-visual canvas {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 14px 20px rgba(9, 29, 69, 0.2));
+}
+
+.jota-ready .jota-visual canvas { display: block; }
+.jota-ready .jota-visual img { opacity: 0; }
+.jota-caption { flex-basis: 100%; font-size: 0.78rem; font-weight: 700; }
+.jota-status { flex-basis: 100%; font-size: 0.75rem; }
+.jota-controls .jota-switch-pill:disabled { cursor: default; opacity: 0.7; }
 
 .jota-pause {
   display: inline-grid;
