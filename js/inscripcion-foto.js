@@ -563,6 +563,9 @@
         p_consent_at: consentAt,
       });
       if (error) throw error;
+      if (window._alumnosFotosMap instanceof Map) {
+        window._alumnosFotosMap.set(studentId, selected);
+      }
       return { status: 'saved', message: 'Foto carné guardada en la ficha del alumno.' };
     } catch {
       return {

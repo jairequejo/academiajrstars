@@ -8,7 +8,7 @@
   <title>JR Stars — Admin Panel</title>
   <link rel="stylesheet" href="../css/theme.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
-  <link rel="stylesheet" href="../css/admin.css?v=20261207n">
+  <link rel="stylesheet" href="../css/admin.css?v=20261207p">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
   <link rel="stylesheet" href="../css/inscripcion.css?v=20261207o">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="../css/tailwind.css">
 </head>
 
-<body>
+<body data-admin-page="stats">
   <div class="topbar">
     <button class="hamburger-btn" id="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Abrir menú">
       <span></span><span></span><span></span>
@@ -321,7 +321,13 @@
             <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#users"></use></svg> <span>Alumnos</span></div>
             <p class="alumnos-description">Gestiona tu directorio y las nuevas inscripciones.</p>
           </div>
-          <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#plus"></use></svg></span> Agregar inscripción</button>
+          <div class="alumnos-header-actions">
+            <button class="btn btn-excel desktop-only-action" id="exportar-alumnos-excel" type="button" onclick="exportarAlumnosExcelPorSede()">
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
+              <span>Descargar Excel por sede</span>
+            </button>
+            <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#plus"></use></svg></span> Agregar inscripción</button>
+          </div>
         </div>
 
         <!-- Filtros para la lista de alumnos -->
@@ -1685,9 +1691,10 @@
   <script src="../js/admin-icons.js?v=20261206b"></script>
   <script src="../js/admin-sedes.js?v=20261207o"></script>
   <script src="../js/admin-select.js?v=20261207m"></script>
-  <script src="../js/admin.js?v=20261207o"></script>
+  <script src="../js/admin-excel.js?v=20261207p"></script>
+  <script src="../js/admin.js?v=20261207p"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
-  <script src="../js/inscripcion-foto.js?v=20261207o"></script>
+  <script src="../js/inscripcion-foto.js?v=20261207p"></script>
   <script src="../js/inscripcion-boleta.js?v=20261207o"></script>
   <script src="../js/inscripcion.js?v=20261207o"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>

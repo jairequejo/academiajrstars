@@ -1266,3 +1266,244 @@ input[type="search"]::-webkit-search-cancel-button {
     width: 100%;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   HEADER RESPONSIVO POR PANEL + AVATARES DE ALUMNOS + EXCEL
+   ═══════════════════════════════════════════════════════════ */
+body:not([data-admin-page="stats"]) #topbar-font-scale,
+body:not([data-admin-page="stats"]) #admin-email {
+  display: none !important;
+}
+
+body:not([data-admin-page="stats"]) .topbar {
+  min-height: 54px !important;
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+
+.alumnos-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.btn-excel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #15803d !important;
+  color: #ffffff !important;
+  border: 2px solid #166534 !important;
+  font-weight: 800;
+}
+
+.btn-excel:hover {
+  background: #166534 !important;
+  border-color: #14532d !important;
+  color: #ffffff !important;
+}
+
+.alumno-card-identity,
+.alumno-table-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  min-width: 0;
+}
+
+.alumno-card-meta,
+.alumno-table-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.alumno-card-sub,
+.alumno-table-meta span {
+  font-size: 0.74rem;
+  color: var(--gray);
+  font-family: var(--font-mono);
+}
+
+.alumno-card-status {
+  font-weight: 800;
+  font-size: 0.8rem;
+  font-family: var(--font-cond);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.alumno-avatar {
+  width: 44px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid #cbd5e1;
+  background: #e2e8f0;
+  display: grid;
+  place-items: center;
+}
+
+.alumno-table-identity .alumno-avatar {
+  width: 38px;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.alumno-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.alumno-avatar.is-default {
+  background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+  color: #475569;
+  border-color: #94a3b8;
+}
+
+.alumno-avatar.is-default svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (max-width: 768px) {
+  .desktop-only-action {
+    display: none !important;
+  }
+
+  .alumnos-header-actions {
+    width: 100%;
+  }
+
+  .alumnos-header-actions #abrir-inscripcion {
+    width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar {
+    min-height: 48px !important;
+    padding: 0.34rem 0.75rem !important;
+    gap: 0.45rem !important;
+  }
+
+  body:not([data-admin-page="stats"]) .topbar {
+    flex-wrap: nowrap !important;
+  }
+
+  .topbar-brand {
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .topbar-logo-circle img {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .topbar-name {
+    font-size: 1.12rem !important;
+    white-space: nowrap;
+  }
+
+  .hamburger-btn {
+    min-width: 40px !important;
+    min-height: 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    padding: 6px !important;
+    border-radius: 10px !important;
+  }
+
+  .topbar-right {
+    gap: 0.4rem !important;
+    flex-wrap: nowrap;
+  }
+
+  body[data-admin-page="stats"] .topbar-right {
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem !important;
+  }
+
+  body[data-admin-page="stats"] #topbar-font-scale {
+    min-height: 36px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.78rem;
+    gap: 0.35rem;
+  }
+
+  body[data-admin-page="stats"] #topbar-font-scale small {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.45rem;
+  }
+
+  body[data-admin-page="stats"] #admin-email {
+    font-size: 0.72rem !important;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-home-btn {
+    padding: 0.35rem 0.72rem !important;
+    font-size: 0.8rem !important;
+    min-height: 36px !important;
+  }
+
+  .page {
+    padding: 0.75rem 0.8rem 5.5rem !important;
+  }
+
+  .page-header {
+    margin-bottom: 0.65rem !important;
+    gap: 0.55rem !important;
+  }
+
+  .page-title {
+    font-size: 1.32rem !important;
+    gap: 0.45rem !important;
+  }
+
+  .alumnos-description,
+  .cobranzas-hero p,
+  .cobranzas-eyebrow,
+  .uniform-hero p,
+  .uniform-eyebrow,
+  .config-hero p,
+  .config-eyebrow,
+  .config-device-note,
+  .page-subtitle {
+    display: none !important;
+  }
+
+  .cobranzas-hero,
+  .uniform-hero,
+  .config-hero {
+    padding: 0.8rem 0.95rem !important;
+    gap: 0.55rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  .cobranzas-hero h1,
+  .uniform-hero h1,
+  .config-hero h1 {
+    font-size: clamp(1.35rem, 6.4vw, 1.7rem) !important;
+    line-height: 1.05 !important;
+  }
+
+  #page-alumnos .filtros-heading {
+    display: none !important;
+  }
+
+  #page-alumnos .filtros-bar {
+    padding: 0.72rem !important;
+    margin-bottom: 0.72rem !important;
+  }
+}

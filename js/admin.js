@@ -64,6 +64,7 @@ function goTo(page, ev) {
   setBottomNav(page);
 
   paginaActual = page;
+  if (document.body) document.body.dataset.adminPage = page || 'stats';
   closeSidebar();
 
   if (page === 'stats') loadStats();
@@ -400,11 +401,45 @@ async function processAdminScan(code) {
 
 // ── ALUMNOS (Registro + Cobro Inicial y Tabla Semáforo) ──
 let alumnosData = []; // cache para filtros
+window._alumnosFotosMap = window._alumnosFotosMap || new Map();
+window.getAlumnosCache = () => alumnosData;
 
+function isSafeStudentPhotoUrl(src) {
+  return typeof src === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(src.trim());
+}
+
+async function loadAlumnosFotos() {
+  try {
+    if (!window.supabaseClient?.rpc) return;
+    const { data, error } = await window.supabaseClient.rpc('admin_fotos_alumnos');
+    if (error || !Array.isArray(data)) return;
+    window._alumnosFotosMap.clear();
+    data.forEach(row => {
+      if (row?.student_id && isSafeStudentPhotoUrl(row.image_data)) {
+        window._alumnosFotosMap.set(row.student_id, row.image_data.trim());
+      }
+    });
+  } catch {
+    /* Si la RPC no está disponible, se muestra el avatar predeterminado. */
+  }
+}
+
+function renderAlumnoAvatarHtml(a) {
+  const photo = a?.id ? window._alumnosFotosMap?.get(a.id) : '';
+  const fullName = escapeAdminHtml(a?.full_name || 'Alumno');
+  if (isSafeStudentPhotoUrl(photo)) {
+    return `<div class="alumno-avatar has-photo"><img class="alumno-avatar-img" src="${photo}" alt="Foto de ${fullName}" loading="lazy" decoding="async"></div>`;
+  }
+  return `<div class="alumno-avatar is-default" aria-hidden="true" title="Sin foto cargada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="4"></circle><path d="M4.5 20.5c1.2-3.9 4.2-6 7.5-6s6.3 2.1 7.5 6"></path></svg></div>`;
+}
 
 async function loadAlumnos() {
   try {
-    const { data, error } = await window.supabaseClient.from('students').select('*').order('full_name');
+    const [studentsRes] = await Promise.all([
+      window.supabaseClient.from('students').select('*').order('full_name'),
+      loadAlumnosFotos(),
+    ]);
+    const { data, error } = studentsRes;
     if (error) throw error;
     alumnosData = data || [];
     aplicarFiltros();
@@ -525,17 +560,23 @@ function renderAlumnos(data) {
           else { estadoColor = 'var(--gold)'; estadoTexto = 'Vencido'; }
         } else { estadoColor = 'var(--gold)'; estadoTexto = 'Sin Pago'; }
       }
+      const safeName = escapeAdminHtml(a.full_name || '');
+      const safeDoc = a.dni ? `DNI: ${escapeAdminHtml(a.dni)}` : a.codigo_legacy ? `Código: ${escapeAdminHtml(a.codigo_legacy)}` : 'Sin DNI ni código';
+      const safeHorario = escapeAdminHtml(a.horario || 'Por asignar');
       return `
       <div class="alumno-card" style="opacity:${a.is_active ? '1' : '0.55'}">
         <div class="alumno-card-header">
-          <div>
-            <div class="alumno-card-name">${a.full_name}</div>
-            <div style="font-size:.72rem;color:var(--gray);font-family:var(--font-mono)">${a.dni ? `DNI: ${a.dni}` : a.codigo_legacy ? `Código: ${a.codigo_legacy}` : 'Sin DNI ni código'}</div>
+          <div class="alumno-card-identity">
+            ${renderAlumnoAvatarHtml(a)}
+            <div class="alumno-card-meta">
+              <div class="alumno-card-name">${safeName}</div>
+              <div class="alumno-card-sub">${safeDoc}</div>
+            </div>
           </div>
-          <span style="color:${estadoColor};font-weight:bold;font-size:.8rem;font-family:var(--font-cond)">${estadoTexto}</span>
+          <span class="alumno-card-status" style="color:${estadoColor}">${estadoTexto}</span>
         </div>
         <div class="alumno-card-row">
-          <span class="badge badge-gold">${a.horario || 'Por asignar'}</span>
+          <span class="badge badge-gold">${safeHorario}</span>
           <span style="font-family:var(--font-mono);font-size:.8rem;color:var(--gray)">Vence: ${vencimiento}</span>
         </div>
         <div class="alumno-card-actions alumno-actions">${accionesAlumno(a)}</div>
@@ -545,7 +586,7 @@ function renderAlumnos(data) {
     container.innerHTML = `
     <table class="admin-table">
       <thead><tr>
-        <th>Nombre</th><th>Estado</th><th>Vence</th><th>Horario</th><th>Acciones</th>
+        <th>Alumno</th><th>Estado</th><th>Vence</th><th>Horario</th><th>Acciones</th>
       </tr></thead>
       <tbody>
         ${data.map(a => {
@@ -568,12 +609,23 @@ function renderAlumnos(data) {
           else { estadoColor = 'var(--gold)'; estadoTexto = 'Vencido'; }
         } else { estadoColor = 'var(--gold)'; estadoTexto = 'Sin Pago'; }
       }
+      const safeName = escapeAdminHtml(a.full_name || '');
+      const safeDoc = a.dni ? `DNI: ${escapeAdminHtml(a.dni)}` : a.codigo_legacy ? `Código: ${escapeAdminHtml(a.codigo_legacy)}` : 'Sin DNI ni código';
+      const safeHorario = escapeAdminHtml(a.horario || 'Por asignar');
       return `
           <tr style="opacity:${a.is_active ? '1' : '0.5'}">
-            <td><strong>${a.full_name}</strong><br><span style="font-size:.75rem;color:var(--gray)">${a.dni ? `DNI: ${a.dni}` : a.codigo_legacy ? `Código: ${a.codigo_legacy}` : 'Sin DNI ni código'}</span></td>
+            <td>
+              <div class="alumno-table-identity">
+                ${renderAlumnoAvatarHtml(a)}
+                <div class="alumno-table-meta">
+                  <strong>${safeName}</strong>
+                  <span>${safeDoc}</span>
+                </div>
+              </div>
+            </td>
             <td><span style="color:${estadoColor};font-weight:bold;font-size:.85rem">${estadoTexto}</span></td>
             <td style="font-family:var(--font-mono);font-size:.85rem">${vencimiento}</td>
-            <td><span class="badge badge-gold">${a.horario || 'Por asignar'}</span></td>
+            <td><span class="badge badge-gold">${safeHorario}</span></td>
             <td><div class="alumno-actions">${accionesAlumno(a)}</div></td>
           </tr>`;
     }).join('')}
@@ -1714,6 +1766,7 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(checkBirthdays, 1500);
       return;
     }
+    if (document.body) document.body.dataset.adminPage = paginaActual || 'stats';
     loadStats();
     setTimeout(checkBirthdays, 1500);
   });
