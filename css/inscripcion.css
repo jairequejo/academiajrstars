@@ -169,6 +169,140 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 }
 .inscripcion-dob-col { min-width: 0; }
 
+/* Selector inline dinámico de fecha de nacimiento */
+.dob-picker { display: grid; gap: 0.65rem; }
+.dob-triggers {
+  display: grid;
+  grid-template-columns: 0.9fr 1.15fr 1fr;
+  gap: 0.55rem;
+}
+.dob-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0.55rem 0.75rem;
+  background: #ffffff;
+  border: 2px solid #94a3b8;
+  border-radius: 12px !important;
+  color: #0f172a;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dob-trigger:hover { border-color: #0f172a; background: #f8fafc; }
+.dob-trigger:focus-visible { outline: 3px solid #da1212; outline-offset: 2px; }
+.dob-trigger-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dob-trigger-value {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #64748b;
+}
+.dob-trigger.is-filled {
+  background: #f8fafc;
+  border-color: #153a79;
+}
+.dob-trigger.is-filled .dob-trigger-value { color: #0f172a; }
+.dob-trigger.is-active {
+  background: #fef2f2;
+  border-color: #da1212;
+  box-shadow: inset 0 0 0 1px #da1212;
+}
+.dob-trigger.is-active .dob-trigger-label { color: #991b1b; }
+.dob-trigger.is-active .dob-trigger-value { color: #0f172a; }
+
+.dob-panel {
+  padding: 0.85rem;
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px !important;
+  display: grid;
+  gap: 0.7rem;
+}
+.dob-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+#dob-panel-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.dob-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.dob-panel-clear,
+.dob-panel-done {
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 9px !important;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dob-panel-clear {
+  background: #ffffff;
+  color: #475569;
+  border: 1.5px solid #cbd5e1;
+}
+.dob-panel-clear:hover { color: #0f172a; border-color: #64748b; }
+.dob-panel-done {
+  background: #0f172a;
+  color: #ffffff;
+  border: 1.5px solid #0f172a;
+}
+.dob-grid {
+  display: grid;
+  gap: 0.4rem;
+}
+.dob-grid--days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dob-grid--months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dob-grid--years { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dob-chip {
+  min-height: 42px;
+  padding: 0.35rem 0.25rem;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px !important;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.dob-chip:hover { border-color: #0f172a; background: #eef4ff; }
+.dob-chip:focus-visible { outline: 3px solid #da1212; outline-offset: 2px; }
+.dob-chip.is-selected {
+  background: #da1212;
+  color: #ffffff;
+  border-color: #da1212;
+  font-weight: 800;
+}
+
 .inscripcion-age-badge {
   margin-top: 0.65rem;
   padding: 0.7rem 0.95rem;
@@ -195,6 +329,24 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 .inscripcion-choice-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .inscripcion-choice-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .inscripcion-choice-grid--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.inscripcion-choice-grid--sedes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.inscripcion-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+.inscripcion-chip-card {
+  min-height: 44px;
+  padding: 0.45rem 0.5rem;
+  align-items: center;
+  text-align: center;
+}
+.inscripcion-chip-card:first-child {
+  grid-column: span 2;
+}
+.inscripcion-chip-card strong { font-size: 0.94rem; }
 
 .inscripcion-choice-card {
   display: flex;

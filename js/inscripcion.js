@@ -53,7 +53,27 @@
   const birthMonth = document.getElementById('a-nac-mes');
   const birthYear = document.getElementById('a-nac-anio');
   const birthHint = document.getElementById('inscripcion-edad');
+  const dobPicker = document.getElementById('dob-picker');
+  const dobPanel = document.getElementById('dob-panel');
+  const dobGrid = document.getElementById('dob-grid');
+  const dobTitle = document.getElementById('dob-panel-title');
+  const dobClearBtn = document.getElementById('dob-clear');
+  const dobDoneBtn = document.getElementById('dob-done');
+  const dobTriggers = [...document.querySelectorAll('[data-dob-tab]')];
   const categoriaSelect = document.getElementById('a-categoria');
+
+  const MONTH_SHORT = {
+    '01': 'Ene', '02': 'Feb', '03': 'Mar', '04': 'Abr',
+    '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Ago',
+    '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dic'
+  };
+  const MONTH_LIST = [
+    ['01', 'Ene', 'Enero'], ['02', 'Feb', 'Febrero'], ['03', 'Mar', 'Marzo'],
+    ['04', 'Abr', 'Abril'], ['05', 'May', 'Mayo'], ['06', 'Jun', 'Junio'],
+    ['07', 'Jul', 'Julio'], ['08', 'Ago', 'Agosto'], ['09', 'Sep', 'Septiembre'],
+    ['10', 'Oct', 'Octubre'], ['11', 'Nov', 'Noviembre'], ['12', 'Dic', 'Diciembre']
+  ];
+  let activeDobTab = null;
 
   const fechaInicioInput = document.getElementById('a-fecha-inicio');
   const pagoPrimerMesInput = document.getElementById('a-pago-primer');
@@ -150,7 +170,129 @@
       const yearStr = String(yearNum);
       if ([...categoriaSelect.options].some(opt => opt.value === yearStr)) {
         categoriaSelect.value = yearStr;
+        syncChoiceCards('a-categoria');
       }
+    }
+  }
+
+  function updateDobDisplays() {
+    if (!dobPicker) return;
+    const vals = {
+      day: birthDay?.value ? String(Number(birthDay.value)) : '',
+      month: birthMonth?.value ? (MONTH_SHORT[birthMonth.value] || birthMonth.value) : '',
+      year: birthYear?.value || ''
+    };
+    dobTriggers.forEach((btn) => {
+      const tab = btn.dataset.dobTab;
+      const display = btn.querySelector('[data-dob-display]');
+      const valText = vals[tab] || '';
+      if (display) display.textContent = valText || 'Elegir';
+      btn.classList.toggle('is-filled', Boolean(valText));
+    });
+  }
+
+  function closeDobPanel() {
+    activeDobTab = null;
+    if (dobPanel) dobPanel.hidden = true;
+    dobTriggers.forEach((btn) => {
+      btn.classList.remove('is-active');
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function renderDobGrid(tab) {
+    if (!dobGrid || !dobTitle) return;
+    dobGrid.replaceChildren();
+    dobGrid.className = 'dob-grid';
+
+    if (tab === 'day') {
+      dobTitle.textContent = 'Elige el día';
+      dobGrid.classList.add('dob-grid--days');
+      const m = Number(birthMonth?.value);
+      const y = Number(birthYear?.value);
+      const maxDays = (m && y) ? new Date(y, m, 0).getDate() : (m ? new Date(2024, m, 0).getDate() : 31);
+      const current = birthDay?.value || '';
+      for (let d = 1; d <= maxDays; d++) {
+        const val = String(d).padStart(2, '0');
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'dob-chip' + (val === current ? ' is-selected' : '');
+        chip.setAttribute('role', 'option');
+        chip.setAttribute('aria-selected', String(val === current));
+        chip.textContent = String(d);
+        chip.addEventListener('click', () => selectDobValue('day', val));
+        dobGrid.appendChild(chip);
+      }
+    } else if (tab === 'month') {
+      dobTitle.textContent = 'Elige el mes';
+      dobGrid.classList.add('dob-grid--months');
+      const current = birthMonth?.value || '';
+      MONTH_LIST.forEach(([val, shortLabel, fullLabel]) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'dob-chip' + (val === current ? ' is-selected' : '');
+        chip.setAttribute('role', 'option');
+        chip.setAttribute('aria-selected', String(val === current));
+        chip.setAttribute('aria-label', fullLabel);
+        chip.textContent = shortLabel;
+        chip.addEventListener('click', () => selectDobValue('month', val));
+        dobGrid.appendChild(chip);
+      });
+    } else if (tab === 'year') {
+      dobTitle.textContent = 'Elige el año';
+      dobGrid.classList.add('dob-grid--years');
+      const current = birthYear?.value || '';
+      const years = [...(birthYear?.options || [])].map(o => o.value).filter(Boolean);
+      years.forEach((y) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'dob-chip' + (y === current ? ' is-selected' : '');
+        chip.setAttribute('role', 'option');
+        chip.setAttribute('aria-selected', String(y === current));
+        chip.textContent = y;
+        chip.addEventListener('click', () => selectDobValue('year', y));
+        dobGrid.appendChild(chip);
+      });
+    }
+  }
+
+  function openDobTab(tab) {
+    if (!dobPanel) return;
+    if (activeDobTab === tab && !dobPanel.hidden) {
+      closeDobPanel();
+      return;
+    }
+    activeDobTab = tab;
+    dobTriggers.forEach((btn) => {
+      const isActive = btn.dataset.dobTab === tab;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-expanded', String(isActive));
+    });
+    renderDobGrid(tab);
+    dobPanel.hidden = false;
+  }
+
+  function selectDobValue(tab, value) {
+    if (tab === 'day' && birthDay) birthDay.value = value;
+    if (tab === 'month' && birthMonth) birthMonth.value = value;
+    if (tab === 'year' && birthYear) birthYear.value = value;
+
+    syncBirthInputFromSelectors();
+    updateDobDisplays();
+    saveDraft();
+
+    if (tab === 'day') {
+      if (!birthMonth?.value) openDobTab('month');
+      else if (!birthYear?.value) openDobTab('year');
+      else closeDobPanel();
+    } else if (tab === 'month') {
+      if (!birthDay?.value) openDobTab('day');
+      else if (!birthYear?.value) openDobTab('year');
+      else closeDobPanel();
+    } else if (tab === 'year') {
+      if (!birthMonth?.value) openDobTab('month');
+      else if (!birthDay?.value) openDobTab('day');
+      else closeDobPanel();
     }
   }
 
@@ -189,6 +331,7 @@
       birthInput.value = '';
     }
     updateBirthHint();
+    updateDobDisplays();
   }
 
   function syncBirthSelectorsFromInput() {
@@ -209,6 +352,7 @@
       birthDay.value = '';
     }
     updateBirthHint();
+    updateDobDisplays();
   }
 
   function syncChoiceCards(selectId) {
@@ -419,6 +563,7 @@
   }
 
   function renderStep(focus = true) {
+    closeDobPanel();
     if (step !== 0) window.inscripcionFoto?.stop();
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
     indicators.forEach((indicator, index) => {
@@ -506,6 +651,7 @@
   }
 
   function applyDefaultValues({ keepPhoto = false } = {}) {
+    closeDobPanel();
     if (!keepPhoto) window.inscripcionFoto?.reset();
     form.reset();
     if (pagoMatInput) pagoMatInput.value = '20.00';
@@ -694,22 +840,25 @@
   window.visualViewport?.addEventListener('resize', syncMobileViewport);
   window.addEventListener('resize', syncMobileViewport);
   document.addEventListener('focusin', (event) => {
-    syncMobileViewport();
-    if (window.innerWidth > 640 || !dialog.open) return;
     const target = event.target;
-    if (!isTextInput(target) || !content?.contains(target)) return;
-    window.clearTimeout(keyboardScrollTimer);
-    keyboardScrollTimer = window.setTimeout(() => {
+    if (isTextInput(target)) {
       syncMobileViewport();
-      const fieldRect = target.getBoundingClientRect();
-      const contentRect = content.getBoundingClientRect();
-      if (fieldRect.top < contentRect.top + 8 || fieldRect.bottom > contentRect.bottom - 12) {
-        target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (window.innerWidth <= 640 && dialog.open && content?.contains(target)) {
+        window.clearTimeout(keyboardScrollTimer);
+        keyboardScrollTimer = window.setTimeout(() => {
+          syncMobileViewport();
+          const fieldRect = target.getBoundingClientRect();
+          const contentRect = content.getBoundingClientRect();
+          if (fieldRect.top < contentRect.top + 8 || fieldRect.bottom > contentRect.bottom - 12) {
+            target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        }, 120);
       }
-    }, 120);
+    }
   });
   document.addEventListener('focusout', () => {
-    window.setTimeout(syncMobileViewport, 80);
+    // Esperar a que termine el tap/click en otro botón antes de restaurar el alto completo (evita desplazamiento bajo el dedo).
+    window.setTimeout(syncMobileViewport, 180);
   });
 
   confirmStayBtn?.addEventListener('click', () => {
@@ -757,10 +906,25 @@
     });
   });
 
-  // Sincronización de fecha de nacimiento en doble vía
+  // Sincronización de fecha de nacimiento en doble vía + selector inline
+  dobTriggers.forEach(btn => {
+    btn.addEventListener('click', () => openDobTab(btn.dataset.dobTab));
+  });
+  dobClearBtn?.addEventListener('click', () => {
+    if (birthDay) birthDay.value = '';
+    if (birthMonth) birthMonth.value = '';
+    if (birthYear) birthYear.value = '';
+    syncBirthInputFromSelectors();
+    updateDobDisplays();
+    saveDraft();
+    closeDobPanel();
+  });
+  dobDoneBtn?.addEventListener('click', closeDobPanel);
+
   [birthDay, birthMonth, birthYear].forEach(sel => {
     sel?.addEventListener('change', () => {
       syncBirthInputFromSelectors();
+      updateDobDisplays();
       saveDraft();
     });
   });

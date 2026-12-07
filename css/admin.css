@@ -1126,3 +1126,138 @@ html, body {
     display: none !important;
   }
 }
+
+/* Selectores inline compactos para reemplazar combobox nativos a pantalla completa */
+.jr-select-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.jr-select-wrap.is-auto {
+  width: auto;
+  min-width: 165px;
+}
+.jr-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+}
+.jr-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 0.9rem;
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #94a3b8;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.jr-select-wrap.is-sm .jr-select-trigger {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+}
+.jr-select-trigger:hover { border-color: #0f172a; }
+.jr-select-wrap.is-open .jr-select-trigger,
+.jr-select-trigger:focus-visible {
+  outline: none;
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(218, 18, 18, 0.25);
+}
+.jr-select-trigger.is-placeholder .jr-select-value {
+  color: #475569;
+}
+.jr-select-value {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jr-select-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #475569;
+  transition: transform 0.16s ease;
+}
+.jr-select-wrap.is-open .jr-select-chevron {
+  transform: rotate(180deg);
+  color: #da1212;
+}
+.jr-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 450;
+  min-width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.2);
+}
+.jr-select-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.jr-select-menu[hidden] {
+  display: none !important;
+}
+.jr-select-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  color: #0f172a;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.jr-select-option:hover,
+.jr-select-option:focus-visible {
+  outline: none;
+  background: #eef4ff;
+}
+.jr-select-option.is-selected {
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 800;
+}
+.jr-select-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 700px) {
+  .jr-select-wrap.is-auto {
+    width: 100%;
+  }
+}

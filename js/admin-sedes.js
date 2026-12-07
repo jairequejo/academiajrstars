@@ -1,6 +1,8 @@
 // Catálogo compartido. students.sede guarda el nombre de la sede, no su ID.
 (() => {
   const selects = [...document.querySelectorAll('[data-admin-sede]')];
+  const sedeCardsContainer = document.getElementById('inscripcion-sede-cards');
+  const aSedeSelect = document.getElementById('a-sede');
   const status = document.getElementById('inscripcion-sedes-status');
   const retry = document.getElementById('inscripcion-sedes-retry');
   const addBtn = document.getElementById('inscripcion-sede-add-btn');
@@ -17,15 +19,81 @@
     if (retry) retry.hidden = !canRetry;
   }
 
+  function syncSedeCardsSelection() {
+    if (!sedeCardsContainer || !aSedeSelect) return;
+    const current = (aSedeSelect.value || '').toLowerCase();
+    sedeCardsContainer.querySelectorAll('.inscripcion-choice-card').forEach((card) => {
+      const selected = (card.dataset.choiceValue || '').toLowerCase() === current;
+      card.classList.toggle('is-selected', selected);
+      card.setAttribute('aria-checked', String(selected));
+    });
+  }
+
+  function renderSedeCards() {
+    if (!sedeCardsContainer || !aSedeSelect) return;
+    sedeCardsContainer.replaceChildren();
+
+    const list = catalog || [];
+    const seen = new Set(['']);
+    const items = [];
+
+    list.forEach((sede) => {
+      const key = sede.nombre.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      items.push({ value: sede.nombre, title: sede.nombre, subtitle: sede.alias || 'Sede activa' });
+    });
+
+    [...aSedeSelect.options].forEach((opt) => {
+      const key = (opt.value || '').toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        items.push({ value: opt.value, title: opt.value, subtitle: 'Sede registrada' });
+      }
+    });
+
+    items.push({ value: '', title: 'Por asignar', subtitle: 'Lo defines después' });
+
+    items.forEach((item) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'inscripcion-choice-card';
+      card.dataset.choiceValue = item.value;
+      card.setAttribute('role', 'radio');
+      card.setAttribute('aria-checked', 'false');
+
+      const titleEl = document.createElement('strong');
+      titleEl.textContent = item.title;
+      const subEl = document.createElement('span');
+      subEl.textContent = item.subtitle;
+
+      card.append(titleEl, subEl);
+      card.addEventListener('click', () => {
+        aSedeSelect.value = item.value;
+        aSedeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        syncSedeCardsSelection();
+      });
+      sedeCardsContainer.appendChild(card);
+    });
+
+    syncSedeCardsSelection();
+  }
+
   function setValue(id, value) {
     const select = typeof id === 'string' ? document.getElementById(id) : id;
     if (!select) return;
     // Conservar las sedes de alumnos anteriores aunque ya no estén en el catálogo.
+    let addedOption = false;
     if (value && ![...select.options].some((option) => option.value.toLowerCase() === value.toLowerCase())) {
       select.add(new Option(value, value));
+      addedOption = true;
     }
     const match = [...select.options].find((option) => option.value.toLowerCase() === (value || '').toLowerCase());
     select.value = match ? match.value : '';
+    if (select === aSedeSelect) {
+      if (addedOption) renderSedeCards();
+      else syncSedeCardsSelection();
+    }
   }
 
   function render() {
@@ -39,6 +107,7 @@
       });
       setValue(select, selected);
     });
+    renderSedeCards();
   }
 
   async function loadFallbackFromStudents(client) {
@@ -234,6 +303,8 @@
     }
   });
 
+  aSedeSelect?.addEventListener('change', syncSedeCardsSelection);
+  renderSedeCards();
   window.adminSedes = { load, setValue, getAlias, addSede };
   retry?.addEventListener('click', () => load(true));
   load();
