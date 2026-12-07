@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207g">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207h">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1250,6 +1250,11 @@
                     <path class="inscripcion-photo-shoulders" d="M78 588v-46c0-92 324-92 324 0v46"/>
                   </svg>
                   <span class="inscripcion-photo-stage-hint" id="foto-stage-hint">Encuadra el rostro dentro del óvalo</span>
+                  <div class="inscripcion-photo-edit-bar" id="foto-edit-bar" hidden>
+                    <button type="button" id="foto-zoom-out" aria-label="Alejar foto">−</button>
+                    <button type="button" id="foto-reset-crop">Centrar</button>
+                    <button type="button" id="foto-zoom-in" aria-label="Acercar foto">+</button>
+                  </div>
                 </div>
                 <div class="inscripcion-photo-live-actions" id="foto-live-controls" hidden>
                   <button type="button" class="btn inscripcion-primary" id="foto-shutter">Tomar foto</button>
@@ -1258,18 +1263,9 @@
                     <button type="button" class="btn" id="foto-cancel-cam">Cerrar cámara</button>
                   </div>
                 </div>
-                <div class="inscripcion-photo-adjust" id="foto-adjust" hidden>
-                  <p class="inscripcion-photo-drag-tip">Arrastra la foto para acomodarla dentro del marco o ajusta el zoom.</p>
-                  <div class="inscripcion-photo-zoom-row">
-                    <button type="button" class="btn inscripcion-photo-zoom-btn" id="foto-zoom-out" aria-label="Alejar foto">− Alejar</button>
-                    <input id="foto-zoom" type="range" min="1" max="3" step="0.05" value="1" aria-label="Nivel de zoom">
-                    <button type="button" class="btn inscripcion-photo-zoom-btn" id="foto-zoom-in" aria-label="Acercar foto">+ Acercar</button>
-                  </div>
-                  <label for="foto-x">Mover horizontal <input id="foto-x" type="range" min="-100" max="100" value="0"></label>
-                  <label for="foto-y">Mover vertical <input id="foto-y" type="range" min="-100" max="100" value="0"></label>
-                </div>
                 <div class="inscripcion-photo-actions" id="foto-review-actions" hidden>
                   <button type="button" class="btn inscripcion-primary" id="foto-use" hidden>Usar esta foto</button>
+                  <button type="button" class="btn inscripcion-photo-btn-edit" id="foto-edit-toggle" hidden aria-pressed="false">Ajustar encuadre</button>
                   <button type="button" class="btn" id="foto-retake" hidden>Tomar otra vez</button>
                   <button type="button" class="btn" id="foto-remove" hidden>Quitar foto</button>
                 </div>
@@ -1600,7 +1596,7 @@
   <script src="../js/admin-sedes.js?v=20261206b"></script>
   <script src="../js/admin.js?v=20261206b"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
-  <script src="../js/inscripcion-foto.js?v=20261207g"></script>
+  <script src="../js/inscripcion-foto.js?v=20261207h"></script>
   <script src="../js/inscripcion.js?v=20261206b"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
   <script src="../js/admin-cobranzas.js?v=20261206b"></script>

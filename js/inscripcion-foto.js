@@ -1,4 +1,4 @@
-// Foto carné opcional: cámara en vivo con marco carné, arrastre táctil y acceso admin al guardar.
+// Foto carné opcional: cámara en vivo con marco carné, ajuste opt-in con 1 dedo y pellizco (pinch-to-zoom).
 (() => {
   const panel = document.getElementById('inscripcion-foto');
   if (!panel) return;
@@ -9,6 +9,7 @@
   const badge = byId('foto-badge');
   const stage = byId('foto-stage');
   const stageHint = byId('foto-stage-hint');
+  const editBar = byId('foto-edit-bar');
   const canvas = byId('foto-canvas');
   const context = canvas.getContext('2d');
   const video = byId('foto-video');
@@ -16,13 +17,11 @@
   const input = byId('foto-archivo');
   const captureInput = byId('foto-captura-nativa');
   const liveControls = byId('foto-live-controls');
-  const adjust = byId('foto-adjust');
   const reviewActions = byId('foto-review-actions');
-  const zoom = byId('foto-zoom');
-  const offsetX = byId('foto-x');
-  const offsetY = byId('foto-y');
   const zoomOut = byId('foto-zoom-out');
   const zoomIn = byId('foto-zoom-in');
+  const resetCropBtn = byId('foto-reset-crop');
+  const editToggle = byId('foto-edit-toggle');
   const camera = byId('foto-camera');
   const shutter = byId('foto-shutter');
   const flipBtn = byId('foto-flip');
@@ -44,8 +43,18 @@
   let cameraPending = false;
   let writing = false;
   let facingMode = 'environment';
-  let dragState = null;
 
+  // Estado del recorte táctil: inactivo al navegar (scroll libre); activo solo al pulsar "Ajustar encuadre".
+  let zoomVal = 1;
+  let panX = 0;
+  let panY = 0;
+  let editing = false;
+
+  const pointers = new Map();
+  let singleStart = null;
+  let pinchStart = null;
+
+  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
   const say = (message) => {
     status.textContent = message;
   };
@@ -70,6 +79,27 @@
     return false;
   }
 
+  function setEditing(active) {
+    editing = Boolean(active && source && !stream);
+    pointers.clear();
+    singleStart = null;
+    pinchStart = null;
+    stage.classList.toggle('is-editing', editing);
+    if (editBar) editBar.hidden = !editing;
+    if (editToggle) {
+      editToggle.classList.toggle('is-active', editing);
+      editToggle.setAttribute('aria-pressed', String(editing));
+      editToggle.textContent = editing ? 'Listo · Bloquear encuadre' : 'Ajustar encuadre';
+    }
+    controls();
+  }
+
+  function resetCropState() {
+    zoomVal = 1;
+    panX = 0;
+    panY = 0;
+  }
+
   function stopCamera() {
     version++;
     loading = false;
@@ -87,11 +117,11 @@
     if (!source) return;
     const width = source.naturalWidth || source.width;
     const height = source.naturalHeight || source.height;
-    const scale = Math.max(canvas.width / width, canvas.height / height) * Number(zoom.value);
+    const scale = Math.max(canvas.width / width, canvas.height / height) * zoomVal;
     const cropWidth = width * scale;
     const cropHeight = height * scale;
-    const left = (-(cropWidth - canvas.width) * (Number(offsetX.value) + 100)) / 200;
-    const top = (-(cropHeight - canvas.height) * (Number(offsetY.value) + 100)) / 200;
+    const left = (-(cropWidth - canvas.width) * (panX + 100)) / 200;
+    const top = (-(cropHeight - canvas.height) * (panY + 100)) / 200;
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(source, left, top, cropWidth, cropHeight);
@@ -116,17 +146,22 @@
     const hasSource = !!source;
     stage.hidden = !hasSource && !hasStream;
     liveControls.hidden = !hasStream;
-    adjust.hidden = !hasSource || hasStream;
     reviewActions.hidden = !hasSource || hasStream;
     use.hidden = !hasSource || hasStream;
+    if (editToggle) editToggle.hidden = !hasSource || hasStream;
     retake.hidden = !hasSource || hasStream;
     remove.hidden = !hasSource || hasStream;
+    if (editBar) editBar.hidden = !editing || !hasSource || hasStream;
+
     if (stageHint) {
       if (hasStream) {
         stageHint.textContent = 'Encuadra el rostro dentro del óvalo';
         stageHint.hidden = false;
+      } else if (hasSource && editing) {
+        stageHint.textContent = 'Arrastra con 1 dedo o pellizca con 2 para hacer zoom';
+        stageHint.hidden = false;
       } else if (hasSource && !selected) {
-        stageHint.textContent = 'Ajusta y pulsa «Usar esta foto»';
+        stageHint.textContent = 'Toca «Usar esta foto» o «Ajustar encuadre»';
         stageHint.hidden = false;
       } else {
         stageHint.hidden = true;
@@ -136,6 +171,7 @@
 
   async function openLiveCamera() {
     if (!requireConsent() || cameraPending) return;
+    setEditing(false);
     stopCamera();
     const token = version;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -154,11 +190,7 @@
           height: { ideal: 1706 },
         },
       });
-      if (
-        token !== version ||
-        !consent.checked ||
-        !byId('inscripcion-dialog').open
-      ) {
+      if (token !== version || !consent.checked || !byId('inscripcion-dialog').open) {
         acquired.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -198,6 +230,7 @@
       say('Elige una imagen JPG, PNG o WebP de hasta 15 MB.');
       return;
     }
+    setEditing(false);
     stopCamera();
     const token = version;
     const objectUrl = URL.createObjectURL(file);
@@ -210,14 +243,12 @@
       if (token !== version || !consent.checked) return;
       if (image.naturalWidth < 120 || image.naturalHeight < 160) throw new Error('small');
       source = image;
-      zoom.value = '1';
-      offsetX.value = '0';
-      offsetY.value = '0';
+      resetCropState();
       invalidate();
       draw();
       controls();
       stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      say('Acomoda el rostro y hombros en el marco carné y pulsa «Usar esta foto».');
+      say('Revisa la foto. Si necesitas moverla o acercarla, toca «Ajustar encuadre».');
     } catch {
       if (token === version) {
         say('No pudimos abrir esta imagen. Prueba otra foto más grande en JPG o PNG.');
@@ -239,7 +270,7 @@
     stopCamera();
     invalidate();
     controls();
-    say(source ? 'Cámara cerrada. Puedes ajustar o confirmar la foto actual.' : 'Cámara cerrada. Puedes registrar al alumno sin foto.');
+    say(source ? 'Cámara cerrada. Puedes confirmar o ajustar la foto actual.' : 'Cámara cerrada. Puedes registrar al alumno sin foto.');
   });
 
   retake?.addEventListener('click', openLiveCamera);
@@ -276,68 +307,127 @@
     shotCtx.drawImage(video, 0, 0, shot.width, shot.height);
     stopCamera();
     source = shot;
-    zoom.value = '1';
-    offsetX.value = '0';
-    offsetY.value = '0';
+    resetCropState();
+    setEditing(false);
     invalidate();
     draw();
     controls();
-    say('Revisa el encuadre dentro del marco y pulsa «Usar esta foto».');
+    say('Revisa la foto y pulsa «Usar esta foto», o toca «Ajustar encuadre» para acomodarla.');
   });
 
-  const applyAdjustChange = () => {
+  editToggle?.addEventListener('click', () => {
+    if (!source || stream) return;
+    if (selected) {
+      invalidate();
+    }
+    setEditing(!editing);
+    say(
+      editing
+        ? 'Modo ajuste activado: mueve la foto con 1 dedo o pellizca con 2 dedos para acercar.'
+        : 'Encuadre bloqueado para bajar la pantalla sin mover la foto. Pulsa «Usar esta foto» cuando esté lista.',
+    );
+  });
+
+  const stepZoom = (delta) => {
+    if (!source || !editing) return;
+    zoomVal = clamp(Number((zoomVal + delta).toFixed(2)), 1, 3);
     invalidate();
     draw();
     controls();
-    say('Encuadre ajustado. Pulsa «Usar esta foto» para confirmarlo.');
   };
 
-  [zoom, offsetX, offsetY].forEach((slider) => slider.addEventListener('input', applyAdjustChange));
+  zoomOut?.addEventListener('click', () => stepZoom(-0.2));
+  zoomIn?.addEventListener('click', () => stepZoom(0.2));
+  resetCropBtn?.addEventListener('click', () => {
+    if (!source || !editing) return;
+    resetCropState();
+    invalidate();
+    draw();
+    controls();
+    say('Foto centrada en el marco carné.');
+  });
 
-  const stepZoom = (delta) => {
-    if (!source) return;
-    const next = Math.min(3, Math.max(1, Number(zoom.value) + delta));
-    zoom.value = next.toFixed(2);
-    applyAdjustChange();
-  };
+  // Gestos multi-touch (1 dedo arrastra, 2 dedos pellizcan para hacer zoom) activos SOLO en modo edición
+  const getDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  zoomOut?.addEventListener('click', () => stepZoom(-0.15));
-  zoomIn?.addEventListener('click', () => stepZoom(0.15));
-
-  // Arrastre directo con dedo o mouse sobre el visor carné
   canvas.addEventListener('pointerdown', (event) => {
-    if (!source || stream) return;
-    dragState = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      startOX: Number(offsetX.value),
-      startOY: Number(offsetY.value),
-    };
+    if (!editing || !source || stream) return;
+    event.preventDefault();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture?.(event.pointerId);
+
+    if (pointers.size === 1) {
+      singleStart = {
+        x: event.clientX,
+        y: event.clientY,
+        panX,
+        panY,
+      };
+      pinchStart = null;
+    } else if (pointers.size === 2) {
+      const [p1, p2] = [...pointers.values()];
+      pinchStart = {
+        dist: Math.max(10, getDistance(p1, p2)),
+        zoom: zoomVal,
+      };
+      singleStart = null;
+    }
   });
 
   canvas.addEventListener('pointermove', (event) => {
-    if (!dragState || event.pointerId !== dragState.id || !source || stream) return;
-    const dx = event.clientX - dragState.x;
-    const dy = event.clientY - dragState.y;
-    const nextX = Math.max(-100, Math.min(100, Math.round(dragState.startOX - dx * 0.7)));
-    const nextY = Math.max(-100, Math.min(100, Math.round(dragState.startOY - dy * 0.7)));
-    offsetX.value = String(nextX);
-    offsetY.value = String(nextY);
-    applyAdjustChange();
+    if (!editing || !source || stream || !pointers.has(event.pointerId)) return;
+    event.preventDefault();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size >= 2 && pinchStart) {
+      const [p1, p2] = [...pointers.values()];
+      const dist = getDistance(p1, p2);
+      zoomVal = clamp(Number((pinchStart.zoom * (dist / pinchStart.dist)).toFixed(2)), 1, 3);
+      invalidate();
+      draw();
+      return;
+    }
+
+    if (pointers.size === 1 && singleStart) {
+      const rect = canvas.getBoundingClientRect();
+      const factor = 180 / Math.max(160, rect.width || 280);
+      const dx = event.clientX - singleStart.x;
+      const dy = event.clientY - singleStart.y;
+      panX = clamp(Math.round(singleStart.panX - dx * factor), -100, 100);
+      panY = clamp(Math.round(singleStart.panY - dy * factor), -100, 100);
+      invalidate();
+      draw();
+    }
   });
 
-  const endDrag = (event) => {
-    if (dragState && event.pointerId === dragState.id) {
-      dragState = null;
+  const endPointer = (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    if (pointers.size === 1 && editing) {
+      const [rem] = [...pointers.values()];
+      singleStart = { x: rem.x, y: rem.y, panX, panY };
+      pinchStart = null;
+    } else {
+      singleStart = null;
+      pinchStart = null;
     }
   };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      if (!editing || !source || stream) return;
+      event.preventDefault();
+      stepZoom(event.deltaY < 0 ? 0.15 : -0.15);
+    },
+    { passive: false },
+  );
 
   use.addEventListener('click', () => {
     if (!source || !requireConsent()) return;
+    setEditing(false);
     draw();
     selected = canvas.toDataURL('image/jpeg', 0.82);
     if (selected.length > 250000) selected = canvas.toDataURL('image/jpeg', 0.6);
@@ -356,11 +446,13 @@
   });
 
   function clearImage() {
+    setEditing(false);
     stopCamera();
     source = null;
     selected = '';
     consentAt = null;
     loading = false;
+    resetCropState();
     context.clearRect(0, 0, canvas.width, canvas.height);
     invalidate();
     controls();
@@ -380,17 +472,20 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      setEditing(false);
       stopCamera();
       controls();
     }
   });
   window.addEventListener('pagehide', stopCamera);
   byId('inscripcion-dialog').addEventListener('close', () => {
+    setEditing(false);
     stopCamera();
     controls();
   });
 
   async function save(studentId) {
+    setEditing(false);
     stopCamera();
     if (!selected) return { status: 'none', message: 'Inscripción guardada sin foto.' };
     lastStudentId = studentId;
@@ -464,6 +559,7 @@
       return true;
     },
     stop() {
+      setEditing(false);
       stopCamera();
       controls();
     },
