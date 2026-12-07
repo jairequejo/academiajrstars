@@ -20,7 +20,7 @@
     'a-sede', 'a-categoria', 'a-horario', 'a-turno', 'a-grupo',
     'a-pago-mat', 'a-uniforme-quiere', 'a-uniforme-tipo', 'a-uniforme-nombre',
     'a-uniforme-numero', 'a-pago-uni', 'a-pago-primer', 'a-pago-mes',
-    'a-fecha-inicio', 'a-metodo'
+    'a-fecha-inicio', 'a-metodo', 'a-promocion'
   ];
 
   const panels = [...form.querySelectorAll('[data-inscripcion-step]')];
@@ -469,6 +469,11 @@
   function recalculatePrimerMes() {
     if (!fechaInicioInput || !pagoPrimerMesInput || !pagoMesFijoInput) return;
     if (!fechaInicioInput.value) return;
+    if (window.inscripcionCatalogo?.getPromotion()) {
+      window.inscripcionCatalogo.applyPromotion();
+      updateTotalSummary();
+      return;
+    }
     const baseDate = new Date(fechaInicioInput.value + 'T12:00:00Z');
     if (Number.isNaN(baseDate.getTime())) return;
     const month = baseDate.getMonth();
@@ -633,7 +638,7 @@
       choice('a-categoria') && 'Categoría ' + choice('a-categoria'),
       choice('a-horario'),
       choice('a-turno'),
-      choice('a-grupo') && 'Grupo ' + choice('a-grupo')
+      choice('a-grupo')
     ].filter(Boolean).join(' · ') || 'Por asignar';
     const quiere = uniformeQuiere?.value === 'si';
     document.getElementById('inscripcion-resumen-uniforme').textContent = quiere
@@ -643,6 +648,8 @@
           uniformeNombre?.value
         ].filter(Boolean).join(' · ')
       : 'No';
+    const promo = window.inscripcionCatalogo?.getPromotion();
+    if (promo) document.getElementById('inscripcion-resumen-uniforme').textContent = promo.uniform_variants.length === 2 ? 'Rojo completo + salmón completo · incluidos' : promo.uniform_variants.length ? 'Rojo completo · incluido' : 'Sin uniforme';
     updateTotalSummary();
   }
 
@@ -726,7 +733,7 @@
     if (window.inscripcionFoto?.hasPhoto()) return true;
     if (nonEmptyIds.some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
     if ((uniformeQuiere?.value || 'no') === 'si') return true;
-    if ((document.getElementById('a-pago-mat')?.value || '20.00') !== '20.00') return true;
+    if ((document.getElementById('a-pago-mat')?.value || '40.00') !== '40.00') return true;
     if ((document.getElementById('a-pago-mes')?.value || '80.00') !== '80.00') return true;
     if ((document.getElementById('a-metodo')?.value || 'Efectivo') !== 'Efectivo') return true;
     return false;
@@ -759,12 +766,13 @@
     closeDobPanel();
     if (!keepPhoto) window.inscripcionFoto?.reset();
     form.reset();
-    if (pagoMatInput) pagoMatInput.value = '20.00';
+    if (pagoMatInput) pagoMatInput.value = '40.00';
     if (pagoMesFijoInput) pagoMesFijoInput.value = '80.00';
     if (uniformeQuiere) uniformeQuiere.value = 'no';
     if (uniformeTipo) uniformeTipo.value = 'completo';
     if (uniformePago) uniformePago.value = '60.00';
     if (fechaInicioInput) fechaInicioInput.value = getTodayLocalIso();
+    window.inscripcionCatalogo?.reset();
     const metodoEl = document.getElementById('a-metodo');
     if (metodoEl) metodoEl.value = 'Efectivo';
 
@@ -909,6 +917,10 @@
     dialog.showModal();
     document.body.classList.add('inscripcion-open');
     syncMobileViewport();
+    window.inscripcionCatalogo?.load().then(() => {
+      const plan = document.getElementById('a-promocion');
+      if (plan?.value) plan.dispatchEvent(new Event('change'));
+    }).catch(() => setMessage('No se pudieron cargar los grupos y promociones. Cierra y vuelve a abrir la inscripción.'));
     window.adminSedes?.load(true)?.then(() => {
       try {
         const raw = localStorage.getItem(DRAFT_KEY);
@@ -1108,14 +1120,14 @@
   });
 
   // Sincronización de tarjetas visuales <-> selects reales
-  form.querySelectorAll('[data-sync-select] .inscripcion-choice-card').forEach(card => {
-    card.addEventListener('click', () => {
+  form.addEventListener('click', (event) => {
+      const card = event.target.closest('[data-sync-select] .inscripcion-choice-card');
+      if (!card || card.disabled) return;
       const group = card.closest('[data-sync-select]');
       const select = document.getElementById(group.dataset.syncSelect);
       if (!select) return;
       select.value = card.dataset.choiceValue ?? '';
       select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
   });
   form.querySelectorAll('[data-sync-select]').forEach(group => {
     const select = document.getElementById(group.dataset.syncSelect);
@@ -1181,10 +1193,15 @@
   });
 
   // Pantalla de éxito: acciones
-  successWaEl?.addEventListener('click', () => {
-    if (window.inscripcionBoleta?.getDataUrl?.()) {
-      window.inscripcionBoleta.download();
-    }
+  successWaEl?.addEventListener('click', (event) => {
+    event.preventDefault();
+    const preparation = window.inscripcionBoleta?.prepareForWhatsApp();
+    window.open(successWaEl.href, '_blank', 'noopener');
+    preparation?.then((copied) => {
+      if (boletaHintEl) boletaHintEl.textContent = copied
+        ? 'Imagen copiada. Pégala en el chat del apoderado y envía el mensaje con su portal.'
+        : 'Adjunta la boleta PNG descargada en el chat del apoderado y envía el mensaje con su portal.';
+    });
   });
   boletaDownloadBtn?.addEventListener('click', () => {
     window.inscripcionBoleta?.download();
@@ -1207,6 +1224,8 @@
       window.goTo('alumnos');
     }
   });
+
+  form.addEventListener('jr:plan-change', () => { updateUniformeUI(); updateTotalSummary(); syncQuickAmountButtons(); saveDraft(); });
 
   // Envío final
   form.addEventListener('submit', async (event) => {

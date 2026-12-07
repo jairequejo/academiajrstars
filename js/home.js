@@ -8,9 +8,9 @@ function extractPortalCredential(value) {
     if (!raw) return '';
     try {
         const url = new URL(raw);
-        raw = url.searchParams.get('code') || raw;
+        raw = url.searchParams.get('dni') || url.searchParams.get('code') || raw;
     } catch {
-        const match = raw.match(/[?&]code=([^&]+)/i);
+        const match = raw.match(/[?&](?:dni|code)=([^&]+)/i);
         if (match) {
             try { raw = decodeURIComponent(match[1]); } catch { raw = match[1]; }
         }
@@ -138,7 +138,7 @@ function leerSesion() {
 document.addEventListener('DOMContentLoaded', () => {
     // Leer ?code= de la URL (viene de chip NFC)
     const urlParams = new URLSearchParams(window.location.search);
-    const nfcCode = urlParams.get('code');
+    const nfcCode = urlParams.get('dni') || urlParams.get('code');
     if (nfcCode) {
         window.history.replaceState({}, '', window.location.pathname);
         handleScanCode(nfcCode.trim());
@@ -349,7 +349,8 @@ async function buscar() {
             horario: student.horario,
             grupo: student.grupo,
             turno: student.turno,
-            img_url: null,
+            foto_url: student.foto_url || null,
+            training_group: student.training_group || null,
             batido_credits: student.batido_credits,
             valid_until: student.valid_until || null,
             estado_pago,
@@ -802,7 +803,7 @@ function renderCard(d) {
     const sedeChip = sedeTexto
         ? (/^sede\b/i.test(sedeTexto) ? sedeTexto : `Sede ${sedeTexto}`)
         : null;
-    const horarioChip = [d.turno, d.horario].map(v => (v ? String(v).trim() : '')).filter(Boolean).join(' · ') || null;
+    const horarioChip = d.training_group?.label || [d.turno, d.horario].map(v => (v ? String(v).trim() : '')).filter(Boolean).join(' · ') || null;
     const metaChips = [d.category, sedeChip, d.grupo ? `Grupo ${d.grupo}` : null, horarioChip]
       .filter(Boolean)
       .map(i => `<li class="pc-chip">${escapePortalHtml(i)}</li>`)
@@ -960,13 +961,17 @@ function renderCard(d) {
           </button>` : ''}
         </div>
         <div class="pc-hero-body">
-          ${d.foto_url
-            ? `<img class="pc-avatar" src="${escapePortalHtml(d.foto_url)}" alt="Foto de ${name}">`
-            : `<div class="pc-avatar pc-avatar-fallback" role="img" aria-label="Iniciales de ${name}">${iniciales}</div>`}
+          <div class="pc-photo">
+            <button type="button" class="pc-photo-button" aria-label="Solicitar poner tu foto" aria-expanded="false" onclick="this.parentElement.classList.toggle('is-open');this.setAttribute('aria-expanded',String(this.parentElement.classList.contains('is-open')))">
+              <img class="pc-avatar" src="${escapePortalHtml(d.foto_url || '../img/player-default.svg')}" alt="${d.foto_url ? `Foto de ${name}` : 'Foto predeterminada del jugador'}" onerror="this.onerror=null;this.src='../img/player-default.svg'">
+            </button>
+            <a class="pc-photo-request" href="https://wa.me/51955515693?text=${encodeURIComponent('Hola, quisiera solicitar poner la foto de mi niño en el Portal del Jugador.')}" target="_blank" rel="noopener">Solicitar poner tu foto <strong>955 515 693</strong></a>
+          </div>
           <div class="pc-identity">
             <h1 class="pc-name${nameLengthClass}" id="ficha-nombre">${name}</h1>
             <ul class="pc-meta">${metaChips}</ul>
             <p class="pc-hero-line">${resumenLinea}</p>
+            ${d.training_group?.saturday_note ? `<p class="pc-training-note">${escapePortalHtml(d.training_group.saturday_note)}</p>` : ''}
           </div>
           <aside class="pc-streak" aria-label="Constancia">
             <p class="pc-streak-label">Constancia</p>

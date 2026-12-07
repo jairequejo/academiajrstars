@@ -41,7 +41,7 @@
       const key = sede.nombre.toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
-      items.push({ value: sede.nombre, title: sede.nombre, subtitle: sede.alias || 'Sede activa' });
+      items.push({ value: sede.nombre, title: sede.alias || sede.nombre, subtitle: sede.nombre });
     });
 
     [...aSedeSelect.options].forEach((opt) => {
@@ -102,12 +102,13 @@
       const selected = select.value;
       select.replaceChildren(new Option(select.dataset.sedePlaceholder, ''));
       list.forEach((sede) => {
-        const label = sede.alias ? `${sede.nombre} (${sede.alias})` : sede.nombre;
+        const label = sede.alias || sede.nombre;
         select.add(new Option(label, sede.nombre));
       });
       setValue(select, selected);
     });
     renderSedeCards();
+    aSedeSelect?.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   async function loadFallbackFromStudents(client) {
@@ -119,7 +120,7 @@
     const unique = new Map();
     (data || []).forEach((row) => {
       const nombre = row?.sede?.trim();
-      if (nombre) {
+      if (['La Molina', 'Las Torrecitas'].includes(nombre)) {
         unique.set(nombre.toLocaleLowerCase('es'), { nombre, alias: '' });
       }
     });
@@ -149,7 +150,7 @@
         let sedesErr = null;
 
         try {
-          const { data, error } = await client.from('sedes').select('nombre, alias').order('nombre');
+          const { data, error } = await client.from('sedes').select('nombre, alias').eq('is_active', true).order('nombre');
           if (error) throw error;
           const unique = new Map();
           (data || []).forEach((sede) => {

@@ -9,6 +9,7 @@
     medias: 'Solo medias'
   };
   const HORARIO_LABELS = {
+    LXS: 'Lun · Mié · Sáb',
     LMV: 'Lun · Mié · Vie',
     MJS: 'Mar · Jue · Sáb'
   };
@@ -144,10 +145,10 @@
     const margin = 48;
     const cardW = WIDTH - margin * 2;
     const uni = result.uniforme || {};
-    const uniWanted = Boolean(uni.quiere);
+    const uniWanted = Boolean(uni.quiere) || Boolean(result.promotion?.uniform_variants?.length);
 
     const headerH = 232;
-    const studentCardH = 440;
+    const studentCardH = 496;
     const parentCardH = 230;
     const uniCardH = uniWanted ? 152 : 102;
     const payCardY = 278 + studentCardH + 26 + parentCardH + 26 + uniCardH + 26;
@@ -286,7 +287,7 @@
 
     drawField(ctx, 'Sede', sedeFull, col1X, cursorY + 286, halfW, 1);
     drawField(ctx, 'Categoría / Grupo', grupoCat, col2X, cursorY + 286, halfW, 1);
-    drawField(ctx, 'Días y turno', `${horarioText} · ${turnoText}`, col1X, cursorY + 374, infoW, 1);
+    drawField(ctx, 'Días y turno', result.trainingGroup ? `${result.trainingGroup.label}. ${result.trainingGroup.saturday_note || ''}` : `${horarioText} · ${turnoText}`, col1X, cursorY + 374, infoW, 3);
 
     cursorY += studentCardH + 26;
 
@@ -319,7 +320,7 @@
 
     drawSectionHeader(ctx, 'Uniforme', margin + 32, cursorY + 42, cardW - 64);
     if (uniWanted) {
-      const uniDesc = [
+      const uniDesc = result.promotion?.uniform_variants?.length ? (result.promotion.uniform_variants.length === 2 ? 'Incluidos: rojo completo y salmón completo' : 'Incluido: uniforme rojo completo') + ` · ${uni.nombre || ''} #${uni.numero ?? ''}` : [
         UNIFORM_LABELS[uni.tipo] || uni.tipo || 'Uniforme',
         uni.nombre ? `Polo: ${uni.nombre}` : '',
         uni.numero !== null && uni.numero !== undefined && uni.numero !== '' ? `Dorsal #${uni.numero}` : '',
@@ -351,7 +352,7 @@
     let lineY = cursorY + rowsStartOffset;
     const rows = [
       ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`],
-      [`Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`],
+      [result.promotion ? 'Verano: enero y febrero 2027' : `Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`],
       ['Uniforme', `S/ ${Number(result.pagoUni || 0).toFixed(2)}`]
     ];
     rows.forEach(([label, amount]) => {
@@ -476,6 +477,18 @@
     }
   }
 
+  async function prepareForWhatsApp() {
+    if (!lastBlob) return false;
+    try {
+      if (navigator.clipboard?.write && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastBlob })]);
+        return true;
+      }
+    } catch (error) { console.info('Se ofrece la boleta descargada para adjuntar.'); }
+    download();
+    return false;
+  }
+
   function clear() {
     lastDataUrl = '';
     lastBlob = null;
@@ -489,6 +502,7 @@
     download,
     share,
     canShareFile,
+    prepareForWhatsApp,
     getDataUrl: () => lastDataUrl,
     getFilename: () => lastFilename,
     clear

@@ -361,6 +361,7 @@
               <label class="form-label" for="filtro-horario">Horario</label>
               <select class="select-jr select-sm" id="filtro-horario" onchange="aplicarFiltros()">
                 <option value="">Todos</option>
+                <option value="LXS">Lunes, Miércoles, Sábado</option>
                 <option value="LMV">LMV</option>
                 <option value="MJS">MJS</option>
               </select>
@@ -421,6 +422,7 @@
               <button class="filtro-chip active" id="chip-todos" onclick="setChip('todos', event)">Todos</button>
               <button class="filtro-chip" id="chip-al-dia" onclick="setChip('al-dia', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg> Al Día</button>
               <button class="filtro-chip" id="chip-vencido" onclick="setChip('vencido', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#alert"></use></svg> Vencido</button>
+              <button class="filtro-chip" id="chip-lxs" onclick="setChip('lxs', event)">LXS</button>
               <button class="filtro-chip" id="chip-lmv" onclick="setChip('lmv', event)">LMV</button>
               <button class="filtro-chip" id="chip-mjs" onclick="setChip('mjs', event)">MJS</button>
             </div>
@@ -941,7 +943,8 @@
             <label class="form-label">Horario</label>
             <select class="select-jr" id="edit-horario">
               <option value="">Por asignar</option>
-              <option value="LMV">Lunes, Miércoles, Viernes</option>
+              <option value="LXS">Lunes, Miércoles, Sábado</option>
+                <option value="LMV">Lunes, Miércoles, Viernes</option>
               <option value="MJS">Martes, Jueves, Sábado</option>
             </select>
           </div>
@@ -1367,10 +1370,12 @@
               <label class="form-label" for="a-horario">Días de entrenamiento</label>
               <select class="select-jr inscripcion-sr-control" id="a-horario" name="horario" tabindex="-1">
                 <option value="">Por asignar</option>
+                <option value="LXS">Lunes, Miércoles, Sábado</option>
                 <option value="LMV">Lunes, Miércoles, Viernes</option>
                 <option value="MJS">Martes, Jueves, Sábado</option>
               </select>
               <div class="inscripcion-choice-grid inscripcion-choice-grid--3" role="radiogroup" aria-label="Días de entrenamiento" data-sync-select="a-horario">
+                <button type="button" class="inscripcion-choice-card" data-choice-value="LXS" role="radio" aria-checked="false"><strong>Lun · Mié · Sáb</strong><span>Bosque · Tarde</span></button>
                 <button type="button" class="inscripcion-choice-card" data-choice-value="LMV" role="radio" aria-checked="false">
                   <strong>Lun · Mié · Vie</strong>
                   <span>3 días por semana</span>
@@ -1433,6 +1438,12 @@
 
         <section data-inscripcion-step aria-labelledby="inscripcion-uniforme-title" hidden>
           <h3 class="inscripcion-step-title" id="inscripcion-uniforme-title" tabindex="-1">4. Uniforme</h3>
+            <div class="form-group inscripcion-field-wide">
+              <label class="form-label" for="a-promocion">Plan de inscripción</label>
+              <select class="select-jr" id="a-promocion"><option value="">Mensualidad regular</option></select>
+              <p class="inscripcion-field-hint" id="a-promocion-detalle" role="status"></p>
+            </div>
+
           <p class="inscripcion-step-description">Indica si la familia desea adquirir el uniforme oficial de JR Stars. Puedes omitirlo y avanzar al pago.</p>
           <div class="inscripcion-fields">
             <div class="form-group inscripcion-field-wide">
@@ -1510,6 +1521,7 @@
             <div><dt>Apoderado</dt><dd id="inscripcion-resumen-apoderado"></dd></div>
             <div><dt>Observación</dt><dd id="inscripcion-resumen-observacion"></dd></div>
             <div><dt>Entrenamiento</dt><dd id="inscripcion-resumen-deporte"></dd></div>
+            <div><dt>Plan</dt><dd id="inscripcion-resumen-plan">Mensualidad regular</dd></div>
             <div><dt>Uniforme</dt><dd id="inscripcion-resumen-uniforme"></dd></div>
           </dl>
 
@@ -1518,10 +1530,10 @@
               <label class="form-label" for="a-pago-mat">Matrícula (S/)</label>
               <div class="inscripcion-amount-row">
                 <div class="inscripcion-quick-amounts" role="group" aria-label="Montos rápidos de matrícula">
-                  <button type="button" class="inscripcion-quick-btn is-selected" data-quick-target="a-pago-mat" data-quick-value="20.00">S/ 20</button>
+                  <button type="button" class="inscripcion-quick-btn is-selected" data-quick-target="a-pago-mat" data-quick-value="40.00">S/ 40</button>
                   <button type="button" class="inscripcion-quick-btn" data-quick-target="a-pago-mat" data-quick-value="0.00">S/ 0</button>
                 </div>
-                <input class="input-jr" id="a-pago-mat" name="matricula" type="number" min="0" step="0.01" value="20.00" inputmode="decimal" aria-describedby="err-a-pago-mat">
+                <input class="input-jr" id="a-pago-mat" name="matricula" type="number" min="0" step="0.01" value="40.00" inputmode="decimal" aria-describedby="err-a-pago-mat">
               </div>
               <span class="inscripcion-field-error" id="err-a-pago-mat" role="alert" hidden></span>
             </div>
@@ -1577,17 +1589,17 @@
 
           <div class="inscripcion-total-box" id="inscripcion-total-box" aria-live="polite">
             <div class="inscripcion-total-breakdown">
-              <div><span>Matrícula</span><strong id="inscripcion-total-mat">S/ 20.00</strong></div>
+              <div><span>Matrícula</span><strong id="inscripcion-total-mat">S/ 40.00</strong></div>
               <div><span>Mes actual</span><strong id="inscripcion-total-mes">S/ 80.00</strong></div>
               <div><span>Uniforme</span><strong id="inscripcion-total-uni">S/ 0.00</strong></div>
             </div>
             <div class="inscripcion-total-grand">
               <span>Total a cobrar hoy</span>
-              <strong id="inscripcion-total-hoy">S/ 100.00</strong>
+              <strong id="inscripcion-total-hoy">S/ 120.00</strong>
             </div>
           </div>
 
-          <p class="inscripcion-payment-note">El alumno quedará habilitado hasta el fin del mes calendario actual.</p>
+          <p class="inscripcion-payment-note"><span id="inscripcion-validity-hint">El alumno quedará habilitado hasta el fin del mes calendario actual.</span></p>
         </section>
       </div>
 
@@ -1685,9 +1697,9 @@
         <div class="inscripcion-success-actions">
           <a class="btn inscripcion-whatsapp-btn" id="inscripcion-success-wa" href="#" target="_blank" rel="noopener noreferrer" hidden>
             <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#message"></use></svg>
-            <span>Descargar boleta y abrir WhatsApp</span>
+            <span>Enviar boleta al apoderado</span>
           </a>
-          <p class="inscripcion-boleta-hint" id="inscripcion-boleta-hint" hidden>Al tocar, se descarga la imagen de la boleta y se abre directo el WhatsApp del apoderado.</p>
+          <p class="inscripcion-boleta-hint" id="inscripcion-boleta-hint" hidden>Se abrirá el chat del apoderado con el mensaje y su portal. Pega la imagen copiada o adjunta la boleta descargada para enviarla.</p>
           <button type="button" class="btn inscripcion-boleta-share-btn" id="inscripcion-boleta-share" hidden>Compartir imagen (WhatsApp / apps)</button>
           <button type="button" class="btn inscripcion-back" id="inscripcion-boleta-download" hidden>Descargar boleta (PNG)</button>
           <p class="inscripcion-success-no-phone" id="inscripcion-success-no-phone" hidden>No se registró celular de apoderado. Puedes agregarlo luego desde la ficha del alumno.</p>
@@ -1701,14 +1713,15 @@
   <div class="toast" id="toast"></div>
 
   <script src="../js/admin-icons.js?v=20261206b"></script>
-  <script src="../js/admin-sedes.js?v=20261207o"></script>
+  <script src="../js/inscripcion-catalogo.js?v=20261207verano1"></script>
+  <script src="../js/admin-sedes.js?v=20261207verano1"></script>
   <script src="../js/admin-select.js?v=20261207m"></script>
   <script src="../js/admin-excel.js?v=20261207p"></script>
-  <script src="../js/admin.js?v=20261207s"></script>
+  <script src="../js/admin.js?v=20261207verano1"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
   <script src="../js/inscripcion-foto.js?v=20261207q"></script>
-  <script src="../js/inscripcion-boleta.js?v=20261207s"></script>
-  <script src="../js/inscripcion.js?v=20261207r"></script>
+  <script src="../js/inscripcion-boleta.js?v=20261207verano1"></script>
+  <script src="../js/inscripcion.js?v=20261207verano1"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
   <script src="../js/admin-cobranzas.js?v=20261206b"></script>
   <script src="../js/admin-uniformes.js?v=20261206b"></script>

@@ -710,6 +710,8 @@ async function crearAlumno() {
   const grupo = document.getElementById('a-grupo')?.value || null;
   const categoria = document.getElementById('a-categoria')?.value || null;
   const pagoMes = parseFloat(document.getElementById('a-pago-mes').value) || 0;
+  const promotion = window.inscripcionCatalogo?.getPromotion() || null;
+  const trainingGroup = window.inscripcionCatalogo?.getGroup() || null;
   const pagoMat = parseFloat(document.getElementById('a-pago-mat').value) || 0;
   const uniformeQuiere = document.getElementById('a-uniforme-quiere')?.value === 'si';
   const uniformeTipo = document.getElementById('a-uniforme-tipo')?.value || 'completo';
@@ -724,6 +726,13 @@ async function crearAlumno() {
 
   if (!firstNames) {
     const msg = 'Los nombres son obligatorios.';
+    window._lastInscripcionError = msg;
+    showToast(msg, 'error');
+    return false;
+  }
+
+  if (grupo && !trainingGroup) {
+    const msg = 'Revisa la sede, los días y el grupo antes de guardar.';
     window._lastInscripcionError = msg;
     showToast(msg, 'error');
     return false;
@@ -754,8 +763,8 @@ async function crearAlumno() {
 
       // Regla del Mes Calendario: Vencimiento siempre es el último día del mes actual.
       const lastDayOfMonth = new Date(baseYear, baseMonth, 0).getDate();
-      const fecha_vencimiento_str = formatCalendarIsoDate(baseYear, baseMonth, lastDayOfMonth);
-      const fecha_inicio_str = formatCalendarIsoDate(baseYear, baseMonth, baseDay);
+      let fecha_vencimiento_str = formatCalendarIsoDate(baseYear, baseMonth, lastDayOfMonth);
+      let fecha_inicio_str = formatCalendarIsoDate(baseYear, baseMonth, baseDay);
 
       const payload = {
           first_names: firstNames,
@@ -776,138 +785,39 @@ async function crearAlumno() {
           parent_phone_secondary: telefonoAlternativo || null,
           notes: observacion || null,
           tarifa_mensual: pagoMes,
-          enrollment_amount: pagoMat || null
+          enrollment_amount: pagoMat,
+          promotion_id: promotion?.id || null,
+          training_group_id: trainingGroup?.id || null
       };
 
-      let nuevo_alumno_data = null;
-      let lastInsertErr = null;
-      for (let attempt = 0; attempt < 12; attempt++) {
-          const { data, error: insertError } = await window.supabaseClient.from('students').insert(payload).select();
-          if (!insertError) {
-              nuevo_alumno_data = data;
-              lastInsertErr = null;
-              break;
-          }
-          lastInsertErr = insertError;
-          const code = String(insertError.code || '');
-          const errMsg = String(insertError.message || '');
-          if (code === 'PGRST204' || code === '42703') {
-              const missingCol = extractMissingColumnName(insertError);
-              if (missingCol && OPTIONAL_STUDENT_COLUMNS.has(missingCol) && Object.prototype.hasOwnProperty.call(payload, missingCol)) {
-                  console.warn(`Columna opcional "${missingCol}" ausente en students; reintentando sin ella.`);
-                  delete payload[missingCol];
-                  continue;
-              }
-          }
-          if (code === '23502' && errMsg.toLowerCase().includes('horario') && payload.horario == null) {
-              console.warn('students.horario exige NOT NULL; usando "Por asignar".');
-              payload.horario = 'Por asignar';
-              continue;
-          }
-          break;
-      }
-
-      if (lastInsertErr) throw tagInscripcionError(lastInsertErr, 'registrar el alumno');
-
-      const nuevo_alumno = Array.isArray(nuevo_alumno_data) ? nuevo_alumno_data[0] : null;
-      if (!nuevo_alumno?.id) {
-          const missingRowErr = new Error('Supabase no devolvió el alumno creado. Verifica los permisos RLS (SELECT/INSERT) de tu cuenta en students.');
-          missingRowErr._stepLabel = 'registrar el alumno';
-          throw missingRowErr;
-      }
-
-      let codigo_qr = '';
-      try {
-          codigo_qr = await generate_jrs_code(nuevo_alumno.id, nuevo_alumno.full_name, fecha_vencimiento_str);
-          const { error: credErr } = await window.supabaseClient.from('credentials').insert({
-              student_id: nuevo_alumno.id,
-              code: codigo_qr,
-              is_active: true
-          });
-          if (credErr) throw credErr;
-      } catch (e) {
-          await rollbackTableRow('students', 'id', nuevo_alumno.id);
-          throw tagInscripcionError(e, 'generar la credencial QR');
-      }
-
-      // Insertar el total pagado en la inscripción (Matrícula + Primer Mes) en mensualidades
-      const totalPagado = pagoPrimerMes + pagoMat;
-      if (totalPagado > 0) {
-          const { error: pagoErr } = await window.supabaseClient.from('mensualidades').insert({
-              student_id: nuevo_alumno.id,
-              monto: totalPagado,
-              metodo_pago: metodo,
-              fecha_inicio: fecha_inicio_str,
-              fecha_vencimiento: fecha_vencimiento_str
-          });
-          if (pagoErr) {
-              const pagoCode = String(pagoErr.code || '');
-              if (pagoCode === '42P01' || pagoCode === 'PGRST205') {
-                  console.warn('Tabla mensualidades no disponible; se continúa con la inscripción.', pagoErr);
-              } else {
-                  await rollbackTableRow('credentials', 'student_id', nuevo_alumno.id);
-                  await rollbackTableRow('students', 'id', nuevo_alumno.id);
-                  throw tagInscripcionError(pagoErr, 'registrar el pago inicial');
-              }
-          }
-      }
-      
-      // Uniforme: solo si la familia lo pidió. Usa las columnas reales de
-      // uniform_orders (uniform_type, dorsal_name, dorsal_number, color_variant,
-      // amount, is_paid, status) según el esquema de 20260915_uniform_orders.sql.
-      let uniformeDorsalName = null;
-      let uniformeDorsalNumber = null;
-      if (uniformeQuiere) {
-          try {
-              const tipoNecesitaNombre = (uniformeTipo === 'completo' || uniformeTipo === 'polo');
-              const tipoNecesitaNumero = (uniformeTipo === 'completo' || uniformeTipo === 'polo' || uniformeTipo === 'short');
-              uniformeDorsalName = tipoNecesitaNombre
-                  ? (uniformeNombre || firstNames.split(' ')[0] || nombre)
-                  : null;
-              uniformeDorsalNumber = tipoNecesitaNumero ? uniformeNumero : null;
-              await window.supabaseClient.from('uniform_orders').insert({
-                  student_id: nuevo_alumno.id,
-                  uniform_type: uniformeTipo,
-                  dorsal_name: uniformeDorsalName,
-                  dorsal_number: uniformeDorsalNumber,
-                  color_variant: 'salmon_granate',
-                  amount: pagoUni,
-                  is_paid: pagoUni > 0,
-                  status: 'pendiente'
-              });
-          } catch (e) { console.error('No se pudo guardar orden de uniforme', e); }
-      }
+      // Una sola transacción: alumno, credencial, pago y uniformes.
+      const { data: saved, error: saveError } = await window.supabaseClient.rpc('admin_inscribir_alumno', {
+          p_student: payload,
+          p_payment: { matricula: pagoMat, training_amount: pagoPrimerMes, fecha_inicio: fecha_inicio_str, metodo },
+          p_uniform: { quiere: uniformeQuiere, tipo: uniformeTipo, nombre: uniformeNombre, numero: uniformeNumero, monto: pagoUni }
+      });
+      if (saveError) throw tagInscripcionError(saveError, 'guardar la matrícula completa');
+      if (!saved?.student?.id || !saved.code) throw new Error('No se pudo confirmar la matrícula.');
+      const nuevo_alumno = saved.student;
+      const codigo_qr = saved.code;
+      fecha_inicio_str = saved.fecha_inicio;
+      fecha_vencimiento_str = saved.fecha_vencimiento;
+      const uniformeDorsalName = uniformeQuiere ? (uniformeNombre || firstNames.split(' ')[0]) : null;
+      const uniformeDorsalNumber = uniformeQuiere ? uniformeNumero : null;
 
       // Preparar boleta WhatsApp para enlace directo (sin window.open tras awaits)
       const formatterStr = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
-      const mesSiguiente = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+      const mesSiguiente = promotion ? new Date(2027, 2, 1) : new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
       let mesSiguienteStr = formatterStr.format(mesSiguiente);
       mesSiguienteStr = mesSiguienteStr.charAt(0).toUpperCase() + mesSiguienteStr.slice(1);
 
       const sumaTotal = pagoMat + pagoUni + pagoPrimerMes;
       const phoneDigits = telefono.replace(/\D/g, '');
-      const portalUrl = codigo_qr ? getPortalCredentialUrl(codigo_qr) : '';
+      const portalLink = new URL('../portal/', window.location.href);
+      portalLink.searchParams.set(dni ? 'dni' : 'code', dni || codigo_qr);
+      const portalUrl = portalLink.href;
 
-      let whatsappText = `Hola! ⚽ Bienvenidos a la familia *JR Stars*.\n\n`;
-      whatsappText += `👦 *Alumno:* ${nombre}\n`;
-      if (dni) whatsappText += `🪪 *DNI:* ${dni}\n`;
-      const detalleGrupo = [sede, categoria && `Cat. ${categoria}`, horario, turno, grupo && `Grupo ${grupo}`].filter(Boolean).join(' · ');
-      if (detalleGrupo) whatsappText += `🏟️ *Entrenamiento:* ${detalleGrupo}\n`;
-      if (uniformeQuiere) {
-          const uniPartes = [uniformeTipo, uniformeDorsalName && `Polo: ${uniformeDorsalName}`, uniformeDorsalNumber !== null && `#${uniformeDorsalNumber}`].filter(Boolean).join(' · ');
-          whatsappText += `👕 *Uniforme:* ${uniPartes}\n`;
-      }
-      whatsappText += `\n🧾 *Boleta de Inscripción:*\n`;
-      if (pagoMat > 0) whatsappText += `✅ Matrícula: S/ ${pagoMat.toFixed(2)}\n`;
-      if (pagoUni > 0) whatsappText += `✅ Uniforme: S/ ${pagoUni.toFixed(2)}\n`;
-      if (pagoPrimerMes > 0) whatsappText += `✅ Entrenamiento (Mes actual): S/ ${pagoPrimerMes.toFixed(2)}\n`;
-      whatsappText += `*Total Abonado:* S/ ${sumaTotal.toFixed(2)} (${metodo})\n\n`;
-      whatsappText += `🗓️ Su próxima mensualidad regular (S/ ${pagoMes.toFixed(2)}) corresponde al mes de *${mesSiguienteStr}* (tienen hasta el 15 de cada mes para cancelar).\n`;
-      if (portalUrl) {
-          whatsappText += `\n🔗 *Portal del Jugador (acceso directo):*\n${portalUrl}\n`;
-      }
-      whatsappText += `\n📎 Te comparto también la imagen de tu boleta y ficha para que confirmes que todos los datos están correctos.\n`;
-      whatsappText += `¡A darle con todo en los entrenamientos! 🌟`;
+      const whatsappText = `Hola, te compartimos la boleta de matrícula de ${nombre}. ⚽\nPortal del Jugador: ${portalUrl}\n¡Bienvenidos a JR Stars!`;
 
       let whatsappUrl = '';
       if (phoneDigits) {
@@ -917,6 +827,8 @@ async function crearAlumno() {
       window._lastInscripcionResult = {
           studentId: nuevo_alumno.id,
           codigoQr: codigo_qr,
+          promotion: saved.plan,
+          trainingGroup,
           portalUrl,
           whatsappText,
           nombre,
@@ -1094,6 +1006,7 @@ async function guardarEdicionAlumno(event) {
     turno: document.getElementById('edit-turno').value || null,
     horario: document.getElementById('edit-horario').value || null,
     grupo: val('edit-grupo') || null,
+    training_group_id: window.inscripcionCatalogo?.findGroup(val('edit-sede'),val('edit-grupo'),val('edit-horario'))?.id || null,
     categoria: val('edit-categoria') || null
   };
 
@@ -1192,6 +1105,7 @@ function aplicarFiltrosPagos() {
     const searchable = normalizeAdminSearch(`${a.full_name || ''} ${a.first_names || ''} ${a.last_names || ''} ${a.dni || ''} ${a.codigo_legacy || ''}`);
     if (q && !searchable.includes(q)) return false;
     // Filtro por chip
+    if (chipActivo === 'lxs') return a.horario === 'LXS';
     if (chipActivo === 'lmv') return a.horario === 'LMV';
     if (chipActivo === 'mjs') return a.horario === 'MJS';
     if (chipActivo === 'al-dia') return a.is_active && (a.dias_restantes ?? -1) > 0;
@@ -1782,7 +1696,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ── ASISTENCIA GLOBAL (CALENDARIO MAESTRO) ────────────
 const CAL_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const CAL_DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
-const CAL_SCHEDULE = { 'LMV': [1, 3, 5], 'MJS': [2, 4, 6] };
+const CAL_SCHEDULE = { 'LMV': [1, 3, 5], 'LXS': [1, 3, 6], 'MJS': [2, 4, 6] };
 
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();

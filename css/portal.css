@@ -1095,3 +1095,13 @@ body.portal-player-view .portal-shell {
     animation: none;
   }
 }
+/* La foto conserva su tamaño; la solicitud funciona con ratón, teclado y toque. */
+.pc-photo{position:relative;flex-shrink:0}
+.pc-photo-button{display:block;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer}
+.pc-photo-button .pc-avatar{display:block;object-fit:cover}
+.pc-photo-button:focus-visible{outline:3px solid #e3ad48;outline-offset:4px}
+.pc-photo-request{display:none;position:absolute;top:calc(100% + 8px);left:0;width:210px;padding:12px;background:#fff;color:#091d45;border:2px solid #c7a900;border-radius:12px;font-size:14px;line-height:1.4;z-index:10;box-shadow:0 8px 24px #0004;text-decoration:none}
+.pc-photo-request strong{display:block}
+.pc-photo:hover .pc-photo-request,.pc-photo:focus-within .pc-photo-request,.pc-photo.is-open .pc-photo-request{display:block}
+
+.pc-training-note{margin:8px 0 0;font-size:13px;line-height:1.5;color:#cbd5e1}
