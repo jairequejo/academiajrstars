@@ -1,9 +1,10 @@
-// Foto carné opcional: cámara en vivo con marco carné, ajuste opt-in con 1 dedo y pellizco (pinch-to-zoom).
+// Foto carné opcional: autorización previa en Paso 1 y vista de cámara en pantalla completa sin scroll.
 (() => {
   const panel = document.getElementById('inscripcion-foto');
   if (!panel) return;
 
   const byId = (id) => document.getElementById(id);
+  const dialog = byId('inscripcion-dialog');
   const fotoSheet = byId('foto-sheet');
   const openSheetBtn = byId('foto-open-sheet');
   const closeSheetBtn = byId('foto-sheet-close');
@@ -16,6 +17,7 @@
   const badge = byId('foto-badge');
   const stage = byId('foto-stage');
   const stageHint = byId('foto-stage-hint');
+  const idlePlaceholder = byId('foto-idle-placeholder');
   const editBar = byId('foto-edit-bar');
   const canvas = byId('foto-canvas');
   const context = canvas.getContext('2d');
@@ -23,6 +25,7 @@
   const status = byId('foto-status');
   const input = byId('foto-archivo');
   const captureInput = byId('foto-captura-nativa');
+  const idleControls = byId('foto-idle-controls');
   const liveControls = byId('foto-live-controls');
   const reviewActions = byId('foto-review-actions');
   const zoomOut = byId('foto-zoom-out');
@@ -32,10 +35,8 @@
   const camera = byId('foto-camera');
   const shutter = byId('foto-shutter');
   const flipBtn = byId('foto-flip');
-  const cancelCamBtn = byId('foto-cancel-cam');
   const use = byId('foto-use');
   const retake = byId('foto-retake');
-  const remove = byId('foto-remove');
   const retry = byId('foto-retry');
   const download = byId('foto-download');
   const successStatus = byId('inscripcion-success-photo');
@@ -50,8 +51,9 @@
   let cameraPending = false;
   let writing = false;
   let facingMode = 'environment';
+  let statusOverride = '';
 
-  // Estado del recorte táctil: inactivo al navegar (scroll libre); activo solo al pulsar "Ajustar encuadre".
+  // Estado del recorte táctil: activo al pulsar "Ajustar" en revisión.
   let zoomVal = 1;
   let panX = 0;
   let panY = 0;
@@ -62,14 +64,42 @@
   let pinchStart = null;
 
   const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
-  const say = (message) => {
+
+  function setFullscreenLock(active) {
+    const lock = Boolean(active);
+    dialog?.classList.toggle('is-foto-fullscreen', lock);
+    document.documentElement.classList.toggle('is-foto-fullscreen-lock', lock);
+  }
+
+  function say(message) {
     status.textContent = message;
-  };
+    if (fotoSheet && !fotoSheet.hidden) {
+      statusOverride = message;
+      if (stageHint) stageHint.textContent = message;
+    }
+  }
 
   function setBadge(text, state = '') {
     if (!badge) return;
     badge.textContent = text;
     badge.className = `inscripcion-photo-badge${state ? ` is-${state}` : ''}`;
+  }
+
+  function syncConsentUi() {
+    const allowed = Boolean(consent?.checked);
+    if (openSheetBtn) {
+      openSheetBtn.disabled = !allowed;
+      openSheetBtn.textContent = selected ? 'Cambiar foto' : 'Tomar foto';
+    }
+    if (launcherHint) {
+      if (!allowed) {
+        launcherHint.textContent = 'Marca la autorización del apoderado para activar la cámara.';
+      } else if (selected) {
+        launcherHint.textContent = 'Foto carné confirmada. Se guardará al inscribir.';
+      } else {
+        launcherHint.textContent = 'Listo. Toca «Tomar foto» para abrir la cámara en pantalla completa.';
+      }
+    }
   }
 
   function requireConsent() {
@@ -81,7 +111,8 @@
     if (consentBox) {
       consentBox._attTimer = window.setTimeout(() => consentBox.classList.remove('is-attention'), 1800);
     }
-    say('Primero marca la casilla de autorización del apoderado para activar la cámara o subir una foto.');
+    syncConsentUi();
+    say('Primero marca la autorización del apoderado para activar la cámara.');
     consent.focus();
     return false;
   }
@@ -96,8 +127,9 @@
     if (editToggle) {
       editToggle.classList.toggle('is-active', editing);
       editToggle.setAttribute('aria-pressed', String(editing));
-      editToggle.textContent = editing ? 'Listo · Bloquear encuadre' : 'Ajustar encuadre';
+      editToggle.textContent = editing ? 'Listo' : 'Ajustar';
     }
+    statusOverride = '';
     controls();
   }
 
@@ -115,9 +147,9 @@
     video.srcObject = null;
     video.hidden = true;
     video.classList.remove('is-mirrored');
-    shutter.hidden = true;
+    if (shutter) shutter.disabled = false;
     cameraPending = false;
-    camera.disabled = false;
+    if (camera) camera.disabled = false;
   }
 
   function draw() {
@@ -142,8 +174,6 @@
       }
       if (miniPlaceholder) miniPlaceholder.hidden = true;
       if (quickRemoveBtn) quickRemoveBtn.hidden = false;
-      if (openSheetBtn) openSheetBtn.textContent = 'Cambiar o encuadrar foto';
-      if (launcherHint) launcherHint.textContent = 'Foto carné confirmada. Se guardará al inscribir.';
     } else {
       if (miniPreview) {
         miniPreview.removeAttribute('src');
@@ -151,26 +181,34 @@
       }
       if (miniPlaceholder) miniPlaceholder.hidden = false;
       if (quickRemoveBtn) quickRemoveBtn.hidden = true;
-      if (openSheetBtn) openSheetBtn.textContent = 'Tomar o elegir foto';
-      if (launcherHint) launcherHint.textContent = 'Abre la cámara con marco carné o elige una foto.';
     }
+    syncConsentUi();
   }
 
   function openSheet() {
-    if (!fotoSheet) return;
+    if (!requireConsent() || !fotoSheet) return;
+    statusOverride = '';
     fotoSheet.hidden = false;
+    setFullscreenLock(true);
+    if (source && !stream) draw();
     controls();
     setTimeout(() => {
-      (consent.checked ? camera : consent)?.focus({ preventScroll: true });
+      const target = stream ? shutter : (source ? use : camera);
+      target?.focus({ preventScroll: true });
     }, 30);
   }
 
   function closeSheet({ keepConfirmed = true } = {}) {
     setEditing(false);
     stopCamera();
+    statusOverride = '';
     if (fotoSheet) fotoSheet.hidden = true;
+    setFullscreenLock(false);
     if (!keepConfirmed || !selected) {
-      clearImage();
+      source = null;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (!keepConfirmed) selected = '';
+      invalidate();
     } else {
       controls();
       syncLauncher();
@@ -180,7 +218,7 @@
 
   function invalidate() {
     selected = '';
-    use.textContent = 'Confirmar foto ✓';
+    if (use) use.textContent = 'Confirmar foto ✓';
     stage.classList.remove('is-approved');
     panel.classList.remove('is-approved');
     if (stream) {
@@ -195,29 +233,39 @@
 
   function controls() {
     const hasStream = !!stream;
-    const hasSource = !!source;
-    stage.hidden = !hasSource && !hasStream;
-    liveControls.hidden = !hasStream;
-    reviewActions.hidden = !hasSource || hasStream;
-    use.hidden = !hasSource || hasStream;
-    if (editToggle) editToggle.hidden = !hasSource || hasStream;
-    retake.hidden = !hasSource || hasStream;
-    remove.hidden = !hasSource || hasStream;
-    if (editBar) editBar.hidden = !editing || !hasSource || hasStream;
+    const hasSource = !!source && !hasStream;
+    const mode = hasStream ? 'live' : (hasSource ? (editing ? 'adjust' : 'review') : 'idle');
+
+    if (fotoSheet) fotoSheet.dataset.fotoMode = mode;
+    stage.hidden = false;
+    if (idlePlaceholder) idlePlaceholder.hidden = hasStream || hasSource;
+    canvas.hidden = !hasSource;
+    video.hidden = !hasStream;
+
+    if (idleControls) idleControls.hidden = hasStream || hasSource;
+    if (liveControls) liveControls.hidden = !hasStream;
+    if (reviewActions) reviewActions.hidden = !hasSource;
+    if (flipBtn) flipBtn.hidden = hasSource;
+    if (retake) retake.hidden = !hasSource;
+    if (use) use.hidden = !hasSource;
+    if (editToggle) editToggle.hidden = !hasSource;
+    if (editBar) editBar.hidden = !(hasSource && editing);
 
     if (stageHint) {
-      if (hasStream) {
-        stageHint.textContent = 'Encuadra el rostro dentro del óvalo';
-        stageHint.hidden = false;
-      } else if (hasSource && editing) {
-        stageHint.textContent = 'Arrastra con 1 dedo o pellizca con 2 para hacer zoom';
-        stageHint.hidden = false;
-      } else if (hasSource && !selected) {
-        stageHint.textContent = 'Toca «Confirmar foto ✓» o «Ajustar encuadre»';
-        stageHint.hidden = false;
+      if (statusOverride) {
+        stageHint.textContent = statusOverride;
+      } else if (mode === 'live') {
+        stageHint.textContent = 'Encuadra el rostro en el óvalo';
+      } else if (mode === 'adjust') {
+        stageHint.textContent = 'Arrastra o pellizca para encuadrar';
+      } else if (mode === 'review') {
+        stageHint.textContent = '¿Quedó bien? Confirma o ajusta';
       } else {
-        stageHint.hidden = true;
+        stageHint.textContent = facingMode === 'user'
+          ? 'Cámara frontal · Pulsa Activar cámara'
+          : 'Pulsa Activar cámara';
       }
+      stageHint.hidden = false;
     }
   }
 
@@ -225,6 +273,7 @@
     if (!requireConsent() || cameraPending) return;
     setEditing(false);
     stopCamera();
+    statusOverride = '';
     const token = version;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       captureInput.click();
@@ -232,7 +281,7 @@
     }
     cameraPending = true;
     camera.disabled = true;
-    say('Permite el acceso a la cámara para encuadrar la foto carné.');
+    say('Permite el acceso a la cámara…');
     try {
       const acquired = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -242,7 +291,7 @@
           height: { ideal: 1706 },
         },
       });
-      if (token !== version || !consent.checked || !byId('inscripcion-dialog').open) {
+      if (token !== version || !consent.checked || !dialog?.open) {
         acquired.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -252,12 +301,11 @@
       video.classList.toggle('is-mirrored', facingMode === 'user');
       await video.play();
       if (token !== version) return;
-      shutter.hidden = false;
-      shutter.disabled = false;
+      if (shutter) shutter.disabled = false;
+      statusOverride = '';
       invalidate();
       controls();
-      stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      say('Coloca el rostro dentro del óvalo y los hombros en la guía. Luego pulsa «Tomar foto».');
+      status.textContent = 'Cámara activa. Encuadra el rostro en el óvalo y pulsa el botón para tomar la foto.';
     } catch (error) {
       if (token !== version) return;
       stopCamera();
@@ -265,8 +313,8 @@
       byId('foto-native').hidden = false;
       say(
         error.name === 'NotAllowedError'
-          ? 'La cámara está bloqueada. Puedes permitirla en tu navegador o elegir una foto.'
-          : 'No se pudo abrir la cámara en directo. Puedes elegir una foto o usar la cámara del celular.',
+          ? 'Permiso bloqueado. Habilita la cámara o usa Galería.'
+          : 'No se pudo abrir la cámara aquí. Usa Galería o Cámara móvil.',
       );
     } finally {
       if (token === version) {
@@ -284,10 +332,11 @@
     }
     setEditing(false);
     stopCamera();
+    statusOverride = '';
     const token = version;
     const objectUrl = URL.createObjectURL(file);
     loading = true;
-    say('Preparando la imagen…');
+    say('Preparando imagen…');
     try {
       const image = new Image();
       image.src = objectUrl;
@@ -296,14 +345,14 @@
       if (image.naturalWidth < 120 || image.naturalHeight < 160) throw new Error('small');
       source = image;
       resetCropState();
+      statusOverride = '';
       invalidate();
       draw();
       controls();
-      stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      say('Revisa la foto. Si necesitas moverla o acercarla, toca «Ajustar encuadre».');
+      status.textContent = 'Foto lista para revisar. Pulsa Ajustar o Confirmar foto.';
     } catch {
       if (token === version) {
-        say('No pudimos abrir esta imagen. Prueba otra foto más grande en JPG o PNG.');
+        say('No pudimos abrir esa imagen. Prueba otra en JPG o PNG.');
       }
     } finally {
       URL.revokeObjectURL(objectUrl);
@@ -315,17 +364,19 @@
 
   flipBtn?.addEventListener('click', () => {
     facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    if (stream) {
+      openLiveCamera();
+    } else {
+      statusOverride = '';
+      controls();
+      status.textContent = facingMode === 'user' ? 'Cámara frontal seleccionada.' : 'Cámara trasera seleccionada.';
+    }
+  });
+
+  retake?.addEventListener('click', () => {
+    statusOverride = '';
     openLiveCamera();
   });
-
-  cancelCamBtn?.addEventListener('click', () => {
-    stopCamera();
-    invalidate();
-    controls();
-    say(source ? 'Cámara cerrada. Puedes confirmar o ajustar la foto actual.' : 'Cámara cerrada. Puedes registrar al alumno sin foto.');
-  });
-
-  retake?.addEventListener('click', openLiveCamera);
 
   byId('foto-native').addEventListener('click', () => {
     if (requireConsent()) captureInput.click();
@@ -344,7 +395,7 @@
 
   shutter.addEventListener('click', () => {
     if (!video.videoWidth || !video.videoHeight) {
-      say('Espera un segundo a que la cámara termine de enfocar.');
+      say('Espera un segundo a que la cámara enfoque…');
       return;
     }
     const shot = document.createElement('canvas');
@@ -360,11 +411,12 @@
     stopCamera();
     source = shot;
     resetCropState();
+    statusOverride = '';
     setEditing(false);
     invalidate();
     draw();
     controls();
-    say('Revisa la foto y pulsa «Confirmar foto ✓», o toca «Ajustar encuadre» para acomodarla.');
+    status.textContent = 'Foto capturada. Pulsa Ajustar o Confirmar foto.';
   });
 
   editToggle?.addEventListener('click', () => {
@@ -373,11 +425,9 @@
       invalidate();
     }
     setEditing(!editing);
-    say(
-      editing
-        ? 'Modo ajuste activado: mueve la foto con 1 dedo o pellizca con 2 dedos para acercar.'
-        : 'Encuadre bloqueado para bajar la pantalla sin mover la foto. Pulsa «Confirmar foto ✓» cuando esté lista.',
-    );
+    status.textContent = editing
+      ? 'Modo ajuste activado: mueve con 1 dedo o pellizca con 2.'
+      : 'Encuadre listo. Pulsa Confirmar foto.';
   });
 
   const stepZoom = (delta) => {
@@ -396,10 +446,10 @@
     invalidate();
     draw();
     controls();
-    say('Foto centrada en el marco carné.');
+    status.textContent = 'Foto centrada en el marco carné.';
   });
 
-  // Gestos multi-touch (1 dedo arrastra, 2 dedos pellizcan para hacer zoom) activos SOLO en modo edición
+  // Gestos multi-touch (1 dedo arrastra, 2 dedos pellizcan para hacer zoom) activos SOLO en modo Ajustar
   const getDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -485,21 +535,18 @@
     if (selected.length > 250000) selected = canvas.toDataURL('image/jpeg', 0.6);
     if (selected.length > 250000) {
       selected = '';
-      say('La foto pesa demasiado. Prueba acercar un poco más o usar un fondo más liso.');
+      say('La foto pesa demasiado. Prueba acercar un poco más.');
       return;
     }
     consentAt = new Date().toISOString();
     stage.classList.add('is-approved');
     panel.classList.add('is-approved');
-    controls();
-    use.textContent = 'Foto lista ✓';
     setBadge('Foto lista ✓', 'ok');
     syncLauncher();
-    say('Foto carné lista. Se guardará en la ficha al finalizar la inscripción.');
-    if (fotoSheet) {
-      fotoSheet.hidden = true;
-      openSheetBtn?.focus({ preventScroll: true });
-    }
+    if (fotoSheet) fotoSheet.hidden = true;
+    setFullscreenLock(false);
+    openSheetBtn?.focus({ preventScroll: true });
+    status.textContent = 'Foto carné confirmada. Se guardará al inscribir.';
   });
 
   function clearImage() {
@@ -509,14 +556,14 @@
     selected = '';
     consentAt = null;
     loading = false;
+    statusOverride = '';
     resetCropState();
     context.clearRect(0, 0, canvas.width, canvas.height);
     invalidate();
     controls();
-    say('Puedes registrar al alumno sin foto.');
+    status.textContent = 'Puedes registrar al alumno sin foto.';
   }
 
-  remove.addEventListener('click', clearImage);
   openSheetBtn?.addEventListener('click', openSheet);
   closeSheetBtn?.addEventListener('click', () => closeSheet({ keepConfirmed: true }));
   quickRemoveBtn?.addEventListener('click', clearImage);
@@ -524,7 +571,8 @@
   consent.addEventListener('change', () => {
     consentBox?.classList.remove('is-attention');
     if (consent.checked) {
-      say('Autorización marcada. Ya puedes abrir la cámara con marco o elegir una foto.');
+      syncConsentUi();
+      status.textContent = 'Autorización marcada. Ya puedes abrir la cámara con marco.';
     } else {
       clearImage();
     }
@@ -537,11 +585,15 @@
       controls();
     }
   });
-  window.addEventListener('pagehide', stopCamera);
-  byId('inscripcion-dialog').addEventListener('close', () => {
+  window.addEventListener('pagehide', () => {
+    stopCamera();
+    setFullscreenLock(false);
+  });
+  dialog?.addEventListener('close', () => {
     setEditing(false);
     stopCamera();
     if (fotoSheet) fotoSheet.hidden = true;
+    setFullscreenLock(false);
     controls();
   });
 
@@ -609,6 +661,9 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   });
 
+  // Sincronización inicial
+  syncLauncher();
+
   window.inscripcionFoto = {
     save,
     showResult,
@@ -620,8 +675,7 @@
     validate() {
       if ((source && !selected) || loading || cameraPending) {
         openSheet();
-        say('Confirma con «Confirmar foto ✓» o pulsa «Quitar foto» para continuar sin ella.');
-        status.focus();
+        say('Confirma la foto o toca X para volver.');
         return false;
       }
       return true;
@@ -629,6 +683,7 @@
     stop() {
       setEditing(false);
       stopCamera();
+      setFullscreenLock(false);
       controls();
     },
     reset() {
@@ -637,6 +692,7 @@
       consentBox?.classList.remove('is-attention');
       byId('foto-native').hidden = true;
       if (fotoSheet) fotoSheet.hidden = true;
+      setFullscreenLock(false);
       lastStudentId = null;
       successStatus.hidden = true;
       retry.hidden = true;

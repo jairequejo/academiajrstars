@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin.css?v=20261207p">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207o">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207q">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1257,11 +1257,15 @@
                   <strong>Foto carné</strong>
                   <span class="inscripcion-photo-badge" id="foto-badge">Opcional</span>
                 </div>
-                <p id="foto-launcher-hint">Abre la cámara con marco carné o elige una foto.</p>
+                <p id="foto-launcher-hint">Marca la autorización del apoderado para activar la cámara.</p>
               </div>
             </div>
+            <label class="inscripcion-photo-consent" id="foto-consent-box">
+              <input type="checkbox" id="foto-consent">
+              <span>El apoderado autoriza guardar la foto en la ficha del alumno.</span>
+            </label>
             <div class="inscripcion-photo-launcher-actions">
-              <button type="button" class="btn inscripcion-photo-btn-camera" id="foto-open-sheet">Tomar o elegir foto</button>
+              <button type="button" class="btn inscripcion-photo-btn-camera" id="foto-open-sheet" disabled>Tomar foto</button>
               <button type="button" class="btn inscripcion-photo-btn-remove" id="foto-quick-remove" hidden>Quitar</button>
             </div>
           </div>
@@ -1592,69 +1596,70 @@
       </div>
     </form>
 
-    <div class="inscripcion-foto-sheet" id="foto-sheet" role="dialog" aria-modal="true" aria-labelledby="foto-summary" hidden>
-      <div class="inscripcion-foto-sheet-head">
-        <div class="inscripcion-photo-title-wrap">
-          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
-          <h3 id="foto-summary">Foto carné del alumno</h3>
-        </div>
-        <button type="button" class="inscripcion-close" id="foto-sheet-close" aria-label="Volver sin cambiar foto"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#close"></use></svg></button>
-      </div>
-      <div class="inscripcion-foto-sheet-body">
-        <section class="inscripcion-photo" id="inscripcion-foto">
-          <div class="inscripcion-photo-body">
-            <p>Tómala con la cámara usando el marco guía o elige una foto. También puedes continuar sin foto.</p>
-            <label class="inscripcion-photo-consent" id="foto-consent-box">
-              <input type="checkbox" id="foto-consent">
-              <span>El apoderado autoriza guardar esta foto en la ficha del alumno.</span>
-            </label>
-            <div id="foto-tools">
-              <div class="inscripcion-photo-actions">
-                <button type="button" class="btn inscripcion-photo-btn-camera" id="foto-camera">
-                  <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
-                  <span>Abrir cámara con marco</span>
-                </button>
-                <button type="button" class="btn" id="foto-choose">Elegir foto de galería</button>
-                <button type="button" class="btn" id="foto-native" hidden>Usar cámara del celular</button>
-              </div>
-              <input id="foto-archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-              <input id="foto-captura-nativa" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
-              <div class="inscripcion-photo-stage" id="foto-stage" hidden>
-                <canvas id="foto-canvas" width="480" height="640" aria-label="Vista previa del recorte de la foto carné"></canvas>
-                <video id="foto-video" autoplay muted playsinline hidden aria-label="Cámara para foto carné"></video>
-                <svg class="inscripcion-photo-guide" viewBox="0 0 480 640" aria-hidden="true">
-                  <path class="inscripcion-photo-shade" fill-rule="evenodd" d="M0 0h480v640H0zM240 104c-64 0-112 62-112 146s48 146 112 146 112-62 112-146-48-146-112-146zM78 588v-46c0-92 324-92 324 0v46z"/>
-                  <path class="inscripcion-photo-corners" d="M26 96V26h70M384 26h70v70M454 544v70h-70M96 614H26v-70"/>
-                  <ellipse class="inscripcion-photo-oval" cx="240" cy="250" rx="112" ry="146"/>
-                  <line class="inscripcion-photo-eyeline" x1="138" y1="238" x2="342" y2="238"/>
-                  <path class="inscripcion-photo-shoulders" d="M78 588v-46c0-92 324-92 324 0v46"/>
-                </svg>
-                <span class="inscripcion-photo-stage-hint" id="foto-stage-hint">Encuadra el rostro dentro del óvalo</span>
-                <div class="inscripcion-photo-edit-bar" id="foto-edit-bar" hidden>
-                  <button type="button" id="foto-zoom-out" aria-label="Alejar foto">−</button>
-                  <button type="button" id="foto-reset-crop">Centrar</button>
-                  <button type="button" id="foto-zoom-in" aria-label="Acercar foto">+</button>
-                </div>
-              </div>
-              <div class="inscripcion-photo-live-actions" id="foto-live-controls" hidden>
-                <button type="button" class="btn inscripcion-primary" id="foto-shutter">Tomar foto</button>
-                <div class="inscripcion-photo-actions">
-                  <button type="button" class="btn" id="foto-flip">Cambiar cámara ↻</button>
-                  <button type="button" class="btn" id="foto-cancel-cam">Cerrar cámara</button>
-                </div>
-              </div>
-              <div class="inscripcion-photo-actions" id="foto-review-actions" hidden>
-                <button type="button" class="btn inscripcion-primary" id="foto-use" hidden>Confirmar foto ✓</button>
-                <button type="button" class="btn inscripcion-photo-btn-edit" id="foto-edit-toggle" hidden aria-pressed="false">Ajustar encuadre</button>
-                <button type="button" class="btn" id="foto-retake" hidden>Tomar otra vez</button>
-                <button type="button" class="btn" id="foto-remove" hidden>Quitar foto</button>
-              </div>
-            </div>
-            <p id="foto-status" role="status" aria-live="polite" tabindex="-1">Puedes registrar al alumno sin foto.</p>
-            <p class="inscripcion-field-hint">La foto se recorta en formato carné (480 × 640) y se guarda al finalizar. No se incluye en el borrador local.</p>
+    <div class="inscripcion-foto-sheet" id="foto-sheet" data-foto-mode="idle" role="dialog" aria-modal="true" aria-label="Cámara para foto carné" hidden>
+      <section class="inscripcion-photo foto-cam-shell" id="inscripcion-foto">
+        <div class="foto-cam-topbar">
+          <button type="button" class="foto-corner-btn" id="foto-sheet-close" aria-label="Cerrar cámara">
+            <svg class="admin-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+          <div class="foto-cam-pill" id="foto-stage-hint" role="status" aria-live="polite">Pulsa Activar cámara</div>
+          <div class="foto-cam-top-right">
+            <button type="button" class="foto-corner-btn" id="foto-flip" aria-label="Cambiar cámara" title="Cambiar cámara">
+              <svg class="admin-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>
+            </button>
+            <button type="button" class="foto-corner-pill" id="foto-retake" hidden>Otra foto</button>
           </div>
-        </section>
-      </div>
+        </div>
+
+        <div class="foto-cam-viewport">
+          <div class="inscripcion-photo-stage foto-cam-stage" id="foto-stage">
+            <div class="foto-cam-idle" id="foto-idle-placeholder">
+              <svg class="admin-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+              <span>Marco foto carné</span>
+            </div>
+            <canvas id="foto-canvas" width="480" height="640" aria-label="Vista previa de la foto carné" hidden></canvas>
+            <video id="foto-video" autoplay muted playsinline hidden aria-label="Cámara para foto carné"></video>
+            <svg class="inscripcion-photo-guide" viewBox="0 0 480 640" aria-hidden="true">
+              <path class="inscripcion-photo-shade" fill-rule="evenodd" d="M0 0h480v640H0zM240 104c-64 0-112 62-112 146s48 146 112 146 112-62 112-146-48-146-112-146zM78 588v-46c0-92 324-92 324 0v46z"/>
+              <path class="inscripcion-photo-corners" d="M26 96V26h70M384 26h70v70M454 544v70h-70M96 614H26v-70"/>
+              <ellipse class="inscripcion-photo-oval" cx="240" cy="250" rx="112" ry="146"/>
+              <line class="inscripcion-photo-eyeline" x1="138" y1="238" x2="342" y2="238"/>
+              <path class="inscripcion-photo-shoulders" d="M78 588v-46c0-92 324-92 324 0v46"/>
+            </svg>
+            <div class="inscripcion-photo-edit-bar" id="foto-edit-bar" hidden>
+              <button type="button" id="foto-zoom-out" aria-label="Alejar foto">−</button>
+              <button type="button" id="foto-reset-crop">Centrar</button>
+              <button type="button" id="foto-zoom-in" aria-label="Acercar foto">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="foto-cam-dock">
+          <div class="foto-dock-idle" id="foto-idle-controls">
+            <button type="button" class="foto-corner-pill foto-gallery-btn" id="foto-choose">Galería</button>
+            <button type="button" class="btn foto-activate-btn" id="foto-camera">
+              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+              <span>Activar cámara</span>
+            </button>
+            <button type="button" class="foto-corner-pill" id="foto-native" hidden>Cámara móvil</button>
+          </div>
+
+          <div class="foto-dock-live" id="foto-live-controls" hidden>
+            <button type="button" class="foto-shutter-btn" id="foto-shutter" aria-label="Tomar foto">
+              <span></span>
+            </button>
+          </div>
+
+          <div class="foto-dock-review" id="foto-review-actions" hidden>
+            <button type="button" class="btn foto-adjust-btn" id="foto-edit-toggle" aria-pressed="false">Ajustar</button>
+            <button type="button" class="btn foto-confirm-btn" id="foto-use">Confirmar foto ✓</button>
+          </div>
+        </div>
+
+        <input id="foto-archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <input id="foto-captura-nativa" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+        <p class="sr-only" id="foto-status" role="status" aria-live="polite" tabindex="-1"></p>
+      </section>
     </div>
 
     <section class="inscripcion-success" id="inscripcion-success" hidden aria-labelledby="inscripcion-success-title">
@@ -1694,7 +1699,7 @@
   <script src="../js/admin-excel.js?v=20261207p"></script>
   <script src="../js/admin.js?v=20261207p"></script>
   <script src="../js/alumno-ficha.js?v=20261206b"></script>
-  <script src="../js/inscripcion-foto.js?v=20261207p"></script>
+  <script src="../js/inscripcion-foto.js?v=20261207q"></script>
   <script src="../js/inscripcion-boleta.js?v=20261207o"></script>
   <script src="../js/inscripcion.js?v=20261207o"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
