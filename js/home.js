@@ -160,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.addEventListener('click', event => {
+        if (event.target.closest('[data-jota-player]')) return;
         const stage = event.target.closest('[data-jota-epic]');
         if (!stage) return;
         stage.classList.remove('is-boost');
@@ -1122,6 +1123,16 @@ function renderCard(d) {
         </div>
       </section>`;
 
+    const bannerPlaylist = estadoPago === 'al-dia'
+        ? (streak >= 4
+            ? ['siuu', 'trofeo', 'lamine', 'six-seven', 'dribling', 'dominadas']
+            : ['trofeo', 'lamine', 'siuu', 'six-seven', 'dribling', 'dominadas'])
+        : (estadoPago === 'en-plazo'
+            ? ['dribling', 'dominadas', 'regate', 'lamine', 'saludo']
+            : ['saludo', 'muecas', 'dribling']);
+    const bannerFirstSlug = bannerPlaylist[0];
+    const bannerFirstLabel = (window.JOTA_CLIPS && window.JOTA_CLIPS[bannerFirstSlug]) || bannerFirstSlug;
+
     wrap.innerHTML = `
       <article class="epic-card" id="ficha-jugador" aria-labelledby="ficha-nombre">
         ${playerPanel}
@@ -1212,12 +1223,16 @@ function renderCard(d) {
           </details>` : ''}
 
           <section class="pc-share-banner" aria-label="Compartir progreso del jugador">
-            <div class="jota-epic-stage jota-epic-stage--banner" data-jota-epic title="Toca para celebrar con Jota">
+            <div class="jota-epic-stage jota-epic-stage--banner" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="${bannerPlaylist.join(',')}" title="Toca para cambiar la celebración de Jota">
               <span class="jota-epic-ring" aria-hidden="true"></span>
               <span class="jota-spark jota-spark--1" aria-hidden="true"></span>
               <span class="jota-spark jota-spark--2" aria-hidden="true"></span>
-              <img class="pc-share-jota jota-epic-img" src="../img/jota-celebra.webp" alt="Jota celebrando el progreso" width="560" height="711">
+              <img class="pc-share-jota jota-epic-img" src="../img/jota-anim/${bannerFirstSlug}.webp" alt="Jota celebrando el progreso" width="384" height="384">
               <span class="jota-epic-shadow" aria-hidden="true"></span>
+              <button type="button" class="jota-switch-pill jota-switch-pill--banner" data-jota-next aria-label="Cambiar animación de Jota">
+                <strong data-jota-label>${escapePortalHtml(bannerFirstLabel)}</strong>
+                <span class="jota-switch-icon" aria-hidden="true">↻</span>
+              </button>
             </div>
             <div class="pc-share-copy">
               <span>Carta oficial JR Stars</span>
@@ -1234,6 +1249,9 @@ function renderCard(d) {
     // Los números entran contando y el anillo se llena: refuerzo breve, sin
     // retrasar la lectura ni mover nada de sitio.
     animarContadores(wrap);
+    if (typeof window.initJotaPlayers === 'function') {
+        window.initJotaPlayers(wrap);
+    }
     requestAnimationFrame(() => {
         const aro = wrap.querySelector('.pc-anillo-fill');
         if (aro) aro.classList.add('is-on');

@@ -17,8 +17,8 @@
   <link rel="icon" href="../img/escudo-192.png" type="image/png" sizes="192x192">
   <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../css/player-card.css?v=20261207c">
-  <link rel="stylesheet" href="../css/portal.css?v=20261207c">
+  <link rel="stylesheet" href="../css/player-card.css?v=20261207e">
+  <link rel="stylesheet" href="../css/portal.css?v=20261207e">
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
 </head>
 
@@ -100,15 +100,19 @@
               <span>PORTAL DEL JUGADOR · 2026</span>
             </a>
 
-            <div class="jota-epic-stage jota-epic-stage--gate" data-jota-epic title="Toca para celebrar con Jota">
+            <div class="jota-epic-stage jota-epic-stage--gate" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="saludo,lamine,siuu,trofeo,dribling,six-seven,dominadas,regate,muecas" title="Toca para cambiar la animación de Jota">
               <span class="jota-epic-ring" aria-hidden="true"></span>
               <span class="jota-epic-ring-inner" aria-hidden="true"></span>
               <span class="jota-spark jota-spark--1" aria-hidden="true"></span>
               <span class="jota-spark jota-spark--2" aria-hidden="true"></span>
               <span class="jota-spark jota-spark--3" aria-hidden="true"></span>
               <span class="jota-spark jota-spark--4" aria-hidden="true"></span>
-              <img class="jota-epic-img" src="../img/jota-celebra.webp" alt="Jota, mascota de JR Stars celebrando" width="560" height="711">
+              <img class="jota-epic-img" src="../img/jota-anim/saludo.webp" alt="Jota animado, mascota de JR Stars" width="384" height="384">
               <span class="jota-epic-shadow" aria-hidden="true"></span>
+              <button type="button" class="jota-switch-pill jota-switch-pill--portal" data-jota-next aria-label="Cambiar animación de Jota">
+                <span><strong data-jota-label>Saludo</strong> · Cambiar truco</span>
+                <span class="jota-switch-icon" aria-hidden="true">↻</span>
+              </button>
             </div>
 
             <div class="portal-stage-copy">
@@ -123,9 +127,9 @@
           <div class="portal-gate-box">
             <div class="portal-gate-heading">
               <h1 id="gate-title">DNI<br><span class="gate-tag">DEL JUGADOR</span></h1>
-              <div class="jota-epic-stage jota-epic-stage--mobile" data-jota-epic>
+              <div class="jota-epic-stage jota-epic-stage--mobile" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="saludo,lamine,siuu,six-seven,dribling,trofeo" title="Toca a Jota">
                 <span class="jota-epic-ring" aria-hidden="true"></span>
-                <img class="jota-epic-img" src="../img/jota-celebra.webp" alt="Jota" width="560" height="711">
+                <img class="jota-epic-img" src="../img/jota-anim/saludo.webp" alt="Jota animado" width="384" height="384">
                 <span class="jota-epic-shadow" aria-hidden="true"></span>
               </div>
             </div>
@@ -266,7 +270,8 @@
 
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
-  <script src="../js/home.js?v=20261207c"></script>
+  <script src="../js/jota-anim.js?v=20261207e"></script>
+  <script src="../js/home.js?v=20261207e"></script>
 
   <script>
     (function () {
