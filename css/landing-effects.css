@@ -419,7 +419,7 @@ p {
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: min(860px, 100svh);
+  min-height: 100svh;
   background: var(--midnight);
   color: #ffffff;
   overflow: hidden;
@@ -1238,7 +1238,7 @@ em {
   }
 
   .hero {
-    min-height: min(760px, 100svh);
+    min-height: 100svh;
     align-items: flex-end;
   }
 
