@@ -36,8 +36,8 @@
   <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" href="./fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./img/hero-jr-stars-horizontal.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-jr-stars-horizontal-1280.avif 1280w, ./img/hero-jr-stars-horizontal.avif 2055w" imagesizes="100vw" fetchpriority="high">
-  <link rel="preload" href="./img/hero-jr-stars-vertical.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-jr-stars-vertical-720.avif 720w, ./img/hero-jr-stars-vertical.avif 1122w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" href="./img/hero-horizontal-2055-fast.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" imagesizes="100vw" fetchpriority="high">
+  <link rel="preload" href="./img/hero-vertical-1122-fast.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" imagesizes="100vw" fetchpriority="high">
   <link rel="stylesheet" href="./css/landing-effects.css?v=20261207n">
   <script type="application/ld+json">
 {
@@ -188,7 +188,7 @@
 
   <header class="site-header" id="site-header">
     <a class="brand" href="#inicio">
-      <img src="./img/escudo-192.png" alt="Escudo JR Stars" width="42" height="52" decoding="async">
+      <img src="./img/escudo-ui.webp" alt="Escudo JR Stars" width="42" height="52" decoding="async">
       <span class="brand-copy"><strong>JR STARS</strong><small>Academia de fútbol</small></span>
     </a>
     <nav class="desktop-nav" aria-label="Navegación principal">
@@ -211,7 +211,7 @@
   <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Menú móvil" hidden>
     <div class="mobile-nav-head">
       <a class="brand" href="#inicio">
-        <img src="./img/escudo-192.png" alt="Escudo JR Stars" width="36" height="44" decoding="async">
+        <img src="./img/escudo-ui.webp" alt="Escudo JR Stars" width="36" height="44" decoding="async">
         <span class="brand-copy"><strong>JR STARS</strong><small>Cajamarca</small></span>
       </a>
       <button class="mobile-nav-close" id="mobile-nav-close" type="button" aria-label="Cerrar menú de navegación">
@@ -241,11 +241,11 @@
     <section class="hero" id="inicio" aria-labelledby="hero-title">
       <div class="hero-media" aria-hidden="true">
         <picture>
-          <source media="(max-width: 680px)" type="image/avif" srcset="./img/hero-jr-stars-vertical-720.avif 720w, ./img/hero-jr-stars-vertical.avif 1122w" sizes="100vw">
-          <source media="(max-width: 680px)" type="image/webp" srcset="./img/hero-jr-stars-vertical-720.webp 720w, ./img/hero-jr-stars-vertical.webp 1122w" sizes="100vw">
-          <source media="(min-width: 681px)" type="image/avif" srcset="./img/hero-jr-stars-horizontal-1280.avif 1280w, ./img/hero-jr-stars-horizontal.avif 2055w" sizes="100vw">
-          <source media="(min-width: 681px)" type="image/webp" srcset="./img/hero-jr-stars-horizontal-1280.webp 1280w, ./img/hero-jr-stars-horizontal.webp 2055w" sizes="100vw">
-          <img src="./img/hero-jr-stars-horizontal.webp" alt="" width="2055" height="765" fetchpriority="high" decoding="async">
+          <source media="(max-width: 680px)" type="image/avif" srcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" sizes="100vw">
+          <source media="(max-width: 680px)" type="image/webp" srcset="./img/hero-vertical-720-fast.webp 720w, ./img/hero-vertical-1122-fast.webp 1122w" sizes="100vw">
+          <source media="(min-width: 681px)" type="image/avif" srcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" sizes="100vw">
+          <source media="(min-width: 681px)" type="image/webp" srcset="./img/hero-horizontal-1280-fast.webp 1280w, ./img/hero-horizontal-2055-fast.webp 2055w" sizes="100vw">
+          <img src="./img/hero-horizontal-2055-fast.webp" alt="" width="2055" height="765" fetchpriority="high" decoding="async">
         </picture>
       </div>
       <div class="hero-inner">
@@ -271,10 +271,10 @@
           <h2 id="propuesta-title">EL JUEGO NOS<br><em>HACE EQUIPO.</em></h2>
           <p class="section-intro">Fútbol formativo para niños y niñas en Cajamarca. Un espacio para aprender, compartir y disfrutar la cancha.</p>
         </div>
-        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
+        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
           <div class="jota-halo" aria-hidden="true"></div>
           <div class="jota-visual" data-jota-visual>
-            <img src="./img/jota-anim/dribling-poster.webp" alt="Jota con balón, mascota estrella de JR Stars" width="384" height="384" loading="lazy" decoding="async">
+            <img src="./img/jota-landing/dribling-poster.webp" alt="Jota con balón, mascota estrella de JR Stars" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
             <canvas aria-hidden="true"></canvas>
           </div>
         </figure>
@@ -346,9 +346,9 @@
             <h2 id="visita-title">CONÓCENOS<br><em>DE CERCA.</em></h2>
             <p class="visit-lead">Conversa con nosotros antes de decidir.</p>
           </div>
-          <figure class="jota-visit" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="saludo,lamine,six-seven,siuu,trofeo">
+          <figure class="jota-visit" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="saludo,lamine,six-seven,siuu,trofeo">
             <div class="jota-visual" data-jota-visual>
-              <img src="./img/jota-anim/saludo-poster.webp" alt="Jota saludando a las familias" width="384" height="384" loading="lazy" decoding="async">
+              <img src="./img/jota-landing/saludo-poster.webp" alt="Jota saludando a las familias" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
               <canvas aria-hidden="true"></canvas>
             </div>
           </figure>
@@ -391,9 +391,9 @@
         <p class="eyebrow eyebrow-dark"><span></span>Resolvemos tus dudas</p>
         <h2 id="preguntas-title">ANTES DE<br><em>EMPEZAR.</em></h2>
         <p class="faq-intro">Respuestas claras para tomar una buena decisión en familia.</p>
-        <figure class="jota-faq" data-jota-player data-jota-base="./img/jota-anim/" data-jota-playlist="muecas,saludo,six-seven">
+        <figure class="jota-faq" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="muecas,saludo,six-seven">
           <div class="jota-visual" data-jota-visual>
-            <img src="./img/jota-anim/muecas-poster.webp" alt="Jota resolviendo dudas frecuentes" width="384" height="384" loading="lazy" decoding="async">
+            <img src="./img/jota-landing/muecas-poster.webp" alt="Jota resolviendo dudas frecuentes" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
             <canvas aria-hidden="true"></canvas>
           </div>
         </figure>
@@ -427,8 +427,8 @@
   <footer class="site-footer">
     <div class="footer-brand">
       <picture>
-        <source type="image/webp" srcset="./img/escudo-128.webp">
-        <img src="./img/escudo-192.png" alt="Escudo JR Stars" width="128" height="128" decoding="async">
+        <source type="image/webp" srcset="./img/escudo-ui.webp">
+        <img src="./img/escudo-ui.webp" alt="Escudo JR Stars" width="128" height="128" decoding="async">
       </picture>
       <div><strong>JR STARS</strong><span>Sangre de Campeón · Cajamarca</span></div>
     </div>
@@ -455,15 +455,20 @@
     const menuToggle = document.getElementById('mobile-menu-toggle');
     const menuClose = document.getElementById('mobile-nav-close');
     const menuDrawer = document.getElementById('mobile-nav-drawer');
+    const mobileViewport = window.matchMedia('(max-width: 680px)');
+    let scrollFrame = 0;
 
     const updateScrollUi = () => {
-      header.classList.toggle('is-scrolled', window.scrollY > 24);
-      const isMobileViewport = window.matchMedia('(max-width: 680px)').matches;
+      scrollFrame = 0;
+      const isScrolled = window.scrollY > 24;
+      const isMobileViewport = mobileViewport.matches;
       const menuOpen = !menuDrawer.hidden;
-      const pastHero = hero.getBoundingClientRect().bottom <= header.offsetHeight;
-      const visitRect = visitSection.getBoundingClientRect();
-      const inVisit = visitRect.top < window.innerHeight * 0.85 && visitRect.bottom > header.offsetHeight;
+      const headerHeight = isMobileViewport ? header.offsetHeight : 0;
+      const pastHero = isMobileViewport && hero.getBoundingClientRect().bottom <= headerHeight;
+      const visitRect = isMobileViewport ? visitSection.getBoundingClientRect() : null;
+      const inVisit = visitRect && visitRect.top < window.innerHeight * 0.85 && visitRect.bottom > headerHeight;
       const ctaVisible = isMobileViewport && !menuOpen && pastHero && !inVisit;
+      header.classList.toggle('is-scrolled', isScrolled);
       mobileCta.classList.toggle('is-visible', ctaVisible);
       mobileCta.setAttribute('aria-hidden', ctaVisible ? 'false' : 'true');
       mobileCta.tabIndex = ctaVisible ? 0 : -1;
@@ -509,12 +514,15 @@
       }
     });
 
-    window.addEventListener('scroll', updateScrollUi, { passive: true });
+    const scheduleScrollUi = () => {
+      if (!scrollFrame) scrollFrame = window.requestAnimationFrame(updateScrollUi);
+    };
+    window.addEventListener('scroll', scheduleScrollUi, { passive: true });
     window.addEventListener('resize', () => {
       if (!window.matchMedia('(max-width: 980px)').matches && !menuDrawer.hidden) {
         setMenuOpen(false);
       }
-      updateScrollUi();
+      scheduleScrollUi();
     });
     updateScrollUi();
 
@@ -529,6 +537,6 @@
       window.dispatchEvent(new CustomEvent('jrstars:whatsapp-click', { detail: { placement: link.dataset.waLocation } }));
     }));
   </script>
-  <script src="./js/jota-landing.js?v=20261207-loop4" defer></script>
+  <script src="./js/jota-landing.js?v=20261208-speed1" defer></script>
 </body>
 </html>

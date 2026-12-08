@@ -7,6 +7,8 @@
     if (!sheetCache.has(url)) {
       sheetCache.set(url, new Promise((resolve, reject) => {
         const image = new Image();
+        image.decoding = 'async';
+        image.fetchPriority = 'low';
         image.onload = () => resolve(image);
         image.onerror = () => {
           sheetCache.delete(url);
@@ -42,6 +44,7 @@
     let elapsed = 0;
     let startTime = 0;
     let animationFrame = 0;
+    let frameTimer = 0;
     let drawnFrame = -1;
     let requestId = 0;
 
@@ -71,12 +74,18 @@
         boundary += sequence.durations[frame];
       }
       draw(frame);
-      animationFrame = window.requestAnimationFrame(tick);
+      // Dormir hasta el siguiente dibujo: conserva los tiempos sin 60 consultas/s.
+      frameTimer = window.setTimeout(() => {
+        frameTimer = 0;
+        animationFrame = window.requestAnimationFrame(tick);
+      }, Math.max(1, boundary - elapsed));
     }
 
     function suspend() {
       if (active) elapsed = (performance.now() - startTime) % duration;
       window.cancelAnimationFrame(animationFrame);
+      window.clearTimeout(frameTimer);
+      frameTimer = 0;
       animationFrame = 0;
       active = false;
       updateControls();
@@ -139,7 +148,7 @@
     updateControls();
   }
 
-  fetch('./img/jota-anim/sequences.json?v=20261207-loop4')
+  fetch('./img/jota-landing/sequences.json?v=20261208-speed1')
     .then(response => {
       if (!response.ok) throw new Error('No se pudo cargar el catálogo de Jota.');
       return response.json();
