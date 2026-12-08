@@ -1,4 +1,4 @@
-/* Un gesto al aparecer; el último cuadro queda quieto hasta que se pulse. */
+/* Animación continua de Jota, sin controles ni rótulos en la landing. */
 (() => {
   'use strict';
   const sheetCache = new Map();
@@ -24,12 +24,8 @@
     const image = player.querySelector('img');
     const visual = player.querySelector('[data-jota-visual]');
     const canvas = player.querySelector('canvas');
-    const replay = player.querySelector('[data-jota-replay]');
-    const next = player.querySelector('[data-jota-next]');
-    const label = player.querySelector('[data-jota-label]');
-    const status = player.querySelector('[data-jota-status]');
     const context = canvas && canvas.getContext('2d');
-    if (!image || !visual || !context || !replay || !next || !label || !playlist.length) return;
+    if (!image || !visual || !context || !playlist.length) return;
 
     canvas.width = canvas.height = catalog.cell;
     const base = new URL(player.dataset.jotaBase || './img/jota-anim/', document.baseURI);
@@ -53,12 +49,6 @@
       player.dataset.jotaCurrent = playlist[index];
       player.dataset.jotaPlaying = String(active);
       player.dataset.jotaState = failed ? 'error' : loading ? 'loading' : requested ? 'playing' : started ? 'ended' : 'ready';
-      replay.disabled = loading || requested;
-      replay.textContent = failed ? 'Reintentar' : loading ? 'Cargando…' : requested ? 'En movimiento' : started ? 'Repetir' : 'Animar';
-      replay.setAttribute('aria-label', failed ? 'Reintentar animación de Jota' : 'Volver a animar a Jota');
-      next.disabled = loading;
-      next.setAttribute('aria-label', 'Ver otro gesto de Jota');
-      status.hidden = !failed;
     }
 
     function draw(frame) {
@@ -73,7 +63,7 @@
     }
 
     function tick(now) {
-      elapsed = Math.min(duration, now - startTime);
+      elapsed = (now - startTime) % duration;
       let frame = 0;
       let boundary = sequence.durations[0];
       while (frame < sequence.frames - 1 && elapsed >= boundary) {
@@ -81,18 +71,11 @@
         boundary += sequence.durations[frame];
       }
       draw(frame);
-      if (elapsed >= duration) {
-        active = false;
-        requested = false;
-        animationFrame = 0;
-        updateControls();
-        return;
-      }
       animationFrame = window.requestAnimationFrame(tick);
     }
 
     function suspend() {
-      if (active) elapsed = Math.min(duration, performance.now() - startTime);
+      if (active) elapsed = (performance.now() - startTime) % duration;
       window.cancelAnimationFrame(animationFrame);
       animationFrame = 0;
       active = false;
@@ -114,7 +97,6 @@
       const slug = playlist[index];
       sequence = catalog.clips[slug];
       duration = sequence.durations.reduce((sum, value) => sum + value, 0);
-      label.textContent = sequence.label;
       image.alt = `Jota, mascota de JR Stars: ${sequence.label}`;
       elapsed = 0;
       started = true;
@@ -146,11 +128,6 @@
       else resume();
     }
 
-    replay.addEventListener('click', () => { if (!requested && !loading) void play(); });
-    next.addEventListener('click', () => { if (!loading) void play(true); });
-    player.addEventListener('click', event => {
-      if (!event.target.closest('button') && !requested && !loading) void play();
-    });
     document.addEventListener('visibilitychange', checkVisibility);
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(([entry]) => {
@@ -162,16 +139,11 @@
     updateControls();
   }
 
-  fetch('./img/jota-anim/sequences.json?v=20261207-once')
+  fetch('./img/jota-anim/sequences.json?v=20261207-loop4')
     .then(response => {
       if (!response.ok) throw new Error('No se pudo cargar el catálogo de Jota.');
       return response.json();
     })
     .then(catalog => document.querySelectorAll('[data-jota-player]').forEach(player => bindPlayer(player, catalog)))
-    .catch(() => document.querySelectorAll('[data-jota-player]').forEach(player => {
-      const status = player.querySelector('[data-jota-status]');
-      status.hidden = false;
-      player.querySelector('[data-jota-replay]').disabled = true;
-      player.querySelector('[data-jota-next]').disabled = true;
-    }));
+    .catch(() => {}); // Mantener los pósters si falla la descarga del catálogo.
 })();
