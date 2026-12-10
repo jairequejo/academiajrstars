@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="google-site-verification" content="FDpzV94gUvq7RdoOxzkBrmeDq7VjH__WRxQDn2jEYv4">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function () {
+      var hash = window.location.hash || '';
+      var search = window.location.search || '';
+      var isAuthHash = /(?:^|[#&])(access_token=|error_code=)/.test(hash) &&
+        /(?:^|[#&])(type=(?:invite|recovery)|error_code=otp_expired|error=access_denied)/.test(hash);
+      var isAuthQuery = /(?:^|[?&])type=(?:invite|recovery)(?:&|$)/.test(search);
+      if (isAuthHash || isAuthQuery) {
+        window.location.replace('./admin/login.html' + search + hash);
+      }
+    })();
+  </script>
   <title>Academia de Fútbol en Cajamarca | JR Stars</title>
   <meta name="description" content="Academia de fútbol en Cajamarca para niños y jóvenes. Conoce JR Stars y consulta por WhatsApp el grupo, sede y horario disponibles.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -271,10 +283,10 @@
           <h2 id="propuesta-title">EL JUEGO NOS<br><em>HACE EQUIPO.</em></h2>
           <p class="section-intro">Fútbol formativo para niños y niñas en Cajamarca. Un espacio para aprender, compartir y disfrutar la cancha.</p>
         </div>
-        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
+        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="pase,cabezazo,atajada,dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
           <div class="jota-halo" aria-hidden="true"></div>
           <div class="jota-visual" data-jota-visual>
-            <img src="./img/jota-landing/dribling-poster.webp" alt="Jota con balón, mascota estrella de JR Stars" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
+            <img src="./img/jota-landing/pase-poster.webp" alt="Jota dando un pase de balón" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
             <canvas aria-hidden="true"></canvas>
           </div>
         </figure>
@@ -346,9 +358,9 @@
             <h2 id="visita-title">CONÓCENOS<br><em>DE CERCA.</em></h2>
             <p class="visit-lead">Conversa con nosotros antes de decidir.</p>
           </div>
-          <figure class="jota-visit" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="saludo,lamine,six-seven,siuu,trofeo">
+          <figure class="jota-visit" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="atajada,saludo,lamine,six-seven,siuu,trofeo">
             <div class="jota-visual" data-jota-visual>
-              <img src="./img/jota-landing/saludo-poster.webp" alt="Jota saludando a las familias" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
+              <img src="./img/jota-landing/atajada-poster.webp" alt="Jota atrapando el balón" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
               <canvas aria-hidden="true"></canvas>
             </div>
           </figure>
@@ -391,7 +403,7 @@
         <p class="eyebrow eyebrow-dark"><span></span>Resolvemos tus dudas</p>
         <h2 id="preguntas-title">ANTES DE<br><em>EMPEZAR.</em></h2>
         <p class="faq-intro">Respuestas claras para tomar una buena decisión en familia.</p>
-        <figure class="jota-faq" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="muecas,saludo,six-seven">
+        <figure class="jota-faq" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="muecas,cabezazo,saludo,six-seven">
           <div class="jota-visual" data-jota-visual>
             <img src="./img/jota-landing/muecas-poster.webp" alt="Jota resolviendo dudas frecuentes" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
             <canvas aria-hidden="true"></canvas>
@@ -537,6 +549,6 @@
       window.dispatchEvent(new CustomEvent('jrstars:whatsapp-click', { detail: { placement: link.dataset.waLocation } }));
     }));
   </script>
-  <script src="./js/jota-landing.js?v=20261208-speed1" defer></script>
+  <script src="./js/jota-landing.js?v=20261209-more1" defer></script>
 </body>
 </html>
