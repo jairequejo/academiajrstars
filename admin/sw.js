@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261209b';
+const ADMIN_VERSION = '20261210a';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -26,24 +26,27 @@ const ADMIN_SHELL = [
   './icons/red-white/pwa-admin-192.png',
   './icons/red-white/pwa-admin-512.png',
   './icons/red-white/pwa-admin-maskable-512.png',
-  '../css/theme.css?v=20261206b',
-  '../css/admin.css?v=20261209b',
-  '../css/admin_original.css?v=20261206b',
-  '../css/admin-icons.css?v=20261206b',
-  '../css/inscripcion.css?v=20261209b',
+  '../css/theme.css?v=20261210a',
+  '../css/admin.css?v=20261210a',
+  '../css/admin_original.css?v=20261210a',
+  '../css/admin-icons.css?v=20261210a',
+  '../css/admin-uniformes.css?v=20261210a',
+  '../css/inscripcion.css?v=20261210a',
+  '../css/alumno-ficha.css?v=20261210a',
   '../js/supabaseClient.js',
-  '../js/inscripcion-catalogo.js?v=20261209b',
-  '../js/admin-sedes.js?v=20261207o',
-  '../js/admin-select.js?v=20261207m',
-  '../js/admin-excel.js?v=20261207p',
-  '../js/admin.js?v=20261209b',
-  '../js/inscripcion.js?v=20261209b',
-  '../js/inscripcion-foto.js?v=20261207q',
-  '../js/inscripcion-boleta.js?v=20261209b',
-  '../js/alumno-ficha.js?v=20261209b',
-  '../css/alumno-ficha.css?v=20261206b',
-  '../js/admin-configuracion.js?v=20261206b',
-  '../js/admin-cobranzas.js?v=20261209b',
+  '../js/admin-icons.js?v=20261210a',
+  '../js/inscripcion-catalogo.js?v=20261210a',
+  '../js/admin-sedes.js?v=20261210a',
+  '../js/admin-select.js?v=20261210a',
+  '../js/admin-excel.js?v=20261210a',
+  '../js/admin.js?v=20261210a',
+  '../js/inscripcion.js?v=20261210a',
+  '../js/inscripcion-foto.js?v=20261210a',
+  '../js/inscripcion-boleta.js?v=20261210a',
+  '../js/alumno-ficha.js?v=20261210a',
+  '../js/admin-configuracion.js?v=20261210a',
+  '../js/admin-cobranzas.js?v=20261210a',
+  '../js/admin-uniformes.js?v=20261210a',
   '../js/lib/supabase-2.115.0.js',
   '../js/lib/html5-qrcode-2.3.8.min.js'
 ].map(assetUrl);

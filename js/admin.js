@@ -165,19 +165,247 @@ function updateInicioHeader(now = new Date()) {
   if (statFechaEl) statFechaEl.textContent = formatFechaCortaEs(now);
 }
 
+function getAdminLimaParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+  const get = (type) => Number(parts.find(p => p.type === type)?.value || 0);
+  return {
+    year: get('year') || date.getFullYear(),
+    month: get('month') || (date.getMonth() + 1),
+    day: get('day') || date.getDate()
+  };
+}
+
+function setDashText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(text);
+}
+
 async function loadStats() {
   const hoy = new Date();
   updateInicioHeader(hoy);
   try {
-    const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+    const { year, month, day } = getAdminLimaParts(hoy);
+    const hoyStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const monthStartIso = `${year}-${String(month).padStart(2, '0')}-01T00:00:00-05:00`;
 
-    const { count: totalAlumnos } = await window.supabaseClient.from('students').select('id', {count: 'exact', head: true}).eq('is_active', true);
-    const { count: presentesHoy } = await window.supabaseClient.from('attendance').select('id', {count: 'exact', head: true}).gte('created_at', `${hoyStr}T00:00:00`).lte('created_at', `${hoyStr}T23:59:59`);
+    const safeQuery = (promise) => Promise.resolve(promise).catch(err => ({ data: null, error: err }));
 
-    document.getElementById('s-total').textContent = totalAlumnos || 0;
-    document.getElementById('s-presentes').textContent = presentesHoy || 0;
-    document.getElementById('s-ausentes').textContent = Math.max(0, (totalAlumnos || 0) - (presentesHoy || 0));
-    document.getElementById('s-fecha').textContent = formatFechaCortaEs(hoy);
+    const [
+      studentsRes,
+      attRes,
+      mensualidadesRes,
+      debtsRes,
+      uniformsRes,
+      coachesRes,
+      sedesRes
+    ] = await Promise.all([
+      safeQuery(window.supabaseClient.from('students').select('id, full_name, sede, valid_until, is_active').eq('is_active', true)),
+      safeQuery(window.supabaseClient.from('attendance').select('id', { count: 'exact', head: true }).gte('created_at', `${hoyStr}T00:00:00-05:00`).lte('created_at', `${hoyStr}T23:59:59-05:00`)),
+      safeQuery(window.supabaseClient.from('mensualidades').select('monto').gte('created_at', monthStartIso)),
+      safeQuery(window.supabaseClient.from('student_debts').select('id, total_amount, paid_amount, remaining_amount, status').in('status', ['pendiente', 'parcial'])),
+      safeQuery(window.supabaseClient.from('uniform_orders').select('id').eq('status', 'pendiente')),
+      safeQuery(window.supabaseClient.rpc('admin_list_entrenadores')),
+      safeQuery(window.supabaseClient.from('sedes').select('nombre, alias').eq('is_active', true).order('nombre'))
+    ]);
+
+    const activos = Array.isArray(studentsRes?.data) ? studentsRes.data : [];
+    const totalAlumnos = activos.length;
+    const presentesHoy = attRes?.count || 0;
+
+    setDashText('s-total', totalAlumnos);
+    setDashText('s-presentes', presentesHoy);
+    setDashText('s-ausentes', Math.max(0, totalAlumnos - presentesHoy));
+    setDashText('s-fecha', formatFechaCortaEs(hoy));
+
+    const alDiaCount = activos.filter(s => isCajaPaidThisMonth(s, hoy)).length;
+    const pendientesCount = Math.max(0, totalAlumnos - alDiaCount);
+    setDashText('dash-al-dia', alDiaCount);
+    setDashText('dash-pendientes', pendientesCount);
+
+    const pagosMes = Array.isArray(mensualidadesRes?.data) ? mensualidadesRes.data : [];
+    const recaudadoMes = pagosMes.reduce((sum, row) => sum + (Number(row.monto) || 0), 0);
+    setDashText('dash-recaudado-mes', `S/ ${recaudadoMes.toFixed(2)}`);
+
+    // Deudas abiertas (tolerante si la tabla aún no existe)
+    const debtsErrMsg = String(debtsRes?.error?.message || '').toLowerCase();
+    const debtsMissing = Boolean(debtsRes?.error) && (
+      String(debtsRes?.error?.code || '') === '42P01'
+      || String(debtsRes?.error?.code || '') === 'PGRST205'
+      || debtsErrMsg.includes('student_debts')
+    );
+    const openDebts = (!debtsRes?.error && Array.isArray(debtsRes?.data))
+      ? debtsRes.data.filter(d => {
+        const rem = d.remaining_amount != null
+          ? Number(d.remaining_amount)
+          : Math.max(0, Number(d.total_amount || 0) - Number(d.paid_amount || 0));
+        return rem > 0;
+      })
+      : [];
+    const deudasMonto = openDebts.reduce((sum, d) => {
+      const rem = d.remaining_amount != null
+        ? Number(d.remaining_amount)
+        : Math.max(0, Number(d.total_amount || 0) - Number(d.paid_amount || 0));
+      return sum + (Number.isFinite(rem) ? rem : 0);
+    }, 0);
+    setDashText('dash-deudas-monto', debtsMissing ? '—' : `S/ ${deudasMonto.toFixed(2)}`);
+    setDashText('dash-deudas-count', debtsMissing
+      ? 'Migración pendiente'
+      : `${openDebts.length} ${openDebts.length === 1 ? 'pendiente' : 'pendientes'}`);
+
+    // Uniformes por pedir (lote mínimo 6)
+    const uniformesPend = (!uniformsRes?.error && Array.isArray(uniformsRes?.data)) ? uniformsRes.data.length : 0;
+    setDashText('dash-uniformes-pend', uniformesPend);
+    if (uniformesPend >= 6) {
+      setDashText('dash-uniformes-estado', `Lote listo (${uniformesPend}/6+)`);
+    } else if (uniformesPend > 0) {
+      setDashText('dash-uniformes-estado', `Faltan ${6 - uniformesPend} para lote de 6`);
+    } else {
+      setDashText('dash-uniformes-estado', 'Sin pedidos por pedir');
+    }
+
+    // Entrenadores y nómina del mes
+    const coachesList = (!coachesRes?.error && Array.isArray(coachesRes?.data)) ? coachesRes.data : [];
+    const activeCoaches = coachesList.filter(c => c.is_active !== false);
+    const coachesPorPagar = activeCoaches.filter(c => {
+      const pactado = Number(c.pago_mensual || 0);
+      const pagado = Number(c.pagado_mes_actual || 0);
+      return pactado > 0 && pagado < pactado - 0.01;
+    });
+    const coachesPorPagarTotal = coachesPorPagar.reduce((sum, c) => {
+      return sum + Math.max(0, Number(c.pago_mensual || 0) - Number(c.pagado_mes_actual || 0));
+    }, 0);
+    const coachesPactadoTotal = activeCoaches.reduce((sum, c) => sum + Math.max(0, Number(c.pago_mensual || 0)), 0);
+
+    setDashText('dash-entrenadores-count', activeCoaches.length);
+    if (coachesRes?.error) {
+      setDashText('dash-entrenadores-nomina', 'Nómina no disponible');
+    } else if (coachesPorPagarTotal > 0) {
+      setDashText('dash-entrenadores-nomina', `S/ ${coachesPorPagarTotal.toFixed(2)} por pagar`);
+    } else if (coachesPactadoTotal > 0) {
+      setDashText('dash-entrenadores-nomina', 'Nómina del mes al día');
+    } else {
+      setDashText('dash-entrenadores-nomina', 'Sin sueldo pactado');
+    }
+
+    // Alertas accionables
+    const alertsEl = document.getElementById('dash-alerts-list');
+    if (alertsEl) {
+      const alerts = [];
+      if (pendientesCount > 0) {
+        alerts.push({
+          tone: 'is-danger',
+          title: `${pendientesCount} ${pendientesCount === 1 ? 'alumno falta pagar' : 'alumnos faltan pagar'} este mes`,
+          desc: 'Revisa el ciclo del 1 al 15, cobra directo o envía recordatorio por WhatsApp.',
+          btnLabel: 'Ir a Cobranzas',
+          action: "window.openCobranzasTab ? window.openCobranzasTab('pendientes') : goTo('cobranzas')"
+        });
+      }
+      if (openDebts.length > 0) {
+        alerts.push({
+          tone: 'is-danger',
+          title: `${openDebts.length} ${openDebts.length === 1 ? 'saldo pendiente' : 'saldos pendientes'} (S/ ${deudasMonto.toFixed(2)})`,
+          desc: 'Deudas abiertas por matrícula, uniforme o abonos parciales.',
+          btnLabel: 'Ver deudas',
+          action: "window.openCobranzasTab ? window.openCobranzasTab('deudas') : goTo('cobranzas')"
+        });
+      }
+      if (uniformesPend >= 6) {
+        alerts.push({
+          tone: 'is-ok',
+          title: `Lote de uniformes listo (${uniformesPend} prendas)`,
+          desc: 'Ya alcanzaste el mínimo de 6 prendas para enviar el pedido al proveedor.',
+          btnLabel: 'Enviar lote',
+          action: "goTo('uniformes')"
+        });
+      } else if (uniformesPend > 0) {
+        alerts.push({
+          tone: '',
+          title: `${uniformesPend} ${uniformesPend === 1 ? 'uniforme por pedir' : 'uniformes por pedir'}`,
+          desc: `Faltan ${6 - uniformesPend} prenda(s) para completar el lote mínimo de 6.`,
+          btnLabel: 'Ver uniformes',
+          action: "goTo('uniformes')"
+        });
+      }
+      if (coachesPorPagar.length > 0) {
+        alerts.push({
+          tone: 'is-danger',
+          title: `${coachesPorPagar.length} ${coachesPorPagar.length === 1 ? 'entrenador por pagar' : 'entrenadores por pagar'} (S/ ${coachesPorPagarTotal.toFixed(2)})`,
+          desc: 'Registra pagos de nómina del mes y consulta su historial.',
+          btnLabel: 'Ir a Entrenadores',
+          action: "goTo('entrenadores')"
+        });
+      }
+
+      if (!alerts.length) {
+        alertsEl.innerHTML = `
+          <div class="dash-alert-card is-ok">
+            <div class="dash-alert-copy">
+              <strong>Todo en orden hoy</strong>
+              <span>No hay cobranzas urgentes, saldos abiertos ni nómina pendiente este mes.</span>
+            </div>
+          </div>`;
+      } else {
+        alertsEl.innerHTML = alerts.map(item => `
+          <div class="dash-alert-card ${item.tone}">
+            <div class="dash-alert-copy">
+              <strong>${escapeAdminHtml(item.title)}</strong>
+              <span>${escapeAdminHtml(item.desc)}</span>
+            </div>
+            <button type="button" class="btn btn-outline" onclick="${item.action}">${escapeAdminHtml(item.btnLabel)} →</button>
+          </div>`).join('');
+      }
+    }
+
+    // Resumen por sede
+    const sedesGrid = document.getElementById('dash-sedes-grid');
+    if (sedesGrid) {
+      const sedeMap = new Map();
+      if (!sedesRes?.error && Array.isArray(sedesRes?.data)) {
+        sedesRes.data.forEach(s => {
+          const key = s.nombre || '';
+          if (key && !sedeMap.has(key)) {
+            sedeMap.set(key, { raw: key, label: s.alias || s.nombre, total: 0, alDia: 0 });
+          }
+        });
+      }
+      activos.forEach(st => {
+        const key = (st.sede || '').trim() || 'Sin sede';
+        if (!sedeMap.has(key)) {
+          const alias = key === 'Sin sede' ? 'Sin sede asignada' : (window.adminSedes?.getAlias?.(key) || key);
+          sedeMap.set(key, { raw: key === 'Sin sede' ? '' : key, label: alias, total: 0, alDia: 0 });
+        }
+        const bucket = sedeMap.get(key);
+        bucket.total += 1;
+        if (isCajaPaidThisMonth(st, hoy)) bucket.alDia += 1;
+      });
+
+      const sedeRows = [...sedeMap.values()].filter(b => b.total > 0 || b.raw !== '');
+      if (!sedeRows.length) {
+        sedesGrid.innerHTML = '<div class="dash-empty-note">Aún no hay alumnos activos asignados a sedes.</div>';
+      } else {
+        sedesGrid.innerHTML = sedeRows.map(b => {
+          const faltan = Math.max(0, b.total - b.alDia);
+          const safeArg = escapeAdminHtml(b.raw).replace(/'/g, '&#39;');
+          return `
+            <article class="dash-sede-card">
+              <h3>${escapeAdminHtml(b.label)}</h3>
+              <div class="dash-sede-stats">
+                <div><strong>${b.total}</strong><span>Activos</span></div>
+                <div><strong style="color:#15803d;">${b.alDia}</strong><span>Al día</span></div>
+                <div><strong style="color:${faltan > 0 ? '#b91c1c' : '#0f172a'};">${faltan}</strong><span>Faltan pagar</span></div>
+              </div>
+              <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.openCobranzasForSede ? window.openCobranzasForSede('${safeArg}') : goTo('cobranzas')">
+                Ver cobranzas →
+              </button>
+            </article>`;
+        }).join('');
+      }
+    }
   } catch (e) { console.error(e); }
 }
 
@@ -718,11 +946,17 @@ async function crearAlumno() {
   const pagoMat = parseFloat(document.getElementById('a-pago-mat').value) || 0;
   const uniformeQuiere = document.getElementById('a-uniforme-quiere')?.value === 'si';
   const uniformeTipo = document.getElementById('a-uniforme-tipo')?.value || 'completo';
+  const uniformeColor = document.getElementById('a-uniforme-color')?.value || 'salmon_granate';
+  const uniformeTalla = (document.getElementById('a-uniforme-talla')?.value || document.getElementById('a-promo-talla')?.value || '').trim();
   const uniformeNombre = (document.getElementById('a-uniforme-nombre')?.value || '').trim();
   const uniformeNumeroRaw = (document.getElementById('a-uniforme-numero')?.value || '').trim();
   const uniformeNumero = uniformeNumeroRaw ? Math.round(Number(uniformeNumeroRaw)) : null;
   const pagoUni = uniformeQuiere ? (parseFloat(document.getElementById('a-pago-uni').value) || 0) : 0;
   const pagoPrimerMes = parseFloat(document.getElementById('a-pago-primer').value) || 0;
+  const totalEsperado = Math.round((pagoMat + pagoUni + pagoPrimerMes) * 100) / 100;
+  const pagadoHoyRaw = (document.getElementById('a-pagado-hoy')?.value ?? '').trim();
+  const pagadoHoyParsed = pagadoHoyRaw === '' ? totalEsperado : parseFloat(pagadoHoyRaw);
+  const deudaNota = (document.getElementById('a-deuda-nota')?.value || '').trim();
   const metodo = document.getElementById('a-metodo').value;
   const horario = document.getElementById('a-horario').value;
   const turno = document.getElementById('a-turno')?.value || null;
@@ -733,6 +967,15 @@ async function crearAlumno() {
     showToast(msg, 'error');
     return false;
   }
+
+  if (!Number.isFinite(pagadoHoyParsed) || pagadoHoyParsed < 0 || pagadoHoyParsed > totalEsperado + 0.01) {
+    const msg = `El monto pagado hoy debe estar entre S/ 0.00 y S/ ${totalEsperado.toFixed(2)}.`;
+    window._lastInscripcionError = msg;
+    showToast(msg, 'error');
+    return false;
+  }
+  const pagadoHoy = Math.min(totalEsperado, Math.round(pagadoHoyParsed * 100) / 100);
+  const saldoPendiente = Math.max(0, Math.round((totalEsperado - pagadoHoy) * 100) / 100);
 
   if (grupo && !trainingGroup) {
     const msg = 'Revisa la sede, los días y el grupo antes de guardar.';
@@ -793,12 +1036,51 @@ async function crearAlumno() {
           training_group_id: trainingGroup?.id || null
       };
 
-      // Una sola transacción: alumno, credencial, pago y uniformes.
-      const { data: saved, error: saveError } = await window.supabaseClient.rpc('admin_inscribir_alumno', {
+      // Una sola transacción: alumno, credencial, pago (o saldo en student_debts) y uniformes.
+      const paymentPayload = {
+          matricula: pagoMat,
+          training_amount: pagoPrimerMes,
+          fecha_inicio: fecha_inicio_str,
+          metodo,
+          pagado_hoy: pagadoHoy,
+          deuda_nota: deudaNota || null
+      };
+      const uniformPayload = {
+          quiere: uniformeQuiere,
+          tipo: uniformeTipo,
+          color: uniformeColor,
+          talla: uniformeTalla || null,
+          nombre: uniformeNombre,
+          numero: uniformeNumero,
+          monto: pagoUni
+      };
+
+      let { data: saved, error: saveError } = await window.supabaseClient.rpc('admin_inscribir_alumno', {
           p_student: payload,
-          p_payment: { matricula: pagoMat, training_amount: pagoPrimerMes, fecha_inicio: fecha_inicio_str, metodo },
-          p_uniform: { quiere: uniformeQuiere, tipo: uniformeTipo, nombre: uniformeNombre, numero: uniformeNumero, monto: pagoUni }
+          p_payment: paymentPayload,
+          p_uniform: uniformPayload
       });
+
+      // Fallback defensivo si la migración SQL nueva aún no se aplicó en el servidor
+      if (saveError) {
+          const errMsg = String(saveError.message || '').toLowerCase();
+          const errCode = String(saveError.code || '');
+          const isSchemaMismatch = errCode === '42703' || errCode === 'PGRST204' || errCode === '42883' || errCode === '42P01'
+              || errMsg.includes('student_debts') || errMsg.includes('size') || errMsg.includes('does not exist');
+          if (isSchemaMismatch) {
+              const legacyRes = await window.supabaseClient.rpc('admin_inscribir_alumno', {
+                  p_student: payload,
+                  p_payment: { matricula: pagoMat, training_amount: pagoPrimerMes, fecha_inicio: fecha_inicio_str, metodo },
+                  p_uniform: { quiere: uniformeQuiere, tipo: uniformeTipo, nombre: uniformeNombre, numero: uniformeNumero, monto: pagoUni }
+              });
+              saved = legacyRes.data;
+              saveError = legacyRes.error;
+              if (!saveError && (saldoPendiente > 0 || uniformeTalla || uniformeColor === 'ambos')) {
+                  showToast('Alumno inscrito en modo compatible. Aplica la migración SQL para guardar talla, ambos modelos y saldo automático.', 'error');
+              }
+          }
+      }
+
       if (saveError) throw tagInscripcionError(saveError, 'guardar la matrícula completa');
       if (!saved?.student?.id || !saved.code) throw new Error('No se pudo confirmar la matrícula.');
       const nuevo_alumno = saved.student;
@@ -814,7 +1096,10 @@ async function crearAlumno() {
       let mesSiguienteStr = formatterStr.format(mesSiguiente);
       mesSiguienteStr = mesSiguienteStr.charAt(0).toUpperCase() + mesSiguienteStr.slice(1);
 
-      const sumaTotal = pagoMat + pagoUni + pagoPrimerMes;
+      const finalTotalEsperado = saved.total_esperado != null ? Number(saved.total_esperado) : totalEsperado;
+      const finalPagadoHoy = saved.pagado_hoy != null ? Number(saved.pagado_hoy) : pagadoHoy;
+      const finalSaldoPendiente = saved.saldo_pendiente != null ? Number(saved.saldo_pendiente) : saldoPendiente;
+
       const phoneDigits = telefono.replace(/\D/g, '');
       const portalLink = new URL('../portal/', window.location.href);
       portalLink.searchParams.set(dni ? 'dni' : 'code', dni || codigo_qr);
@@ -849,9 +1134,13 @@ async function crearAlumno() {
           horario,
           turno,
           grupo,
+          talla: uniformeTalla || null,
+          color: uniformeColor,
           uniforme: {
               quiere: uniformeQuiere,
               tipo: uniformeTipo,
+              color: uniformeColor,
+              talla: uniformeTalla || null,
               nombre: uniformeDorsalName,
               numero: uniformeDorsalNumber,
               monto: pagoUni
@@ -861,7 +1150,11 @@ async function crearAlumno() {
           pagoUni,
           pagoMesRegular: pagoMes,
           whatsappUrl,
-          totalPagado: sumaTotal,
+          totalEsperado: finalTotalEsperado,
+          pagadoHoy: finalPagadoHoy,
+          saldoPendiente: finalSaldoPendiente,
+          deudaNota,
+          totalPagado: finalPagadoHoy,
           metodo,
           fechaInicio: fecha_inicio_str,
           fechaVencimiento: fecha_vencimiento_str,
@@ -875,6 +1168,7 @@ async function crearAlumno() {
       document.getElementById('a-fecha-nacimiento').value = '';
       document.getElementById('a-apoderado').value = '';
       document.getElementById('a-observacion').value = '';
+      if (document.getElementById('a-deuda-nota')) document.getElementById('a-deuda-nota').value = '';
       if (document.getElementById('a-fecha-inicio')) {
           const offset = new Date().getTimezoneOffset();
           const myDate = new Date(new Date().getTime() - (offset*60*1000));
@@ -892,7 +1186,9 @@ async function crearAlumno() {
   document.getElementById('a-sede').value = '';
   document.getElementById('a-grupo').value = '';
   document.getElementById('a-categoria').value = '';
-  showToast(pagoMes > 0 ? 'Alumno inscrito. Cobro registrado.' : 'Alumno inscrito.');
+  showToast(saldoPendiente > 0
+      ? `Alumno inscrito. Abonó S/ ${pagadoHoy.toFixed(2)} (saldo S/ ${saldoPendiente.toFixed(2)}).`
+      : (pagoMes > 0 ? 'Alumno inscrito. Cobro registrado.' : 'Alumno inscrito.'));
   loadAlumnos();
   return true;
 }
@@ -1048,13 +1344,24 @@ document.addEventListener('keydown', (e) => {
 let searchDebounce = null;
 let chipActivo = 'todos';
 let todosPagosData = []; // cache completo de alumnos para Caja
-
+const cajaDebtsByStudent = new Map();
+const cajaMonthPaidStudentIds = new Set();
 
 function isCajaPaidThisMonth(a, now = new Date()) {
   if (!a?.valid_until) return false;
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const { year, month } = getAdminLimaParts(now);
+  const monthEnd = new Date(year, month, 0);
   const vu = new Date(`${String(a.valid_until).slice(0, 10)}T00:00:00`);
   return !Number.isNaN(vu.getTime()) && vu >= monthEnd;
+}
+
+function getCajaDebtRemaining(d) {
+  if (!d) return 0;
+  if (d.remaining_amount !== undefined && d.remaining_amount !== null) {
+    const val = Number(d.remaining_amount);
+    return Number.isFinite(val) ? Math.max(0, val) : 0;
+  }
+  return Math.max(0, Number(d.total_amount || 0) - Number(d.paid_amount || 0));
 }
 
 function updateCajaMetrics(list = todosPagosData) {
@@ -1090,14 +1397,37 @@ async function loadCreditos() {
   actualizarBtnClear();
 
   try {
-    const [res] = await Promise.all([
+    const hoy = new Date();
+    const { year, month } = getAdminLimaParts(hoy);
+    const monthStartIso = `${year}-${String(month).padStart(2, '0')}-01T00:00:00-05:00`;
+    const safeQuery = (promise) => Promise.resolve(promise).catch(err => ({ data: null, error: err }));
+
+    const [res, debtsRes, monthPayRes] = await Promise.all([
       window.supabaseClient.from('students').select('*').order('full_name'),
+      safeQuery(window.supabaseClient.from('student_debts').select('*').in('status', ['pendiente', 'parcial'])),
+      safeQuery(window.supabaseClient.from('mensualidades').select('student_id, fecha_vencimiento').gte('created_at', monthStartIso)),
       loadAlumnosFotos(),
     ]);
     const { data, error } = res;
     if (error) throw error;
 
-    const hoy = new Date();
+    cajaDebtsByStudent.clear();
+    if (!debtsRes?.error && Array.isArray(debtsRes?.data)) {
+      debtsRes.data.forEach(d => {
+        if (getCajaDebtRemaining(d) <= 0) return;
+        const key = String(d.student_id);
+        if (!cajaDebtsByStudent.has(key)) cajaDebtsByStudent.set(key, []);
+        cajaDebtsByStudent.get(key).push(d);
+      });
+    }
+
+    cajaMonthPaidStudentIds.clear();
+    if (!monthPayRes?.error && Array.isArray(monthPayRes?.data)) {
+      monthPayRes.data.forEach(p => {
+        if (p?.student_id) cajaMonthPaidStudentIds.add(String(p.student_id));
+      });
+    }
+
     todosPagosData = (data || []).map(a => {
       let dias_restantes = null;
       if (a.valid_until) {
@@ -1177,6 +1507,28 @@ async function findCajaStudent(id) {
     || null;
 }
 
+async function fetchCajaOpenDebts(studentId) {
+  if (typeof window.fetchStudentOpenDebts === 'function') {
+    const res = await window.fetchStudentOpenDebts(studentId);
+    cajaDebtsByStudent.set(String(studentId), res.debts || []);
+    return res;
+  }
+  try {
+    const { data, error } = await window.supabaseClient
+      .from('student_debts')
+      .select('*')
+      .eq('student_id', studentId)
+      .in('status', ['pendiente', 'parcial'])
+      .order('created_at', { ascending: false });
+    if (error) return { debts: [], missingTable: true };
+    const debts = (data || []).filter(d => getCajaDebtRemaining(d) > 0);
+    cajaDebtsByStudent.set(String(studentId), debts);
+    return { debts, missingTable: false };
+  } catch {
+    return { debts: [], missingTable: true };
+  }
+}
+
 async function notificarDesdeCaja(id) {
   const a = await findCajaStudent(id);
   const phone = normalizeCajaPhone(a?.parent_phone);
@@ -1184,25 +1536,49 @@ async function notificarDesdeCaja(id) {
     showToast('El apoderado no tiene teléfono válido registrado.', 'error');
     return;
   }
-  const due = typeof window.getCobranzaDueMeta === 'function'
-    ? window.getCobranzaDueMeta(a.valid_until, new Date())
-    : { phrase: 'corresponde a este mes (del 1 al 15)' };
-  const msg = typeof window.buildCobranzaWhatsAppMessage === 'function'
-    ? window.buildCobranzaWhatsAppMessage(a, due)
-    : `Hola ${a.parent_name || 'apoderado'}. Te recordamos el estado de mensualidad de ${a.full_name}.`;
+
+  const now = new Date();
+  const { debts } = await fetchCajaOpenDebts(a.id);
+  const paidByValidUntil = isCajaPaidThisMonth(a, now);
+  const hasMonthPayment = paidByValidUntil || cajaMonthPaidStudentIds.has(String(a.id));
+
+  if (typeof window.sendSmartStudentWhatsApp === 'function') {
+    await window.sendSmartStudentWhatsApp(a, debts, {
+      fromCaja: true,
+      hasCurrentMonthPayment: hasMonthPayment,
+      now
+    });
+    return;
+  }
+
+  // Fallback seguro si admin-cobranzas.js no estuviera cargado aún
+  const totalDebt = debts.reduce((sum, d) => sum + getCajaDebtRemaining(d), 0);
+  const monthName = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', month: 'long' }).format(now);
+  let msg;
+  let shouldLogHistory = false;
+  if (!hasMonthPayment) {
+    shouldLogHistory = true;
+    msg = `Hola ${a.parent_name || 'apoderado'}. Te recordamos que la mensualidad de ${monthName} de ${a.full_name} está pendiente (ciclo del 1 al 15).`;
+  } else if (totalDebt > 0) {
+    msg = `Hola ${a.parent_name || 'apoderado'} 👋. Confirmamos que la mensualidad de ${monthName} de ${a.full_name} ya figura al día. Te recordamos únicamente el saldo pendiente de S/ ${totalDebt.toFixed(2)}.`;
+  } else {
+    msg = `Hola ${a.parent_name || 'apoderado'} 👋. Confirmamos que la mensualidad de ${monthName} de ${a.full_name} ya figura PAGADA ✅.`;
+  }
 
   window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   showToast('Abriendo WhatsApp…');
-
-  try {
-    await window.supabaseClient.from('historial_notificaciones').insert({
-      alumno_id: a.id,
-      tipo_aviso: 'WhatsApp',
-      mensaje: msg,
-    });
-  } catch {}
+  if (shouldLogHistory) {
+    try {
+      await window.supabaseClient.from('historial_notificaciones').insert({
+        alumno_id: a.id,
+        tipo_aviso: 'WhatsApp',
+        mensaje: msg,
+      });
+    } catch {}
+  }
 }
 window.notificarDesdeCaja = notificarDesdeCaja;
+window.notificarAlumnoDesdeCaja = notificarDesdeCaja;
 
 async function verFichaDesdeCaja(id) {
   document.getElementById('pago-overlay')?.remove();
@@ -1231,9 +1607,18 @@ function renderListaPagos(lista) {
     const tarifaNum = a.tarifa_mensual == null ? 80 : Number(a.tarifa_mensual);
     const tarifaText = tarifaNum === 0 ? 'Becado' : `S/ ${(Number.isFinite(tarifaNum) ? tarifaNum : 80).toFixed(2)}`;
     const creditos = Number(a.batido_credits ?? 0);
-    const paid = isCajaPaidThisMonth(a, now);
+    const paid = isCajaPaidThisMonth(a, now) || cajaMonthPaidStudentIds.has(String(a.id));
+    const openDebts = cajaDebtsByStudent.get(String(a.id)) || [];
+    const totalDebt = openDebts.reduce((sum, d) => sum + getCajaDebtRemaining(d), 0);
     const phone = normalizeCajaPhone(a.parent_phone);
     const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(a.sede) : a.sede;
+
+    let waBtnLabel = 'Sin teléfono';
+    if (phone) {
+      if (!paid) waBtnLabel = 'Recordar pago';
+      else if (totalDebt > 0) waBtnLabel = `Avisar saldo (S/ ${totalDebt.toFixed(2)})`;
+      else waBtnLabel = 'Confirmar al día';
+    }
 
     let statusClass = 'is-ok';
     let statusLabel = 'Al día';
@@ -1269,6 +1654,7 @@ function renderListaPagos(lista) {
         </div>
         <div class="caja-card-badges">
           <span class="caja-status-pill ${statusClass}">${statusLabel}</span>
+          ${totalDebt > 0 ? `<span class="caja-status-pill is-mora">Debe S/ ${totalDebt.toFixed(2)}</span>` : ''}
           <span class="caja-fee-pill">${tarifaText}</span>
           <span class="caja-credit-pill ${creditos > 0 ? 'has-credits' : ''}">${creditos} cr.</span>
         </div>
@@ -1280,7 +1666,7 @@ function renderListaPagos(lista) {
         </button>
         <button class="btn btn-outline" type="button" data-caja-action="notificar" data-student-id="${id}" ${phone ? '' : 'disabled'}>
           <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#message"></use></svg>
-          <span>Notificar</span>
+          <span>${escapeAdminHtml(waBtnLabel)}</span>
         </button>
         <button class="btn btn-outline" type="button" data-caja-action="ver" data-student-id="${id}" data-raw-id="${safeId}">
           <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
@@ -1361,7 +1747,12 @@ async function abrirPagoAlumno(id, nombreOpt = '', opts = {}) {
 
       <div class="pago-quick-links">
         <button type="button" class="btn btn-outline" id="pago-ver-perfil">Ver perfil completo</button>
-        <button type="button" class="btn btn-outline" id="pago-notificar-wa" ${phone ? '' : 'disabled'}>${phone ? 'Notificar WhatsApp' : 'Sin teléfono'}</button>
+        <button type="button" class="btn btn-outline" id="pago-notificar-wa" ${phone ? '' : 'disabled'}>${phone ? (paidThisMonth ? 'Confirmar al día' : 'Recordar pago') : 'Sin teléfono'}</button>
+      </div>
+
+      <div id="pago-debts-wrap" class="pago-historial" style="margin-top:0;padding-top:.75rem;border-top:0;">
+        <h3>Deudas y saldos pendientes</h3>
+        <p class="pago-historial-message">Consultando saldos…</p>
       </div>
 
       <div class="pago-opcion">
@@ -1427,10 +1818,88 @@ async function abrirPagoAlumno(id, nombreOpt = '', opts = {}) {
     pagarMensualidad(id);
   });
 
+  loadCajaDebts(id, a, phone);
   loadHistorialCreditos(id);
   loadHistorialPagos(id);
 }
 window.abrirPagoAlumno = abrirPagoAlumno;
+
+async function loadCajaDebts(studentId, studentObj, phone) {
+  const wrap = document.getElementById('pago-debts-wrap');
+  const waBtn = document.getElementById('pago-notificar-wa');
+  const { debts, missingTable } = await fetchCajaOpenDebts(studentId);
+
+  if (waBtn && phone) {
+    const plan = typeof window.getSmartWhatsAppPlan === 'function'
+      ? window.getSmartWhatsAppPlan(studentObj, debts, {
+        fromCaja: true,
+        hasCurrentMonthPayment: isCajaPaidThisMonth(studentObj) || cajaMonthPaidStudentIds.has(String(studentId))
+      })
+      : null;
+    if (plan?.buttonLabel) waBtn.textContent = plan.buttonLabel;
+  }
+
+  if (!wrap) return;
+  if (missingTable) {
+    wrap.innerHTML = `
+      <h3>Deudas y saldos pendientes</h3>
+      <p class="pago-historial-message">Aplica la migración SQL para gestionar saldos pendientes aquí.</p>`;
+    return;
+  }
+
+  const refreshAfterDebtChange = () => {
+    loadCajaDebts(studentId, studentObj, phone);
+    loadHistorialPagos(studentId);
+    if (todosPagosData.length) loadCreditos();
+  };
+
+  if (!debts.length) {
+    wrap.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
+        <h3 style="margin:0;">Deudas y saldos pendientes</h3>
+        <button type="button" class="btn btn-outline" id="pago-add-debt-btn" style="padding:.35rem .75rem;min-height:36px;font-size:.82rem;">+ Registrar deuda</button>
+      </div>
+      <p class="pago-historial-message" style="margin-top:.45rem;">Sin deudas ni saldos pendientes.</p>`;
+    wrap.querySelector('#pago-add-debt-btn')?.addEventListener('click', () => {
+      window.abrirNuevaDeudaModal?.(studentId, { onSaved: refreshAfterDebtChange });
+    });
+    return;
+  }
+
+  wrap.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem;">
+      <h3 style="margin:0;">Deudas y saldos pendientes</h3>
+      <button type="button" class="btn btn-outline" id="pago-add-debt-btn" style="padding:.35rem .75rem;min-height:36px;font-size:.82rem;">+ Registrar deuda</button>
+    </div>
+    <div style="display:grid;gap:.55rem;">
+      ${debts.map(d => {
+        const total = Number(d.total_amount ?? 0);
+        const paid = Number(d.paid_amount ?? 0);
+        const rem = getCajaDebtRemaining(d);
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.75rem .9rem;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;">
+            <div style="min-width:0;flex:1;">
+              <strong style="display:block;color:#0f172a;font-size:.92rem;">${escapeAdminHtml(d.concept || 'Saldo pendiente')}</strong>
+              <span style="font-size:.8rem;color:#7c2d12;">Total S/ ${total.toFixed(2)} · Pagado S/ ${paid.toFixed(2)} · <strong>Debe S/ ${rem.toFixed(2)}</strong></span>
+              ${d.notes ? `<small style="display:block;color:#64748b;font-size:.76rem;">${escapeAdminHtml(d.notes)}</small>` : ''}
+            </div>
+            <button type="button" class="btn btn-gold" data-pago-abonar-debt="${escapeAdminHtml(d.id)}" style="padding:.4rem .85rem;min-height:38px;font-size:.85rem;">Abonar / Saldar</button>
+          </div>`;
+      }).join('')}
+    </div>`;
+
+  wrap.querySelector('#pago-add-debt-btn')?.addEventListener('click', () => {
+    window.abrirNuevaDeudaModal?.(studentId, { onSaved: refreshAfterDebtChange });
+  });
+  wrap.querySelectorAll('[data-pago-abonar-debt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const debtObj = debts.find(d => String(d.id) === String(btn.dataset.pagoAbonarDebt));
+      if (debtObj && typeof window.abrirAbonoDeudaModal === 'function') {
+        window.abrirAbonoDeudaModal(debtObj, { studentRecord: studentObj, onSaved: refreshAfterDebtChange });
+      }
+    });
+  });
+}
 
 function actualizarBtnClear() {
   const val = document.getElementById('batidos-nombre-search')?.value || '';
@@ -2555,58 +3024,172 @@ async function cargarRanking() {
 // ── ENTRENADORES ──────────────────────────────────────
 let _entrenadoresData = [];
 
+const ENT_MODALIDAD_LABELS = {
+  mensual: 'Mensual',
+  quincenal: 'Quincenal',
+  por_clase: 'Por clase'
+};
+
+function getCurrentLimaPeriod() {
+  const { year, month } = getAdminLimaParts(new Date());
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
+function isCoachMigrationMissingError(error) {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return code === '42883' || code === 'PGRST202' || code === '42P01' || code === 'PGRST205'
+    || msg.includes('coach_payments') || msg.includes('admin_register_coach_payment')
+    || msg.includes('admin_list_coach_payments') || msg.includes('does not exist');
+}
+
+function updateEntrenadoresMetrics(list = _entrenadoresData) {
+  const active = list.filter(e => e.is_active !== false);
+  let pactado = 0;
+  let pagado = 0;
+  let pendiente = 0;
+  active.forEach(e => {
+    const p = Math.max(0, Number(e.pago_mensual || 0));
+    const g = Math.max(0, Number(e.pagado_mes_actual || 0));
+    pactado += p;
+    pagado += g;
+    if (p > 0) pendiente += Math.max(0, p - g);
+  });
+  setDashText('ent-metric-activos', active.length);
+  setDashText('ent-metric-pactado', `S/ ${pactado.toFixed(2)}`);
+  setDashText('ent-metric-pagado', `S/ ${pagado.toFixed(2)}`);
+  setDashText('ent-metric-pendiente', `S/ ${pendiente.toFixed(2)}`);
+}
 
 async function loadEntrenadores() {
   const el = document.getElementById('entrenadores-list');
   if (!el) return;
-  el.innerHTML = '<p style="color:var(--gray);font-family:var(--font-cond)">Cargando...</p>';
+  el.innerHTML = '<p style="color:var(--gray);font-family:var(--font-cond)">Cargando entrenadores...</p>';
   try {
     const { data, error } = await window.supabaseClient.rpc('admin_list_entrenadores');
     if (error) throw error;
     _entrenadoresData = Array.isArray(data) ? data : [];
+    updateEntrenadoresMetrics(_entrenadoresData);
     renderEntrenadores();
   } catch (error) {
     console.error(error);
+    _entrenadoresData = [];
+    updateEntrenadoresMetrics([]);
     el.innerHTML = '<p style="color:var(--red2);font-family:var(--font-cond)">Aplica la migración de seguridad para gestionar entrenadores.</p>';
   }
 }
 
-
 function renderEntrenadores() {
   const el = document.getElementById('entrenadores-list');
+  if (!el) return;
   if (!_entrenadoresData.length) {
     el.innerHTML = '<p style="color:var(--gray);font-family:var(--font-cond)">No hay entrenadores creados aún.</p>';
     return;
   }
-  el.innerHTML = _entrenadoresData.map(e => `
-    <div class="alumno-card" style="opacity:${e.is_active ? '1' : '0.5'};flex-direction:column;align-items:stretch;gap:1rem;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <div class="alumno-card-name"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#activity"></use></svg> ${escapeAdminHtml(e.nombre)}</div>
-          <div style="font-family:var(--font-mono);font-size:.72rem;color:var(--gray)">${e.is_active ? '<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg> Acceso habilitado' : '<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> Acceso revocado'}</div>
+
+  el.innerHTML = _entrenadoresData.map(e => {
+    const fullName = [e.nombre, e.apellidos].filter(Boolean).join(' ') || 'Entrenador';
+    const safeId = escapeAdminHtml(e.id);
+    const safeName = escapeAdminHtml(fullName);
+    const phone = normalizeCajaPhone(e.telefono);
+    const displaySede = e.sede ? (window.adminSedes?.getAlias?.(e.sede) || e.sede) : 'Por asignar';
+    const horarios = e.horarios ? escapeAdminHtml(e.horarios) : 'Sin horario';
+    const modalidad = ENT_MODALIDAD_LABELS[e.modalidad_pago] || e.modalidad_pago || 'Mensual';
+
+    const pactado = Math.max(0, Number(e.pago_mensual || 0));
+    const pagadoMes = Math.max(0, Number(e.pagado_mes_actual || 0));
+    const faltaMes = pactado > 0 ? Math.max(0, pactado - pagadoMes) : 0;
+    const pct = pactado > 0 ? Math.min(100, Math.round((pagadoMes / pactado) * 100)) : (pagadoMes > 0 ? 100 : 0);
+    const ultimoPagoText = e.ultimo_pago_at
+      ? `Último pago: ${new Date(e.ultimo_pago_at).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}`
+      : 'Sin pagos registrados aún';
+
+    const waUrl = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hola profesor ${e.nombre || ''}, te escribimos de JR Stars.`)}`
+      : '';
+
+    return `
+    <article class="alumno-card" style="opacity:${e.is_active ? '1' : '0.62'};flex-direction:column;align-items:stretch;gap:1rem;padding:1.15rem;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap;">
+        <div style="min-width:0;flex:1;">
+          <div class="alumno-card-name" style="font-size:1.1rem;font-weight:800;color:#0f172a;">
+            <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#activity"></use></svg>
+            ${safeName}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem;align-items:center;">
+            <span style="display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:800;background:${e.is_active ? '#dcfce7' : '#fee2e2'};color:${e.is_active ? '#166534' : '#991b1b'};">
+              ${e.is_active ? 'Acceso habilitado' : 'Acceso revocado'}
+            </span>
+            <span style="display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1;">
+              Sede: ${escapeAdminHtml(displaySede)}
+            </span>
+            <span style="display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1;">
+              Horario: ${horarios}
+            </span>
+            <span style="display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#fef3c7;color:#92400e;">
+              ${escapeAdminHtml(modalidad)}
+            </span>
+            ${phone ? `<span style="font-size:.78rem;color:#475569;font-weight:700;">+${phone}</span>` : ''}
+          </div>
         </div>
-        <div class="alumno-card-actions">
-          <button class="btn btn-outline" data-ent-action="edit" data-ent-id="${escapeAdminHtml(e.id)}" data-ent-name="${escapeAdminHtml(e.nombre)}" style="font-size:.75rem;padding:.3rem .9rem;border-color:var(--gold);color:var(--gold);margin-right:8px;">Editar</button>
+        <div class="alumno-card-actions" style="display:flex;gap:.45rem;flex-wrap:wrap;">
+          ${waUrl ? `<a class="btn btn-outline" href="${waUrl}" target="_blank" rel="noopener noreferrer" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;text-decoration:none;">WhatsApp</a>` : ''}
+          <button class="btn btn-outline" type="button" data-ent-action="edit" data-ent-id="${safeId}" data-ent-name="${safeName}" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;">Editar</button>
           ${e.is_active
-      ? `<button class="btn btn-red" data-ent-action="toggle" data-ent-id="${escapeAdminHtml(e.id)}" data-ent-name="${escapeAdminHtml(e.nombre)}" data-ent-active="false" style="font-size:.75rem;padding:.3rem .9rem">Revocar</button>`
-      : `<button class="btn btn-outline" data-ent-action="toggle" data-ent-id="${escapeAdminHtml(e.id)}" data-ent-name="${escapeAdminHtml(e.nombre)}" data-ent-active="true" style="font-size:.75rem;padding:.3rem .9rem;border-color:#00ff88;color:#00ff88">Reactivar</button>`
-    }
+            ? `<button class="btn btn-red" type="button" data-ent-action="toggle" data-ent-id="${safeId}" data-ent-name="${safeName}" data-ent-active="false" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;">Revocar</button>`
+            : `<button class="btn btn-outline" type="button" data-ent-action="toggle" data-ent-id="${safeId}" data-ent-name="${safeName}" data-ent-active="true" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;border-color:#15803d;color:#15803d;">Reactivar</button>`
+          }
         </div>
       </div>
-      ${e.is_active ? `
-      <div style="background:var(--dark);padding:10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-        <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--gold);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-right:10px;">
-          El enlace es secreto y solo se muestra al crearlo o rotarlo.
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:.85rem 1rem;display:grid;gap:.65rem;">
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;">
+          <div>
+            <span style="display:block;font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;">Pactado mes</span>
+            <strong style="font-size:1.02rem;color:#0f172a;">${pactado > 0 ? `S/ ${pactado.toFixed(2)}` : 'Sin definir'}</strong>
+          </div>
+          <div>
+            <span style="display:block;font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;">Pagado este mes</span>
+            <strong style="font-size:1.02rem;color:#15803d;">S/ ${pagadoMes.toFixed(2)}</strong>
+          </div>
+          <div>
+            <span style="display:block;font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;">Falta pagar</span>
+            <strong style="font-size:1.02rem;color:${faltaMes > 0 ? '#b91c1c' : '#15803d'};">${pactado > 0 ? (faltaMes > 0 ? `S/ ${faltaMes.toFixed(2)}` : 'Al día') : '—'}</strong>
+          </div>
         </div>
-        <button class="btn btn-gold" data-ent-action="rotate" data-ent-id="${escapeAdminHtml(e.id)}" data-ent-name="${escapeAdminHtml(e.nombre)}" style="font-size:0.75rem;padding:0.4rem 0.8rem;"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#clipboard"></use></svg> Rotar enlace</button>
+        <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;" aria-label="Progreso de pago del mes ${pct}%">
+          <span style="display:block;height:100%;width:${pct}%;background:${faltaMes <= 0 && (pactado > 0 || pagadoMes > 0) ? '#15803d' : '#eab308'};transition:width .25s ease;"></span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
+          <small style="color:#475569;font-size:.78rem;font-weight:600;">${escapeAdminHtml(ultimoPagoText)}</small>
+          <div style="display:flex;gap:.45rem;flex-wrap:wrap;">
+            <button class="btn btn-gold" type="button" data-ent-action="pay" data-ent-id="${safeId}" style="min-height:38px;padding:.35rem .85rem;font-size:.84rem;">+ Registrar pago</button>
+            <button class="btn btn-outline" type="button" data-ent-action="history" data-ent-id="${safeId}" style="min-height:38px;padding:.35rem .85rem;font-size:.84rem;">Historial de pagos</button>
+          </div>
+        </div>
+      </div>
+
+      ${e.is_active ? `
+      <div style="background:#0f172a;padding:.65rem .85rem;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;">
+        <div style="font-family:var(--font-mono);font-size:0.75rem;color:#facc15;flex:1;min-width:180px;">
+          El enlace de acceso es secreto y solo se muestra al crearlo o rotarlo.
+        </div>
+        <button class="btn btn-gold" type="button" data-ent-action="rotate" data-ent-id="${safeId}" data-ent-name="${safeName}" style="font-size:0.8rem;padding:0.4rem 0.85rem;min-height:38px;">
+          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#clipboard"></use></svg>
+          Rotar enlace
+        </button>
       </div>` : ''}
-    </div>`).join('');
+    </article>`;
+  }).join('');
 
   el.querySelectorAll('[data-ent-action="edit"]').forEach(button => {
-    button.addEventListener('click', () => editEntrenador(
-      button.dataset.entId,
-      button.dataset.entName
-    ));
+    button.addEventListener('click', () => editEntrenador(button.dataset.entId));
+  });
+  el.querySelectorAll('[data-ent-action="pay"]').forEach(button => {
+    button.addEventListener('click', () => abrirPagoEntrenadorModal(button.dataset.entId));
+  });
+  el.querySelectorAll('[data-ent-action="history"]').forEach(button => {
+    button.addEventListener('click', () => abrirHistorialPagosEntrenador(button.dataset.entId));
   });
   el.querySelectorAll('[data-ent-action="toggle"]').forEach(button => {
     button.addEventListener('click', () => toggleEntrenador(
@@ -2629,22 +3212,70 @@ function copyMagicLink(token) {
   navigator.clipboard.writeText(url.href).then(() => {
     showToast('Enlace copiado. Envíalo por WhatsApp.');
   }).catch(() => {
-    showToast('Error al copiar enlace', 'error');
+    showToast('Entrenador creado. Copia el enlace desde Rotar si lo necesitas.', 'error');
   });
 }
 
+async function saveEntrenadorUpdateRpc(payload) {
+  let { error } = await window.supabaseClient.rpc('admin_update_entrenador', payload);
+  if (error) {
+    const msg = String(error.message || '').toLowerCase();
+    const code = String(error.code || '');
+    if (code === '42883' || code === 'PGRST202' || msg.includes('p_horarios') || msg.includes('p_modalidad_pago')) {
+      const legacyPayload = {
+        p_entrenador_id: payload.p_entrenador_id,
+        p_nombre: payload.p_nombre,
+        p_apellidos: payload.p_apellidos,
+        p_telefono: payload.p_telefono,
+        p_pago_mensual: payload.p_pago_mensual,
+        p_sede: payload.p_sede
+      };
+      const legacyRes = await window.supabaseClient.rpc('admin_update_entrenador', legacyPayload);
+      error = legacyRes.error;
+    }
+  }
+  return error;
+}
 
 async function crearEntrenador() {
-  const nombre = document.getElementById('ent-nombre')?.value.trim();
-  if (!nombre) return showToast('Completa el nombre', 'error');
+  const nombre = document.getElementById('ent-nombre')?.value.trim() || '';
+  const apellidos = document.getElementById('ent-apellidos')?.value.trim() || '';
+  const telefono = document.getElementById('ent-tel')?.value.trim() || '';
+  const sede = document.getElementById('ent-sede-new')?.value.trim() || '';
+  const horarios = document.getElementById('ent-horarios-new')?.value.trim() || '';
+  const modalidad = document.getElementById('ent-modalidad-new')?.value || 'mensual';
+  const pagoRaw = document.getElementById('ent-pago-new')?.value;
+  const pagoMensual = pagoRaw !== '' && pagoRaw != null ? parseFloat(pagoRaw) : null;
+
+  if (!nombre) return showToast('Completa el nombre del entrenador', 'error');
 
   const { data, error } = await window.supabaseClient.rpc('admin_create_entrenador', { p_nombre: nombre });
+  if (error || !data) return showToast('Error al crear entrenador', 'error');
 
-  if (error || !data) return showToast('Error al crear', 'error');
+  const hasExtraFields = Boolean(apellidos || telefono || sede || horarios || modalidad !== 'mensual' || (Number.isFinite(pagoMensual) && pagoMensual >= 0));
+  if (hasExtraFields && data.id) {
+    const updErr = await saveEntrenadorUpdateRpc({
+      p_entrenador_id: String(data.id),
+      p_nombre: nombre,
+      p_apellidos: apellidos || null,
+      p_telefono: telefono || null,
+      p_pago_mensual: Number.isFinite(pagoMensual) && pagoMensual >= 0 ? pagoMensual : null,
+      p_sede: sede || null,
+      p_horarios: horarios || null,
+      p_modalidad_pago: modalidad || 'mensual'
+    });
+    if (updErr) console.warn('Entrenador creado, pero no se pudieron guardar todos los campos extra:', updErr);
+  }
 
-  document.getElementById('ent-nombre').value = '';
+  ['ent-nombre', 'ent-apellidos', 'ent-tel', 'ent-sede-new', 'ent-horarios-new', 'ent-pago-new'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const modEl = document.getElementById('ent-modalidad-new');
+  if (modEl) modEl.value = 'mensual';
+
   showToast('Entrenador creado. Guarda su enlace ahora.');
-  copyMagicLink(data.token);
+  if (data.token) copyMagicLink(data.token);
   loadEntrenadores();
 }
 
@@ -2657,14 +3288,24 @@ async function rotateEntrenadorAccess(id, nombre) {
   copyMagicLink(data.token);
 }
 
-
-
 async function editEntrenador(id) {
-  const e = _entrenadoresData.find(x => x.id === id);
+  const e = _entrenadoresData.find(x => String(x.id) === String(id));
   if (!e) return;
-  
+
+  document.getElementById('ent-modal')?.remove();
+  document.getElementById('ent-modal-backdrop')?.remove();
+
+  const sedeSelectSource = document.getElementById('ent-sede-new');
+  const sedeOptions = sedeSelectSource
+    ? [...sedeSelectSource.options].map(o => ({ value: o.value, label: o.textContent }))
+    : [{ value: '', label: 'Todas / Por asignar' }];
+  if (e.sede && !sedeOptions.some(o => o.value === e.sede)) {
+    sedeOptions.push({ value: e.sede, label: e.sede });
+  }
+
   const html = `
-    <dialog id="ent-modal" class="alumno-dialog" style="display:block; z-index:9999;">
+    <div id="ent-modal-backdrop" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(15,23,42,0.75);z-index:9998;backdrop-filter:blur(2px);"></div>
+    <dialog id="ent-modal" class="alumno-dialog" style="display:block; z-index:9999; max-width:560px; width:min(94vw,560px);">
       <header class="alumno-dialog-header">
         <div>
           <p class="ficha-eyebrow">JR Stars · Staff</p>
@@ -2672,65 +3313,295 @@ async function editEntrenador(id) {
         </div>
         <button type="button" class="alumno-dialog-close" id="ent-btn-close" aria-label="Cerrar"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
       </header>
-      <div class="alumno-dialog-content">
+      <div class="alumno-dialog-content" style="display:grid;gap:.9rem;">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="ent-nom">Nombres</label>
-            <input class="input-jr" id="ent-nom" value="${escapeAdminHtml(e.nombre||'')}">
+            <label class="form-label" for="ent-nom">Nombres *</label>
+            <input class="input-jr" id="ent-nom" value="${escapeAdminHtml(e.nombre || '')}">
           </div>
           <div class="form-group">
             <label class="form-label" for="ent-ape">Apellidos</label>
-            <input class="input-jr" id="ent-ape" value="${escapeAdminHtml(e.apellidos||'')}">
+            <input class="input-jr" id="ent-ape" value="${escapeAdminHtml(e.apellidos || '')}">
           </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="ent-tel">Celular</label>
-          <input class="input-jr" id="ent-tel" value="${escapeAdminHtml(e.telefono||'')}">
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="ent-pago">Pago Mensual (S/)</label>
-            <input class="input-jr" type="number" step="0.1" id="ent-pago" value="${e.pago_mensual||''}">
+            <label class="form-label" for="ent-tel-edit">Celular / WhatsApp</label>
+            <input class="input-jr" id="ent-tel-edit" type="tel" inputmode="tel" value="${escapeAdminHtml(e.telefono || '')}">
           </div>
           <div class="form-group">
-            <label class="form-label" for="ent-sede">Sede</label>
-            <input class="input-jr" id="ent-sede" value="${escapeAdminHtml(e.sede||'')}">
+            <label class="form-label" for="ent-sede-edit">Sede asignada</label>
+            <select class="select-jr" id="ent-sede-edit">
+              ${sedeOptions.map(opt => `<option value="${escapeAdminHtml(opt.value)}" ${opt.value === (e.sede || '') ? 'selected' : ''}>${escapeAdminHtml(opt.label)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ent-horarios-edit">Horarios</label>
+          <input class="input-jr" id="ent-horarios-edit" value="${escapeAdminHtml(e.horarios || '')}" placeholder="Ej. LMV 4:00 - 6:00 pm">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="ent-modalidad-edit">Modalidad de pago</label>
+            <select class="select-jr" id="ent-modalidad-edit">
+              <option value="mensual" ${(e.modalidad_pago || 'mensual') === 'mensual' ? 'selected' : ''}>Mensual</option>
+              <option value="quincenal" ${e.modalidad_pago === 'quincenal' ? 'selected' : ''}>Quincenal</option>
+              <option value="por_clase" ${e.modalidad_pago === 'por_clase' ? 'selected' : ''}>Por clase</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ent-pago">Pago Pactado (S/)</label>
+            <input class="input-jr" type="number" step="0.50" min="0" id="ent-pago" value="${e.pago_mensual ?? ''}">
           </div>
         </div>
       </div>
       <footer class="alumno-dialog-footer">
-        <button id="ent-btn-cancel" class="btn btn-outline">Cancelar</button>
-        <button id="ent-btn-save" class="btn btn-red">Guardar Cambios</button>
+        <button type="button" id="ent-btn-cancel" class="btn btn-outline">Cancelar</button>
+        <button type="button" id="ent-btn-save" class="btn btn-gold" style="flex:1;">Guardar Cambios</button>
       </footer>
     </dialog>
-    <div id="ent-modal-backdrop" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9998;"></div>
   `;
   document.body.insertAdjacentHTML('beforeend', html);
-  
-    inputMonto.addEventListener('input', updateUI);
+
   const closeFn = () => {
-    document.getElementById('ent-modal').remove();
-    document.getElementById('ent-modal-backdrop').remove();
+    document.getElementById('ent-modal')?.remove();
+    document.getElementById('ent-modal-backdrop')?.remove();
   };
-  
+
   document.getElementById('ent-btn-close').onclick = closeFn;
   document.getElementById('ent-btn-cancel').onclick = closeFn;
+  document.getElementById('ent-modal-backdrop').onclick = closeFn;
   document.getElementById('ent-btn-save').onclick = async () => {
+    const nombreVal = document.getElementById('ent-nom').value.trim();
+    if (!nombreVal) {
+      showToast('El nombre es obligatorio', 'error');
+      return;
+    }
+    const pagoVal = parseFloat(document.getElementById('ent-pago').value);
     const data = {
       p_entrenador_id: id,
-      p_nombre: document.getElementById('ent-nom').value,
-      p_apellidos: document.getElementById('ent-ape').value,
-      p_telefono: document.getElementById('ent-tel').value,
-      p_pago_mensual: parseFloat(document.getElementById('ent-pago').value) || null,
-      p_sede: document.getElementById('ent-sede').value
+      p_nombre: nombreVal,
+      p_apellidos: document.getElementById('ent-ape').value.trim() || null,
+      p_telefono: document.getElementById('ent-tel-edit').value.trim() || null,
+      p_pago_mensual: Number.isFinite(pagoVal) && pagoVal >= 0 ? pagoVal : null,
+      p_sede: document.getElementById('ent-sede-edit').value || null,
+      p_horarios: document.getElementById('ent-horarios-edit').value.trim() || null,
+      p_modalidad_pago: document.getElementById('ent-modalidad-edit').value || 'mensual'
     };
-    document.getElementById('ent-modal').innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><h3 style="color:var(--gold);font-family:var(--font-cond);">Guardando...</h3></div>';
-    const { error } = await window.supabaseClient.rpc('admin_update_entrenador', data);
-    document.getElementById('ent-modal').remove();
-    if(error) return showToast('Error al actualizar', 'error');
+    const saveBtn = document.getElementById('ent-btn-save');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Guardando...';
+    const error = await saveEntrenadorUpdateRpc(data);
+    closeFn();
+    if (error) return showToast('Error al actualizar entrenador', 'error');
     showToast('Perfil actualizado correctamente');
     loadEntrenadores();
   };
+}
+
+async function abrirPagoEntrenadorModal(id) {
+  const e = _entrenadoresData.find(x => String(x.id) === String(id));
+  if (!e) return;
+
+  const modalId = 'ent-pay-modal';
+  document.getElementById(modalId)?.remove();
+  document.getElementById(`${modalId}-backdrop`)?.remove();
+
+  const fullName = [e.nombre, e.apellidos].filter(Boolean).join(' ') || 'Entrenador';
+  const pactado = Math.max(0, Number(e.pago_mensual || 0));
+  const pagado = Math.max(0, Number(e.pagado_mes_actual || 0));
+  const falta = pactado > 0 ? Math.max(0, pactado - pagado) : 0;
+  const suggested = falta > 0 ? falta : (pactado > 0 ? pactado : '');
+  const periodo = getCurrentLimaPeriod();
+
+  const html = `
+    <div id="${modalId}-backdrop" style="position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:9998;backdrop-filter:blur(2px);"></div>
+    <dialog id="${modalId}" class="alumno-dialog" style="display:block;z-index:9999;max-width:500px;width:min(94vw,500px);">
+      <header class="alumno-dialog-header">
+        <div>
+          <p class="ficha-eyebrow">Nómina · ${escapeAdminHtml(fullName)}</p>
+          <h2>Registrar pago a entrenador</h2>
+        </div>
+        <button type="button" class="alumno-dialog-close" id="ep-close" aria-label="Cerrar"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
+      </header>
+      <div class="alumno-dialog-content" style="display:grid;gap:.95rem;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.8rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;">
+          <div><span style="display:block;font-size:.7rem;font-weight:700;color:#64748b;">PACTADO</span><strong>${pactado > 0 ? `S/ ${pactado.toFixed(2)}` : '—'}</strong></div>
+          <div><span style="display:block;font-size:.7rem;font-weight:700;color:#64748b;">PAGADO MES</span><strong style="color:#15803d;">S/ ${pagado.toFixed(2)}</strong></div>
+          <div><span style="display:block;font-size:.7rem;font-weight:700;color:#64748b;">FALTA</span><strong style="color:${falta > 0 ? '#b91c1c' : '#0f172a'};">${pactado > 0 ? `S/ ${falta.toFixed(2)}` : '—'}</strong></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="ep-monto">Monto a pagar (S/) *</label>
+            <input class="input-jr" id="ep-monto" type="number" step="0.50" min="1" value="${suggested ? Number(suggested).toFixed(2) : ''}" placeholder="Ej. 400.00" style="font-size:1.15rem;font-weight:800;">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ep-periodo">Periodo (mes) *</label>
+            <input class="input-jr" id="ep-periodo" type="month" value="${periodo}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="ep-metodo">Método de pago</label>
+            <select class="select-jr" id="ep-metodo">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Yape">Yape</option>
+              <option value="Plin">Plin</option>
+              <option value="Transferencia">Transferencia</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ep-concepto">Concepto</label>
+            <input class="input-jr" id="ep-concepto" type="text" value="Pago mensual">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ep-notes">Notas (opcional)</label>
+          <input class="input-jr" id="ep-notes" type="text" placeholder="Ej. Primera quincena / clases extras">
+        </div>
+        <p id="ep-error" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:.65rem .8rem;border-radius:10px;font-size:.86rem;font-weight:700;margin:0;"></p>
+      </div>
+      <footer class="alumno-dialog-footer">
+        <button type="button" class="btn btn-outline" id="ep-cancel">Cancelar</button>
+        <button type="button" class="btn btn-gold" id="ep-save" style="flex:1;">Confirmar pago</button>
+      </footer>
+    </dialog>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+
+  const closeModal = () => {
+    document.getElementById(modalId)?.remove();
+    document.getElementById(`${modalId}-backdrop`)?.remove();
+  };
+  document.getElementById('ep-close').onclick = closeModal;
+  document.getElementById('ep-cancel').onclick = closeModal;
+  document.getElementById(`${modalId}-backdrop`).onclick = closeModal;
+
+  document.getElementById('ep-save').onclick = async () => {
+    const errEl = document.getElementById('ep-error');
+    const saveBtn = document.getElementById('ep-save');
+    errEl.style.display = 'none';
+
+    const monto = parseFloat(document.getElementById('ep-monto').value);
+    const periodoMes = document.getElementById('ep-periodo').value || periodo;
+    const metodo = document.getElementById('ep-metodo').value || 'Efectivo';
+    const concepto = document.getElementById('ep-concepto').value.trim() || 'Pago mensual';
+    const notes = document.getElementById('ep-notes').value.trim() || null;
+
+    if (!Number.isFinite(monto) || monto <= 0) {
+      errEl.textContent = 'Ingresa un monto válido mayor a 0.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Registrando...';
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_register_coach_payment', {
+        p_entrenador_id: String(id),
+        p_monto: monto,
+        p_metodo: metodo,
+        p_concepto: concepto,
+        p_periodo_mes: periodoMes,
+        p_notes: notes
+      });
+      if (error) {
+        if (isCoachMigrationMissingError(error)) {
+          throw new Error('Aplica la migración SQL 20261210_mejoras_admin_completo.sql para activar los pagos a entrenadores.');
+        }
+        throw error;
+      }
+      closeModal();
+      showToast(`Pago de S/ ${monto.toFixed(2)} registrado.`);
+      loadEntrenadores();
+    } catch (err) {
+      errEl.textContent = err?.message || 'No se pudo registrar el pago.';
+      errEl.style.display = 'block';
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Confirmar pago';
+    }
+  };
+}
+
+async function abrirHistorialPagosEntrenador(id) {
+  const e = _entrenadoresData.find(x => String(x.id) === String(id));
+  if (!e) return;
+
+  const modalId = 'ent-history-modal';
+  document.getElementById(modalId)?.remove();
+  document.getElementById(`${modalId}-backdrop`)?.remove();
+
+  const fullName = [e.nombre, e.apellidos].filter(Boolean).join(' ') || 'Entrenador';
+  const html = `
+    <div id="${modalId}-backdrop" style="position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:9998;backdrop-filter:blur(2px);"></div>
+    <dialog id="${modalId}" class="alumno-dialog" style="display:block;z-index:9999;max-width:560px;width:min(94vw,560px);">
+      <header class="alumno-dialog-header">
+        <div>
+          <p class="ficha-eyebrow">Historial de nómina</p>
+          <h2>${escapeAdminHtml(fullName)}</h2>
+        </div>
+        <button type="button" class="alumno-dialog-close" id="eh-close" aria-label="Cerrar"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
+      </header>
+      <div class="alumno-dialog-content" id="eh-body" style="max-height:60vh;overflow:auto;">
+        <p style="color:#475569;">Cargando historial de pagos...</p>
+      </div>
+      <footer class="alumno-dialog-footer">
+        <button type="button" class="btn btn-outline" id="eh-cerrar" style="width:100%;">Cerrar</button>
+      </footer>
+    </dialog>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+
+  const closeModal = () => {
+    document.getElementById(modalId)?.remove();
+    document.getElementById(`${modalId}-backdrop`)?.remove();
+  };
+  document.getElementById('eh-close').onclick = closeModal;
+  document.getElementById('eh-cerrar').onclick = closeModal;
+  document.getElementById(`${modalId}-backdrop`).onclick = closeModal;
+
+  const body = document.getElementById('eh-body');
+  try {
+    const { data, error } = await window.supabaseClient.rpc('admin_list_coach_payments', {
+      p_entrenador_id: String(id)
+    });
+    if (error) {
+      if (isCoachMigrationMissingError(error)) {
+        body.innerHTML = '<p style="color:#92400e;background:#fffbeb;border:1px solid #fde68a;padding:.85rem;border-radius:10px;">El historial de pagos estará disponible cuando apliques la migración <code>20261210_mejoras_admin_completo.sql</code>.</p>';
+        return;
+      }
+      throw error;
+    }
+    const items = Array.isArray(data) ? data : [];
+    if (!items.length) {
+      body.innerHTML = '<p style="color:#475569;">Aún no hay pagos registrados para este entrenador.</p>';
+      return;
+    }
+    const total = items.reduce((sum, it) => sum + Number(it.monto || 0), 0);
+    body.innerHTML = `
+      <div style="margin-bottom:.85rem;padding:.75rem 1rem;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:.85rem;font-weight:700;color:#475569;">Total histórico (${items.length} ${items.length === 1 ? 'pago' : 'pagos'})</span>
+        <strong style="font-size:1.15rem;color:#15803d;">S/ ${total.toFixed(2)}</strong>
+      </div>
+      <div style="display:grid;gap:.55rem;">
+        ${items.map(p => {
+          const fecha = p.paid_at
+            ? new Date(p.paid_at).toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : '—';
+          return `
+            <div style="padding:.75rem .9rem;border:1px solid #e2e8f0;border-radius:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;">
+              <div style="min-width:0;">
+                <strong style="display:block;color:#0f172a;font-size:.94rem;">${escapeAdminHtml(p.concepto || 'Pago mensual')} (${escapeAdminHtml(p.periodo_mes || '')})</strong>
+                <small style="display:block;color:#64748b;font-size:.78rem;">${escapeAdminHtml(fecha)} · ${escapeAdminHtml(p.metodo_pago || 'Efectivo')}</small>
+                ${p.notes ? `<small style="display:block;color:#475569;font-size:.78rem;margin-top:.2rem;">${escapeAdminHtml(p.notes)}</small>` : ''}
+              </div>
+              <strong style="color:#15803d;font-size:1rem;white-space:nowrap;">S/ ${Number(p.monto || 0).toFixed(2)}</strong>
+            </div>`;
+        }).join('')}
+      </div>`;
+  } catch (err) {
+    body.innerHTML = `<p style="color:#b91c1c;">No se pudo cargar el historial: ${escapeAdminHtml(err?.message || 'Error de conexión')}</p>`;
+  }
 }
 
 async function toggleEntrenador(id, nombre, reactivar) {

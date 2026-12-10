@@ -6,12 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <title>JR Stars — Admin Panel</title>
-  <link rel="stylesheet" href="../css/theme.css?v=20261206b">
-  <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
-  <link rel="stylesheet" href="../css/admin.css?v=20261209b">
-  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261209b">
-  <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
+  <link rel="stylesheet" href="../css/theme.css?v=20261210a">
+  <link rel="stylesheet" href="../css/admin_original.css?v=20261210a">
+  <link rel="stylesheet" href="../css/admin.css?v=20261210a">
+  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261210a">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261210a">
+  <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261210a">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,7 +31,7 @@
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
-  <link rel="stylesheet" href="../css/admin-icons.css?v=20261206b">
+  <link rel="stylesheet" href="../css/admin-icons.css?v=20261210a">
   <link rel="stylesheet" href="../css/tailwind.css">
 </head>
 
@@ -82,11 +82,11 @@
       </button>
       <button type="button" class="sidebar-item" id="nav-cobranzas" onclick="goTo('cobranzas', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#cash"></use></svg></span>
-        <span>Cobranzas</span>
+        <span>Pagos y Cobros</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-batidos" onclick="goTo('batidos', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#wallet"></use></svg></span>
-        <span>Caja / Pagos</span>
+        <span>Caja / Batidos</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-uniformes" onclick="goTo('uniformes', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg></span>
@@ -166,12 +166,12 @@
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('cobranzas', event)">
                 <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#cash"></use></svg></span>
-                <strong>Cobranzas</strong>
-                <span>Mensualidades por vencer o vencidas</span>
+                <strong>Pagos y Cobros</strong>
+                <span>Faltan pagar, ya pagaron y deudas</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('batidos', event)">
                 <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#wallet"></use></svg></span>
-                <strong>Caja y pagos</strong>
+                <strong>Caja / Batidos</strong>
                 <span>Cobrar mensualidad o recargar batidos</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('scanner', event)">
@@ -182,13 +182,68 @@
               <button type="button" class="inicio-quick-card" onclick="goTo('uniformes', event)">
                 <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg></span>
                 <strong>Uniformes</strong>
-                <span>Pedidos, confección y entregas</span>
+                <span>Pedidos, tallas y lote proveedor</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('calendario', event)">
                 <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#calendar"></use></svg></span>
                 <strong>Asistencia</strong>
                 <span>Calendario mensual por alumno</span>
               </button>
+              <button type="button" class="inicio-quick-card" onclick="goTo('entrenadores', event)">
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#activity"></use></svg></span>
+                <strong>Entrenadores</strong>
+                <span>Nómina, pagos y enlaces de acceso</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="dash-section" aria-labelledby="dash-kpi-title">
+            <h2 class="inicio-section-title" id="dash-kpi-title">Control financiero y operativo del mes</h2>
+            <div class="dash-kpi-grid">
+              <article class="dash-kpi-card dash-kpi-card--ok">
+                <span class="dash-kpi-label">Al día este mes</span>
+                <strong class="dash-kpi-value" id="dash-al-dia">—</strong>
+                <small class="dash-kpi-sub">Mensualidad cubierta</small>
+              </article>
+              <article class="dash-kpi-card dash-kpi-card--warn">
+                <span class="dash-kpi-label">Pendientes de pago</span>
+                <strong class="dash-kpi-value" id="dash-pendientes">—</strong>
+                <small class="dash-kpi-sub">Por cobrar este mes</small>
+              </article>
+              <article class="dash-kpi-card dash-kpi-card--navy">
+                <span class="dash-kpi-label">Recaudado del mes</span>
+                <strong class="dash-kpi-value" id="dash-recaudado-mes">—</strong>
+                <small class="dash-kpi-sub">Ingresos registrados</small>
+              </article>
+              <article class="dash-kpi-card dash-kpi-card--danger">
+                <span class="dash-kpi-label">Deudas y saldos</span>
+                <strong class="dash-kpi-value" id="dash-deudas-monto">—</strong>
+                <small class="dash-kpi-sub" id="dash-deudas-count">0 pendientes</small>
+              </article>
+              <article class="dash-kpi-card dash-kpi-card--gold">
+                <span class="dash-kpi-label">Uniformes por pedir</span>
+                <strong class="dash-kpi-value" id="dash-uniformes-pend">—</strong>
+                <small class="dash-kpi-sub" id="dash-uniformes-estado">Lote proveedor (mín. 6)</small>
+              </article>
+              <article class="dash-kpi-card dash-kpi-card--slate">
+                <span class="dash-kpi-label">Entrenadores activos</span>
+                <strong class="dash-kpi-value" id="dash-entrenadores-count">—</strong>
+                <small class="dash-kpi-sub" id="dash-entrenadores-nomina">Cargando nómina…</small>
+              </article>
+            </div>
+          </section>
+
+          <section class="dash-section" aria-labelledby="dash-alerts-title">
+            <h2 class="inicio-section-title" id="dash-alerts-title">Alertas y pendientes rápidos</h2>
+            <div class="dash-alerts-list" id="dash-alerts-list" aria-live="polite">
+              <div class="dash-empty-note">Cargando alertas del día…</div>
+            </div>
+          </section>
+
+          <section class="dash-section" aria-labelledby="dash-sedes-title">
+            <h2 class="inicio-section-title" id="dash-sedes-title">Resumen por sede</h2>
+            <div class="dash-sedes-grid" id="dash-sedes-grid" aria-live="polite">
+              <div class="dash-empty-note">Cargando resumen por sede…</div>
             </div>
           </section>
 
@@ -259,6 +314,21 @@
               </button>
             </div>
           </header>
+
+          <div class="cobranzas-tabs" id="cobranzas-tabs" role="tablist" aria-label="Vistas de pagos y cobros">
+            <button type="button" class="cobranzas-tab is-active" role="tab" aria-selected="true" data-cobranzas-tab="pendientes">
+              <span>Faltan pagar</span>
+              <span class="cobranzas-tab-count" id="cobranzas-tab-count-pendientes">0</span>
+            </button>
+            <button type="button" class="cobranzas-tab" role="tab" aria-selected="false" data-cobranzas-tab="pagados">
+              <span>Ya pagaron</span>
+              <span class="cobranzas-tab-count" id="cobranzas-tab-count-pagados">0</span>
+            </button>
+            <button type="button" class="cobranzas-tab" role="tab" aria-selected="false" data-cobranzas-tab="deudas">
+              <span>Deudas y saldos</span>
+              <span class="cobranzas-tab-count" id="cobranzas-tab-count-deudas">0</span>
+            </button>
+          </div>
 
           <div class="cobranzas-cycle-banner" id="cobranzas-cycle-banner">
             <div class="cobranzas-cycle-copy">
@@ -333,9 +403,27 @@
             <button type="button" class="cobranzas-sel-send" id="cobranzas-sel-send" disabled>Avisar seleccionados (0)</button>
           </div>
 
+          <div class="cobranzas-summary-bar cobranzas-pagados-bar" id="cobranzas-pagados-bar" hidden>
+            <div class="cobranzas-summary-copy">
+              <span>Total cobrado este mes</span>
+              <strong id="cobranzas-pagados-total">S/ 0.00</strong>
+            </div>
+            <span class="cobranzas-summary-count" id="cobranzas-pagados-count">0 alumnos al día</span>
+          </div>
+
+          <div class="cobranzas-summary-bar cobranzas-deudas-bar" id="cobranzas-deudas-bar" hidden>
+            <div class="cobranzas-summary-copy">
+              <span>Total por cobrar (saldos)</span>
+              <strong id="cobranzas-deudas-total">S/ 0.00</strong>
+              <small id="cobranzas-deudas-count">0 deudas abiertas</small>
+            </div>
+            <button type="button" class="btn btn-gold" id="cobranzas-nueva-deuda-btn">+ Nueva deuda</button>
+          </div>
+
           <div class="cobranzas-list" id="cobranzas-list" aria-live="polite">
             <div class="cobranzas-state">Abre esta sección para cargar los cobros pendientes.</div>
           </div>
+          <div class="cobranzas-state" id="cobranzas-empty" hidden></div>
         </section>
       </div>
 
@@ -418,10 +506,11 @@
         <div id="alumnos-list"></div>
       </div>
 
-      <!-- ── CAJA / PAGOS ── -->
+      <!-- ── CAJA / BATIDOS ── -->
       <div class="page" id="page-batidos">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#wallet"></use></svg> <span>Caja &amp; Pagos</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#wallet"></use></svg> <span>Caja &amp; Batidos</span></div>
+          <button type="button" class="btn btn-outline caja-goto-cobranzas" onclick="goTo('cobranzas', event)">Ver estado de pagos →</button>
         </div>
 
         <div class="caja-metrics" aria-label="Resumen de caja">
@@ -501,6 +590,29 @@
             <article class="is-unpaid"><span>Sin pagar</span><strong id="uniform-metric-unpaid">0</strong></article>
           </div>
 
+          <section class="uniform-batch-banner" id="uniform-batch-banner" aria-labelledby="uniform-batch-title">
+            <div class="uniform-batch-top">
+              <div>
+                <span class="uniform-batch-eyebrow">Pedido al proveedor (lote mínimo 6)</span>
+                <h2 id="uniform-batch-title">Armador de lote: <strong id="uniform-batch-count">0 / 6</strong></h2>
+                <p id="uniform-batch-status">Marca pedidos pendientes o usa los disponibles para armar el lote.</p>
+              </div>
+              <div class="uniform-batch-progress" aria-hidden="true">
+                <div class="uniform-batch-track"><span id="uniform-batch-bar"></span></div>
+              </div>
+            </div>
+            <div class="uniform-batch-actions">
+              <button type="button" class="btn btn-outline" id="uniform-copy-supplier-btn">Copiar pedido</button>
+              <button type="button" class="btn uniform-batch-wa-btn" id="uniform-wa-supplier-btn">Enviar por WhatsApp</button>
+              <button type="button" class="btn btn-outline" id="uniform-toggle-preview-btn" aria-expanded="false" aria-controls="uniform-supplier-preview-box">Ver mensaje</button>
+              <button type="button" class="btn btn-gold" id="uniform-mark-making-btn">Pasar a confección</button>
+            </div>
+            <div class="uniform-supplier-preview-box" id="uniform-supplier-preview-box" hidden>
+              <label for="uniform-supplier-preview">Mensaje listo para el proveedor</label>
+              <textarea id="uniform-supplier-preview" rows="8" readonly></textarea>
+            </div>
+          </section>
+
           <nav class="uniform-mobile-tabs" aria-label="Vistas de uniformes">
             <button class="is-active" type="button" data-uniform-mobile-view="list" aria-pressed="true">
               <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg>
@@ -551,10 +663,40 @@
                 <label class="uniform-field uniform-price-field" for="uniform-amount"><span>Precio acordado</span><div><b>S/</b><input id="uniform-amount" type="number" min="0" step="0.50" value="60.00" inputmode="decimal"></div><small>Puedes editar el precio.</small></label>
               </div>
 
+              <div class="uniform-size-block">
+                <span class="uniform-size-label">Talla del uniforme</span>
+                <select class="inscripcion-sr-control" id="uniform-size" tabindex="-1" aria-label="Talla del uniforme">
+                  <option value="">Sin talla</option>
+                  <option value="6">6</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                  <option value="12">12</option>
+                  <option value="14">14</option>
+                  <option value="16">16</option>
+                  <option value="S">S</option>
+                  <option value="M">M</option>
+                  <option value="L">L</option>
+                  <option value="XL">XL</option>
+                </select>
+                <div class="uniform-size-grid" role="radiogroup" aria-label="Talla del uniforme">
+                  <button type="button" class="uniform-size-chip" data-uniform-size="6" role="radio" aria-checked="false">6</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="8" role="radio" aria-checked="false">8</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="10" role="radio" aria-checked="false">10</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="12" role="radio" aria-checked="false">12</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="14" role="radio" aria-checked="false">14</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="16" role="radio" aria-checked="false">16</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="S" role="radio" aria-checked="false">S</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="M" role="radio" aria-checked="false">M</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="L" role="radio" aria-checked="false">L</button>
+                  <button type="button" class="uniform-size-chip" data-uniform-size="XL" role="radio" aria-checked="false">XL</button>
+                </div>
+              </div>
+
               <div class="uniform-section-title"><span class="uniform-step-number">3</span><div><h3>Elige los colores</h3><p>Toca la combinación solicitada.</p></div></div>
               <div class="uniform-color-grid" role="radiogroup" aria-label="Colores del uniforme">
                 <button class="uniform-color-option is-selected" type="button" data-uniform-color="salmon_granate" role="radio" aria-checked="true"><span class="uniform-color-swatch is-salmon"></span><strong>Salmón y granate</strong><small>Modelo salmón</small></button>
                 <button class="uniform-color-option" type="button" data-uniform-color="rojo_azul" role="radio" aria-checked="false"><span class="uniform-color-swatch is-red-blue"></span><strong>Rojo y azul</strong><small>Modelo clásico</small></button>
+                <button class="uniform-color-option" type="button" data-uniform-color="ambos" role="radio" aria-checked="false"><span class="uniform-color-swatch is-both"></span><strong>Ambos (Salmón + Rojo)</strong><small>2 juegos · doble precio</small></button>
               </div>
               <input id="uniform-color" type="hidden" value="salmon_granate">
 
@@ -586,6 +728,20 @@
               <div class="uniform-list-search">
                 <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
                 <input id="uniform-order-search" type="search" placeholder="Alumno, DNI o dorsal" autocomplete="off">
+              </div>
+              <div class="uniform-filter-block">
+                <label for="uniform-filter-sede">Sede</label>
+                <select class="select-jr select-sm" id="uniform-filter-sede" data-admin-sede data-sede-placeholder="Todas las sedes">
+                  <option value="">Todas las sedes</option>
+                </select>
+              </div>
+              <div class="uniform-filter-block">
+                <span>Color</span>
+                <div class="uniform-filter-row" role="group" aria-label="Filtrar por color">
+                  <button class="is-active" type="button" data-uniform-color-filter="all">Todos</button>
+                  <button type="button" data-uniform-color-filter="salmon_granate">Salmón y granate</button>
+                  <button type="button" data-uniform-color-filter="rojo_azul">Rojo y azul</button>
+                </div>
               </div>
               <div class="uniform-filter-block">
                 <span>Estado</span>
@@ -778,16 +934,61 @@
           <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#activity"></use></svg> <span>Entrenadores</span></div>
         </div>
 
-        <div class="form-card" style="margin-bottom:1.5rem">
+        <div class="ent-metrics-grid" id="ent-metrics" aria-label="Resumen de nómina de entrenadores">
+          <article class="cobranza-metric cobranza-metric--total">
+            <span>Activos</span><strong id="ent-metric-activos">0</strong>
+          </article>
+          <article class="cobranza-metric cobranza-metric--warning">
+            <span>Nómina del mes</span><strong id="ent-metric-pactado">S/ 0.00</strong>
+          </article>
+          <article class="cobranza-metric cobranza-metric--ok">
+            <span>Pagado este mes</span><strong id="ent-metric-pagado">S/ 0.00</strong>
+          </article>
+          <article class="cobranza-metric cobranza-metric--danger">
+            <span>Por pagar</span><strong id="ent-metric-pendiente">S/ 0.00</strong>
+          </article>
+        </div>
+
+        <form class="form-card" id="ent-create-form" onsubmit="event.preventDefault(); crearEntrenador();" style="margin-bottom:1.5rem">
           <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#plus"></use></svg> Crear Entrenador</div>
-          <div class="form-row">
-            <div class="form-group" style="grid-column: span 2;">
-              <label class="form-label">Nombre completo del profesor</label>
-              <input class="input-jr" id="ent-nombre" type="text" placeholder="Ej. Carlos Quispe">
+          <div class="form-row ent-create-grid">
+            <div class="form-group">
+              <label class="form-label" for="ent-nombre">Nombres *</label>
+              <input class="input-jr" id="ent-nombre" type="text" placeholder="Ej. Carlos" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ent-apellidos">Apellidos</label>
+              <input class="input-jr" id="ent-apellidos" type="text" placeholder="Ej. Quispe Huamán">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ent-tel">Celular / WhatsApp</label>
+              <input class="input-jr" id="ent-tel" type="tel" inputmode="tel" placeholder="Ej. 987654321">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ent-sede-new">Sede asignada</label>
+              <select class="select-jr" id="ent-sede-new" data-admin-sede data-sede-placeholder="Todas / Por asignar">
+                <option value="">Todas / Por asignar</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ent-horarios-new">Horarios</label>
+              <input class="input-jr" id="ent-horarios-new" type="text" placeholder="Ej. LMV 4:00 - 6:00 pm">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ent-modalidad-new">Modalidad de pago</label>
+              <select class="select-jr" id="ent-modalidad-new">
+                <option value="mensual">Mensual</option>
+                <option value="quincenal">Quincenal</option>
+                <option value="por_clase">Por clase</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="ent-pago-new">Pago pactado (S/)</label>
+              <input class="input-jr" id="ent-pago-new" type="number" step="0.50" min="0" inputmode="decimal" placeholder="Ej. 800.00">
             </div>
           </div>
-          <button class="btn btn-gold" onclick="crearEntrenador()">Crear cuenta</button>
-        </div>
+          <button type="submit" class="btn btn-gold">Crear entrenador</button>
+        </form>
 
         <div id="entrenadores-list">
           <p style="color:var(--gray);font-family:var(--font-cond)">Cargando...</p>
@@ -1484,12 +1685,6 @@
 
         <section data-inscripcion-step aria-labelledby="inscripcion-uniforme-title" hidden>
           <h3 class="inscripcion-step-title" id="inscripcion-uniforme-title" tabindex="-1">4. Uniforme</h3>
-            <div class="form-group inscripcion-field-wide">
-              <label class="form-label" for="a-promocion">Plan de inscripción</label>
-              <select class="select-jr" id="a-promocion"><option value="">Mensualidad regular</option></select>
-              <p class="inscripcion-field-hint" id="a-promocion-detalle" role="status"></p>
-            </div>
-
           <p class="inscripcion-step-description">Indica si la familia desea adquirir el uniforme oficial de JR Stars. Puedes omitirlo y avanzar al pago.</p>
           <div class="inscripcion-fields">
             <div class="form-group inscripcion-field-wide">
@@ -1538,6 +1733,60 @@
                   </button>
                 </div>
               </div>
+
+              <div class="form-group inscripcion-field-wide">
+                <label class="form-label" for="a-uniforme-color">Modelo / color del uniforme</label>
+                <select class="select-jr inscripcion-sr-control" id="a-uniforme-color" name="uniforme_color" tabindex="-1">
+                  <option value="salmon_granate">Salmón y granate</option>
+                  <option value="rojo_azul">Rojo y azul</option>
+                  <option value="ambos">Ambos (Salmón + Rojo)</option>
+                </select>
+                <div class="inscripcion-choice-grid inscripcion-choice-grid--3" role="radiogroup" aria-label="Modelo del uniforme" data-sync-select="a-uniforme-color">
+                  <button type="button" class="inscripcion-choice-card is-selected" data-choice-value="salmon_granate" role="radio" aria-checked="true">
+                    <strong>Salmón y granate</strong>
+                    <span>Modelo salmón</span>
+                  </button>
+                  <button type="button" class="inscripcion-choice-card" data-choice-value="rojo_azul" role="radio" aria-checked="false">
+                    <strong>Rojo y azul</strong>
+                    <span>Modelo clásico</span>
+                  </button>
+                  <button type="button" class="inscripcion-choice-card" data-choice-value="ambos" role="radio" aria-checked="false">
+                    <strong>Ambos (Salmón + Rojo)</strong>
+                    <span>Pack 2 juegos</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group inscripcion-field-wide">
+                <label class="form-label" for="a-uniforme-talla">Talla del uniforme <span class="field-required">*</span></label>
+                <select class="select-jr inscripcion-sr-control" id="a-uniforme-talla" name="uniforme_talla" tabindex="-1" aria-describedby="err-a-uniforme-talla">
+                  <option value="">Por elegir</option>
+                  <option value="6">6</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                  <option value="12">12</option>
+                  <option value="14">14</option>
+                  <option value="16">16</option>
+                  <option value="S">S</option>
+                  <option value="M">M</option>
+                  <option value="L">L</option>
+                  <option value="XL">XL</option>
+                </select>
+                <div class="inscripcion-chip-grid" id="uniforme-talla-grid" role="radiogroup" aria-label="Talla del uniforme" data-sync-select="a-uniforme-talla">
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="6" role="radio" aria-checked="false"><strong>6</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="8" role="radio" aria-checked="false"><strong>8</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="10" role="radio" aria-checked="false"><strong>10</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="12" role="radio" aria-checked="false"><strong>12</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="14" role="radio" aria-checked="false"><strong>14</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="16" role="radio" aria-checked="false"><strong>16</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="S" role="radio" aria-checked="false"><strong>S</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="M" role="radio" aria-checked="false"><strong>M</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="L" role="radio" aria-checked="false"><strong>L</strong></button>
+                  <button type="button" class="inscripcion-choice-card inscripcion-chip-card" data-choice-value="XL" role="radio" aria-checked="false"><strong>XL</strong></button>
+                </div>
+                <span class="inscripcion-field-error" id="err-a-uniforme-talla" role="alert" hidden></span>
+              </div>
+
               <div class="form-group" id="inscripcion-uniforme-nombre-wrap">
                 <label class="form-label" for="a-uniforme-nombre">Nombre en el polo</label>
                 <input class="input-jr" id="a-uniforme-nombre" name="uniforme_nombre" placeholder="Apellido o nombre corto" aria-describedby="err-a-uniforme-nombre">
@@ -1559,7 +1808,50 @@
 
         <section data-inscripcion-step aria-labelledby="inscripcion-revision-title" hidden>
           <h3 class="inscripcion-step-title" id="inscripcion-revision-title" tabindex="-1">5. Pago y revisión final</h3>
-          <p class="inscripcion-step-description">Revisa los datos y el total a cobrar hoy. Si falta algo, toca cualquier paso arriba para volver.</p>
+          <p class="inscripcion-step-description">Elige el plan de inscripción, revisa los datos y registra cuánto pagó hoy.</p>
+
+          <div class="form-group inscripcion-field-wide" style="margin-bottom: 1rem;">
+            <label class="form-label" for="a-promocion">Plan de inscripción</label>
+            <select class="select-jr" id="a-promocion"><option value="">Mensualidad regular</option></select>
+            <p class="inscripcion-field-hint" id="a-promocion-detalle" role="status"></p>
+          </div>
+
+          <div class="inscripcion-promo-dorsal-box" id="inscripcion-promo-dorsal-box" hidden>
+            <div class="inscripcion-promo-dorsal-head">
+              <div>
+                <strong>Esta promoción incluye uniforme</strong>
+                <p>Completa la talla y dorsal aquí o edítalo en el paso de Uniforme.</p>
+              </div>
+              <button type="button" class="btn inscripcion-back" id="inscripcion-goto-uniforme">Ir a Uniforme</button>
+            </div>
+            <div class="inscripcion-fields">
+              <div class="form-group">
+                <label class="form-label" for="a-promo-talla">Talla</label>
+                <select class="select-jr" id="a-promo-talla">
+                  <option value="">Por elegir</option>
+                  <option value="6">6</option>
+                  <option value="8">8</option>
+                  <option value="10">10</option>
+                  <option value="12">12</option>
+                  <option value="14">14</option>
+                  <option value="16">16</option>
+                  <option value="S">S</option>
+                  <option value="M">M</option>
+                  <option value="L">L</option>
+                  <option value="XL">XL</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="a-promo-dorsal-nombre">Nombre en polo</label>
+                <input class="input-jr" id="a-promo-dorsal-nombre" type="text" placeholder="Apellido o nombre">
+              </div>
+              <div class="form-group inscripcion-field-wide">
+                <label class="form-label" for="a-promo-dorsal-numero">Número (dorsal)</label>
+                <input class="input-jr" id="a-promo-dorsal-numero" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="Ej. 10">
+              </div>
+            </div>
+          </div>
+
           <dl class="inscripcion-summary">
             <div><dt>Alumno</dt><dd id="inscripcion-resumen-alumno"></dd></div>
             <div><dt>Foto carné</dt><dd id="inscripcion-resumen-foto">Sin foto</dd></div>
@@ -1642,6 +1934,38 @@
             <div class="inscripcion-total-grand">
               <span>Total a cobrar hoy</span>
               <strong id="inscripcion-total-hoy">S/ 120.00</strong>
+            </div>
+          </div>
+
+          <div class="inscripcion-partial-box" id="inscripcion-partial-box">
+            <div class="form-group inscripcion-field-wide">
+              <label class="form-label" for="a-pagado-hoy">¿Cuánto pagó hoy? (S/)</label>
+              <div class="inscripcion-amount-row">
+                <div class="inscripcion-quick-amounts" role="group" aria-label="Opciones rápidas de pago hoy">
+                  <button type="button" class="inscripcion-quick-btn is-selected" data-paid-preset="full">Todo hoy</button>
+                  <button type="button" class="inscripcion-quick-btn" data-paid-preset="half">Mitad (50%)</button>
+                  <button type="button" class="inscripcion-quick-btn" data-paid-preset="zero">Deja pendiente (S/ 0)</button>
+                </div>
+                <input class="input-jr" id="a-pagado-hoy" name="pagado_hoy" type="number" min="0" step="0.01" value="120.00" inputmode="decimal" aria-describedby="err-a-pagado-hoy">
+              </div>
+              <span class="inscripcion-field-error" id="err-a-pagado-hoy" role="alert" hidden></span>
+            </div>
+
+            <div class="inscripcion-balance-box" id="inscripcion-balance-box" aria-live="polite">
+              <div class="inscripcion-balance-row">
+                <span>Pagado hoy</span>
+                <strong id="inscripcion-resumen-pagado-hoy">S/ 120.00</strong>
+              </div>
+              <div class="inscripcion-balance-row is-balance">
+                <span>Saldo pendiente</span>
+                <strong id="inscripcion-saldo-pendiente">S/ 0.00</strong>
+              </div>
+              <small class="inscripcion-field-hint" id="inscripcion-saldo-hint">Sin deuda pendiente.</small>
+            </div>
+
+            <div class="form-group inscripcion-field-wide" id="inscripcion-deuda-nota-wrap" hidden>
+              <label class="form-label" for="a-deuda-nota">Nota del saldo pendiente <span class="field-optional">(opcional)</span></label>
+              <input class="input-jr" id="a-deuda-nota" name="deuda_nota" type="text" maxlength="200" placeholder="Ej. Completa el saldo el sábado en cancha">
             </div>
           </div>
 
@@ -1762,19 +2086,19 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="../js/admin-icons.js?v=20261206b"></script>
-  <script src="../js/inscripcion-catalogo.js?v=20261209b"></script>
-  <script src="../js/admin-sedes.js?v=20261207verano1"></script>
-  <script src="../js/admin-select.js?v=20261207m"></script>
-  <script src="../js/admin-excel.js?v=20261207p"></script>
-  <script src="../js/admin.js?v=20261209b"></script>
-  <script src="../js/alumno-ficha.js?v=20261209b"></script>
-  <script src="../js/inscripcion-foto.js?v=20261207q"></script>
-  <script src="../js/inscripcion-boleta.js?v=20261209b"></script>
-  <script src="../js/inscripcion.js?v=20261209b"></script>
-  <script src="../js/admin-configuracion.js?v=20261206b"></script>
-  <script src="../js/admin-cobranzas.js?v=20261209b"></script>
-  <script src="../js/admin-uniformes.js?v=20261206b"></script>
+  <script src="../js/admin-icons.js?v=20261210a"></script>
+  <script src="../js/inscripcion-catalogo.js?v=20261210a"></script>
+  <script src="../js/admin-sedes.js?v=20261210a"></script>
+  <script src="../js/admin-select.js?v=20261210a"></script>
+  <script src="../js/admin-excel.js?v=20261210a"></script>
+  <script src="../js/admin.js?v=20261210a"></script>
+  <script src="../js/alumno-ficha.js?v=20261210a"></script>
+  <script src="../js/inscripcion-foto.js?v=20261210a"></script>
+  <script src="../js/inscripcion-boleta.js?v=20261210a"></script>
+  <script src="../js/inscripcion.js?v=20261210a"></script>
+  <script src="../js/admin-configuracion.js?v=20261210a"></script>
+  <script src="../js/admin-cobranzas.js?v=20261210a"></script>
+  <script src="../js/admin-uniformes.js?v=20261210a"></script>
 </body>
 
 </html>

@@ -8,6 +8,11 @@
   const DRAFT_KEY = 'jr_inscripcion_draft_v1';
   const UNIFORM_PRECIO = { completo: 60, polo: 40, short: 20, medias: 10 };
   const UNIFORM_LABEL = { completo: 'Completo', polo: 'Polo', short: 'Short', medias: 'Medias' };
+  const UNIFORM_COLOR_LABEL = {
+    salmon_granate: 'Salmón y granate',
+    rojo_azul: 'Rojo y azul',
+    ambos: 'Ambos (Salmón + Rojo)'
+  };
   const UNIFORM_NECESITA = {
     completo: { nombre: true, numero: true },
     polo: { nombre: true, numero: true },
@@ -18,9 +23,10 @@
     'a-nombres', 'a-apellidos', 'a-dni', 'a-fecha-nacimiento',
     'a-apoderado', 'a-telefono', 'a-telefono-alternativo', 'a-observacion',
     'a-sede', 'a-categoria', 'a-horario', 'a-turno', 'a-grupo',
-    'a-pago-mat', 'a-uniforme-quiere', 'a-uniforme-tipo', 'a-uniforme-nombre',
-    'a-uniforme-numero', 'a-pago-uni', 'a-pago-primer', 'a-pago-mes',
-    'a-fecha-inicio', 'a-metodo', 'a-promocion'
+    'a-pago-mat', 'a-uniforme-quiere', 'a-uniforme-tipo', 'a-uniforme-color',
+    'a-uniforme-talla', 'a-uniforme-nombre', 'a-uniforme-numero', 'a-pago-uni',
+    'a-pago-primer', 'a-pago-mes', 'a-fecha-inicio', 'a-metodo', 'a-promocion',
+    'a-pagado-hoy', 'a-deuda-nota'
   ];
 
   const panels = [...form.querySelectorAll('[data-inscripcion-step]')];
@@ -95,16 +101,36 @@
   const uniformeQuiere = document.getElementById('a-uniforme-quiere');
   const uniformeDetalle = document.getElementById('inscripcion-uniforme-detalle');
   const uniformeTipo = document.getElementById('a-uniforme-tipo');
+  const uniformeColor = document.getElementById('a-uniforme-color');
+  const uniformeTalla = document.getElementById('a-uniforme-talla');
   const uniformeNombre = document.getElementById('a-uniforme-nombre');
   const uniformeNumero = document.getElementById('a-uniforme-numero');
   const uniformeNombreWrap = document.getElementById('inscripcion-uniforme-nombre-wrap');
   const uniformeNumeroWrap = document.getElementById('inscripcion-uniforme-numero-wrap');
   const uniformePago = document.getElementById('a-pago-uni');
 
+  const promoDorsalBox = document.getElementById('inscripcion-promo-dorsal-box');
+  const gotoUniformeBtn = document.getElementById('inscripcion-goto-uniforme');
+  const promoTalla = document.getElementById('a-promo-talla');
+  const promoDorsalNombre = document.getElementById('a-promo-dorsal-nombre');
+  const promoDorsalNumero = document.getElementById('a-promo-dorsal-numero');
+
+  const pagadoHoyInput = document.getElementById('a-pagado-hoy');
+  const paidPresetBtns = [...form.querySelectorAll('[data-paid-preset]')];
+  const balanceBox = document.getElementById('inscripcion-balance-box');
+  const resumenPagadoHoyEl = document.getElementById('inscripcion-resumen-pagado-hoy');
+  const saldoPendienteEl = document.getElementById('inscripcion-saldo-pendiente');
+  const saldoHintEl = document.getElementById('inscripcion-saldo-hint');
+  const deudaNotaWrap = document.getElementById('inscripcion-deuda-nota-wrap');
+  const deudaNotaInput = document.getElementById('a-deuda-nota');
+
   let step = 0;
   let maxReachedStep = 0;
   let categoriaPickerOpen = false;
   let saving = false;
+  let uniformePagoManual = false;
+  let pagadoHoyManual = false;
+  let lastExpectedTotal = 120;
   let lastLauncher = launchers[0];
   let keyboardScrollTimer = null;
 
@@ -491,9 +517,67 @@
     updateTotalSummary();
   }
 
+  function getSuggestedUniformPrice() {
+    const tipo = uniformeTipo?.value || 'completo';
+    const base = UNIFORM_PRECIO[tipo] ?? 60;
+    const multiplier = (uniformeColor?.value === 'ambos') ? 2 : 1;
+    return base * multiplier;
+  }
+
+  function syncUniformSuggestedPrice({ force = false } = {}) {
+    if (!uniformePago || window.inscripcionCatalogo?.getPromotion?.()) return;
+    if (force || !uniformePagoManual) {
+      uniformePago.value = getSuggestedUniformPrice().toFixed(2);
+    }
+  }
+
+  function syncUniformColorForPromotion() {
+    const promo = window.inscripcionCatalogo?.getPromotion?.() || null;
+    const colorButtons = form.querySelectorAll('[data-sync-select="a-uniforme-color"] button');
+    if (promo && Array.isArray(promo.uniform_variants) && promo.uniform_variants.length > 0) {
+      if (uniformeColor) {
+        uniformeColor.value = promo.uniform_variants.length >= 2
+          ? 'ambos'
+          : (promo.uniform_variants[0] || 'rojo_azul');
+      }
+      colorButtons.forEach((b) => { b.disabled = true; });
+    } else {
+      colorButtons.forEach((b) => { b.disabled = false; });
+    }
+    syncChoiceCards('a-uniforme-color');
+  }
+
+  function syncPromoDorsalValues() {
+    if (promoTalla && uniformeTalla && document.activeElement !== promoTalla) {
+      promoTalla.value = uniformeTalla.value || '';
+    }
+    if (promoDorsalNombre && uniformeNombre && document.activeElement !== promoDorsalNombre) {
+      promoDorsalNombre.value = uniformeNombre.value || '';
+    }
+    if (promoDorsalNumero && uniformeNumero && document.activeElement !== promoDorsalNumero) {
+      promoDorsalNumero.value = uniformeNumero.value || '';
+    }
+  }
+
+  function updatePromoDorsalBoxVisibility({ keepOpenIfVisible = false } = {}) {
+    if (!promoDorsalBox) return;
+    const promo = window.inscripcionCatalogo?.getPromotion?.() || null;
+    const hasPromoUniform = Boolean(promo && Array.isArray(promo.uniform_variants) && promo.uniform_variants.length > 0);
+    if (!hasPromoUniform) {
+      promoDorsalBox.hidden = true;
+      return;
+    }
+    if (keepOpenIfVisible && !promoDorsalBox.hidden) return;
+    const missingTalla = !(uniformeTalla?.value || '').trim();
+    const missingNombre = !(uniformeNombre?.value || '').trim();
+    const missingNumero = !(uniformeNumero?.value || '').trim();
+    promoDorsalBox.hidden = !(missingTalla || missingNombre || missingNumero);
+  }
+
   function updateUniformeUI() {
     const quiere = uniformeQuiere?.value === 'si';
     if (uniformeDetalle) uniformeDetalle.hidden = !quiere;
+    if (uniformeTalla) uniformeTalla.required = quiere;
 
     const tipo = uniformeTipo?.value || 'completo';
     const necesita = UNIFORM_NECESITA[tipo] || { nombre: false, numero: false };
@@ -504,6 +588,9 @@
 
     syncChoiceCards('a-uniforme-quiere');
     syncChoiceCards('a-uniforme-tipo');
+    syncChoiceCards('a-uniforme-color');
+    syncChoiceCards('a-uniforme-talla');
+    syncPromoDorsalValues();
     updateTotalSummary();
     if (quiere && step === 3 && dialog.open) {
       scrollIntoContentView(uniformeDetalle);
@@ -515,11 +602,63 @@
     return Number.isFinite(num) && num >= 0 ? num : 0;
   }
 
-  function updateTotalSummary() {
+  function getExpectedTotal() {
     const mat = parseAmount(pagoMatInput);
     const mes = parseAmount(pagoPrimerMesInput);
     const uni = (uniformeQuiere?.value === 'si') ? parseAmount(uniformePago) : 0;
-    const total = mat + mes + uni;
+    return Math.round((mat + mes + uni) * 100) / 100;
+  }
+
+  function syncPaidPresetButtons(total, pagadoHoy) {
+    const half = Math.round((total / 2) * 100) / 100;
+    paidPresetBtns.forEach((btn) => {
+      const preset = btn.dataset.paidPreset;
+      let active = false;
+      if (preset === 'full') active = Math.abs(pagadoHoy - total) < 0.01;
+      else if (preset === 'half') active = total > 0 && Math.abs(pagadoHoy - half) < 0.01 && Math.abs(pagadoHoy - total) >= 0.01;
+      else if (preset === 'zero') active = total > 0 && Math.abs(pagadoHoy) < 0.01;
+      btn.classList.toggle('is-selected', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function updateBalanceDisplay(total = getExpectedTotal()) {
+    if (!pagadoHoyInput) return;
+    const raw = String(pagadoHoyInput.value ?? '').trim();
+    const parsed = raw === '' ? 0 : Number.parseFloat(raw);
+    const pagadoHoy = Number.isFinite(parsed) ? Math.max(0, Math.round(parsed * 100) / 100) : 0;
+    const saldoPendiente = Math.max(0, Math.round((total - pagadoHoy) * 100) / 100);
+    const exceedsTotal = Number.isFinite(parsed) && (parsed - total > 0.009);
+
+    if (resumenPagadoHoyEl) resumenPagadoHoyEl.textContent = `S/ ${pagadoHoy.toFixed(2)}`;
+    if (saldoPendienteEl) saldoPendienteEl.textContent = `S/ ${saldoPendiente.toFixed(2)}`;
+    if (saldoHintEl) {
+      if (exceedsTotal) {
+        saldoHintEl.textContent = `El pago recibido hoy no puede superar el total (S/ ${total.toFixed(2)}).`;
+      } else if (total === 0) {
+        saldoHintEl.textContent = 'Inscripción sin costo inicial.';
+      } else if (saldoPendiente > 0) {
+        saldoHintEl.textContent = 'Este saldo quedará registrado como deuda pendiente en Cobranzas.';
+      } else {
+        saldoHintEl.textContent = 'Pago completo al día, sin saldo pendiente.';
+      }
+    }
+    if (balanceBox) {
+      balanceBox.classList.toggle('has-debt', saldoPendiente > 0 && !exceedsTotal);
+      balanceBox.classList.toggle('is-paid-full', saldoPendiente === 0 && !exceedsTotal);
+      balanceBox.classList.toggle('has-error', exceedsTotal);
+    }
+    if (deudaNotaWrap) {
+      deudaNotaWrap.hidden = saldoPendiente <= 0;
+    }
+    syncPaidPresetButtons(total, pagadoHoy);
+  }
+
+  function updateTotalSummary({ syncPaid = true } = {}) {
+    const mat = parseAmount(pagoMatInput);
+    const mes = parseAmount(pagoPrimerMesInput);
+    const uni = (uniformeQuiere?.value === 'si') ? parseAmount(uniformePago) : 0;
+    const total = Math.round((mat + mes + uni) * 100) / 100;
 
     const matEl = document.getElementById('inscripcion-total-mat');
     const mesEl = document.getElementById('inscripcion-total-mes');
@@ -530,6 +669,18 @@
     if (mesEl) mesEl.textContent = `S/ ${mes.toFixed(2)}`;
     if (uniEl) uniEl.textContent = `S/ ${uni.toFixed(2)}`;
     if (hoyEl) hoyEl.textContent = `S/ ${total.toFixed(2)}`;
+
+    if (syncPaid && pagadoHoyInput && document.activeElement !== pagadoHoyInput) {
+      const currentPaid = Number.parseFloat(pagadoHoyInput.value);
+      const matchesPreviousTotal = Number.isFinite(currentPaid) && Math.abs(currentPaid - lastExpectedTotal) < 0.01;
+      if (!pagadoHoyManual || matchesPreviousTotal) {
+        pagadoHoyInput.value = total.toFixed(2);
+        pagadoHoyManual = false;
+        setFieldError(pagadoHoyInput, '');
+      }
+    }
+    lastExpectedTotal = total;
+    updateBalanceDisplay(total);
   }
 
   function setMessage(text = '') {
@@ -593,6 +744,10 @@
       }
       return '';
     }
+    if (field.id === 'a-uniforme-talla') {
+      if ((uniformeQuiere?.value === 'si') && !val) return 'Elige la talla del uniforme.';
+      return '';
+    }
     if (field.id === 'a-uniforme-nombre') {
       if (field.required && !val) return 'Escribe el nombre que irá en el polo.';
       return '';
@@ -602,6 +757,37 @@
       if (val) {
         const n = Number(val);
         if (!Number.isInteger(n) || n < 0 || n > 99) return 'El número del dorsal debe estar entre 0 y 99.';
+      }
+      return '';
+    }
+    if (field.id === 'a-promo-talla') {
+      if (window.inscripcionCatalogo?.getPromotion?.()?.uniform_variants?.length && !val) {
+        return 'Elige la talla del uniforme incluido en la promoción.';
+      }
+      return '';
+    }
+    if (field.id === 'a-promo-dorsal-nombre') {
+      if (window.inscripcionCatalogo?.getPromotion?.()?.uniform_variants?.length && !val) {
+        return 'Escribe el nombre que irá en el polo.';
+      }
+      return '';
+    }
+    if (field.id === 'a-promo-dorsal-numero') {
+      const hasPromoUni = Boolean(window.inscripcionCatalogo?.getPromotion?.()?.uniform_variants?.length);
+      if (hasPromoUni && !val) return 'Escribe el número del dorsal (0 a 99).';
+      if (val) {
+        const n = Number(val);
+        if (!Number.isInteger(n) || n < 0 || n > 99) return 'El número del dorsal debe estar entre 0 y 99.';
+      }
+      return '';
+    }
+    if (field.id === 'a-pagado-hoy') {
+      if (val === '') return 'Ingresa cuánto paga hoy (puede ser 0 si queda pendiente).';
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0) return 'El pago recibido hoy no puede ser negativo.';
+      const totalHoy = getExpectedTotal();
+      if (n - totalHoy > 0.009) {
+        return `El pago recibido hoy no puede superar el total (S/ ${totalHoy.toFixed(2)}).`;
       }
       return '';
     }
@@ -643,15 +829,31 @@
       choice('a-grupo')
     ].filter(Boolean).join(' · ') || 'Por asignar';
     const quiere = uniformeQuiere?.value === 'si';
-    document.getElementById('inscripcion-resumen-uniforme').textContent = quiere
-      ? [
-          UNIFORM_LABEL[uniformeTipo?.value] || 'Uniforme',
-          uniformeNumero?.value && '#' + uniformeNumero.value,
-          uniformeNombre?.value
-        ].filter(Boolean).join(' · ')
-      : 'No';
-    const promo = window.inscripcionCatalogo?.getPromotion();
-    if (promo) document.getElementById('inscripcion-resumen-uniforme').textContent = promo.uniform_variants.length === 2 ? 'Rojo completo + salmón completo · incluidos' : promo.uniform_variants.length ? 'Rojo completo · incluido' : 'Sin uniforme';
+    const tallaVal = (uniformeTalla?.value || '').trim();
+    const colorLabel = UNIFORM_COLOR_LABEL[uniformeColor?.value || 'salmon_granate'] || '';
+    const promo = window.inscripcionCatalogo?.getPromotion?.();
+    if (promo) {
+      const hasUni = Array.isArray(promo.uniform_variants) && promo.uniform_variants.length > 0;
+      const singlePromoColor = hasUni ? (UNIFORM_COLOR_LABEL[promo.uniform_variants[0]] || 'Rojo y azul') : '';
+      document.getElementById('inscripcion-resumen-uniforme').textContent = hasUni
+        ? [
+            promo.uniform_variants.length >= 2 ? 'Rojo completo + Salmón completo (incluidos)' : `${singlePromoColor} completo (incluido)`,
+            tallaVal && `Talla ${tallaVal}`,
+            uniformeNumero?.value && `#${uniformeNumero.value}`,
+            uniformeNombre?.value?.trim()
+          ].filter(Boolean).join(' · ')
+        : 'Sin uniforme';
+    } else {
+      document.getElementById('inscripcion-resumen-uniforme').textContent = quiere
+        ? [
+            UNIFORM_LABEL[uniformeTipo?.value] || 'Uniforme',
+            colorLabel,
+            tallaVal && `Talla ${tallaVal}`,
+            uniformeNumero?.value && '#' + uniformeNumero.value,
+            uniformeNombre?.value?.trim()
+          ].filter(Boolean).join(' · ')
+        : 'No';
+    }
     updateTotalSummary();
   }
 
@@ -698,7 +900,12 @@
     if (submit) submit.hidden = step !== panels.length - 1;
     const countEl = document.getElementById('inscripcion-step-count');
     if (countEl) countEl.textContent = `Paso ${step + 1} de ${panels.length}`;
-    if (step === panels.length - 1) summary();
+    if (step === panels.length - 1) {
+      syncUniformColorForPromotion();
+      syncPromoDorsalValues();
+      updatePromoDorsalBoxVisibility();
+      summary();
+    }
     if (content) content.scrollTop = 0;
     if (focus) {
       const titleEl = panels[step]?.querySelector('.inscripcion-step-title');
@@ -716,8 +923,16 @@
         renderStep(false);
         setFieldError(field, errText);
         setMessage(`Revisa el campo marcado: ${errText}`);
-        field.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        field.focus();
+        const visualTarget = field.classList.contains('inscripcion-sr-control')
+          ? (field.closest('.form-group') || field)
+          : field;
+        visualTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (field.classList.contains('inscripcion-sr-control')) {
+          const firstCard = panel.querySelector(`[data-sync-select="${field.id}"] .inscripcion-choice-card:not(:disabled)`);
+          (firstCard || field).focus();
+        } else {
+          field.focus();
+        }
         return false;
       }
       setFieldError(field, '');
@@ -730,11 +945,14 @@
       'a-nombres', 'a-apellidos', 'a-dni', 'a-fecha-nacimiento',
       'a-apoderado', 'a-telefono', 'a-telefono-alternativo', 'a-observacion',
       'a-sede', 'a-categoria', 'a-horario', 'a-turno', 'a-grupo',
-      'a-uniforme-nombre', 'a-uniforme-numero'
+      'a-uniforme-talla', 'a-uniforme-nombre', 'a-uniforme-numero',
+      'a-promocion', 'a-deuda-nota'
     ];
     if (window.inscripcionFoto?.hasPhoto()) return true;
     if (nonEmptyIds.some(id => (document.getElementById(id)?.value || '').trim() !== '')) return true;
     if ((uniformeQuiere?.value || 'no') === 'si') return true;
+    if ((uniformeColor?.value || 'salmon_granate') !== 'salmon_granate') return true;
+    if (pagadoHoyManual) return true;
     if ((document.getElementById('a-pago-mat')?.value || '40.00') !== '40.00') return true;
     if ((document.getElementById('a-pago-mes')?.value || '80.00') !== '80.00') return true;
     if ((document.getElementById('a-metodo')?.value || 'Efectivo') !== 'Efectivo') return true;
@@ -768,11 +986,20 @@
     closeDobPanel();
     if (!keepPhoto) window.inscripcionFoto?.reset();
     form.reset();
+    uniformePagoManual = false;
+    pagadoHoyManual = false;
     if (pagoMatInput) pagoMatInput.value = '40.00';
     if (pagoMesFijoInput) pagoMesFijoInput.value = '80.00';
     if (uniformeQuiere) uniformeQuiere.value = 'no';
     if (uniformeTipo) uniformeTipo.value = 'completo';
+    if (uniformeColor) uniformeColor.value = 'salmon_granate';
+    if (uniformeTalla) uniformeTalla.value = '';
     if (uniformePago) uniformePago.value = '60.00';
+    if (deudaNotaInput) deudaNotaInput.value = '';
+    if (promoTalla) promoTalla.value = '';
+    if (promoDorsalNombre) promoDorsalNombre.value = '';
+    if (promoDorsalNumero) promoDorsalNumero.value = '';
+    if (promoDorsalBox) promoDorsalBox.hidden = true;
     if (fechaInicioInput) fechaInicioInput.value = getTodayLocalIso();
     window.inscripcionCatalogo?.reset();
     const metodoEl = document.getElementById('a-metodo');
@@ -780,12 +1007,14 @@
 
     categoriaPickerOpen = false;
     syncBirthSelectorsFromInput();
+    syncUniformColorForPromotion();
     syncAllChoiceCards();
     updateCategoriaUi();
     updateUniformeUI();
     recalculatePrimerMes();
     syncQuickAmountButtons();
-    updateTotalSummary();
+    lastExpectedTotal = getExpectedTotal();
+    updateTotalSummary({ syncPaid: true });
     clearAllErrors();
   }
 
@@ -818,12 +1047,32 @@
         }
       });
 
+      const promo = window.inscripcionCatalogo?.getPromotion?.();
+      uniformePagoManual = Boolean(
+        uniformeQuiere?.value === 'si' &&
+        !promo &&
+        uniformePago &&
+        Math.abs(parseAmount(uniformePago) - getSuggestedUniformPrice()) >= 0.01
+      );
+
+      const restoredTotal = getExpectedTotal();
+      if (pagadoHoyInput && Object.prototype.hasOwnProperty.call(data, 'a-pagado-hoy')) {
+        const restoredPaid = Number.parseFloat(data['a-pagado-hoy']);
+        pagadoHoyManual = !(Number.isFinite(restoredPaid) && Math.abs(restoredPaid - restoredTotal) < 0.01);
+      } else {
+        pagadoHoyManual = false;
+      }
+      lastExpectedTotal = restoredTotal;
+
       syncBirthSelectorsFromInput({ preserveCategoria: Boolean(data['a-categoria']) });
+      syncUniformColorForPromotion();
       syncAllChoiceCards();
       updateCategoriaUi();
       updateUniformeUI();
       syncQuickAmountButtons();
-      updateTotalSummary();
+      updateTotalSummary({ syncPaid: !pagadoHoyManual });
+      syncPromoDorsalValues();
+      updatePromoDorsalBoxVisibility();
 
       if (hasUnsavedData()) {
         if (draftBanner) draftBanner.hidden = false;
@@ -869,13 +1118,20 @@
     if (closeConfirm) closeConfirm.hidden = true;
     if (!successSection) return;
 
-    const total = Number(result?.totalPagado ?? 0);
+    const totalEsperado = Number(result?.totalEsperado ?? result?.totalPagado ?? 0);
+    const pagadoHoy = Number(result?.pagadoHoy ?? result?.totalPagado ?? 0);
+    const saldoPendiente = Math.max(0, Number(result?.saldoPendiente ?? (totalEsperado - pagadoHoy)));
     const metodo = result?.metodo || 'Efectivo';
     if (successNameEl) successNameEl.textContent = result?.nombre || 'Alumno registrado';
     if (successPaymentEl) {
-      successPaymentEl.textContent = total > 0
-        ? `Pago registrado: S/ ${total.toFixed(2)} (${metodo})`
-        : 'Inscripción guardada sin cobro inicial.';
+      if (saldoPendiente > 0) {
+        successPaymentEl.textContent =
+          `Total: S/ ${totalEsperado.toFixed(2)} · Pagado hoy: S/ ${pagadoHoy.toFixed(2)} (${metodo}) · Saldo pendiente: S/ ${saldoPendiente.toFixed(2)}`;
+      } else if (pagadoHoy > 0) {
+        successPaymentEl.textContent = `Pago registrado: S/ ${pagadoHoy.toFixed(2)} (${metodo})`;
+      } else {
+        successPaymentEl.textContent = 'Inscripción guardada sin cobro inicial.';
+      }
     }
 
     const hasShareMessage = Boolean(result?.whatsappText || result?.portalUrl);
@@ -901,6 +1157,13 @@
     if (window.inscripcionBoleta?.generate) {
       window.inscripcionBoleta.generate(result).then((boleta) => {
         if (!boleta?.dataUrl || successSection.hidden) return;
+        if (boleta.shareText && successWaEl && result?.whatsappUrl) {
+          try {
+            const waUrl = new URL(result.whatsappUrl);
+            waUrl.searchParams.set('text', boleta.shareText);
+            successWaEl.href = waUrl.href;
+          } catch {}
+        }
         if (boletaPreviewEl) boletaPreviewEl.src = boleta.dataUrl;
         if (boletaWrapEl) boletaWrapEl.hidden = false;
         if (boletaDownloadBtn) boletaDownloadBtn.hidden = false;
@@ -1155,7 +1418,14 @@
         categoriaPickerOpen = false;
         updateCategoriaUi();
       }
-      if (select.id === 'a-uniforme-quiere' || select.id === 'a-uniforme-tipo') {
+      if (['a-uniforme-quiere', 'a-uniforme-tipo', 'a-uniforme-color', 'a-uniforme-talla'].includes(select.id)) {
+        if (select.id === 'a-uniforme-quiere' && select.value === 'si') {
+          syncUniformSuggestedPrice();
+        }
+        if (select.id === 'a-uniforme-talla') {
+          setFieldError(uniformeTalla, '');
+          setFieldError(promoTalla, '');
+        }
         updateUniformeUI();
       }
       saveDraft();
@@ -1176,17 +1446,105 @@
     });
   });
 
+  // Botones rápidos de pago recibido hoy vs saldo pendiente
+  paidPresetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!pagadoHoyInput) return;
+      const total = getExpectedTotal();
+      const preset = btn.dataset.paidPreset;
+      let nextVal = total;
+      if (preset === 'half') nextVal = Math.round((total / 2) * 100) / 100;
+      else if (preset === 'zero') nextVal = 0;
+
+      pagadoHoyInput.value = nextVal.toFixed(2);
+      pagadoHoyManual = Math.abs(nextVal - total) >= 0.01;
+      setFieldError(pagadoHoyInput, '');
+      setMessage('');
+      updateBalanceDisplay(total);
+      saveDraft();
+    });
+  });
+
+  pagadoHoyInput?.addEventListener('input', () => {
+    const total = getExpectedTotal();
+    const raw = String(pagadoHoyInput.value ?? '').trim();
+    const parsed = Number.parseFloat(raw);
+    pagadoHoyManual = !(raw !== '' && Number.isFinite(parsed) && Math.abs(parsed - total) < 0.01);
+    updateBalanceDisplay(total);
+    saveDraft();
+  });
+
   // Cálculos de pagos y uniforme
   fechaInicioInput?.addEventListener('change', () => { recalculatePrimerMes(); saveDraft(); });
   pagoMesFijoInput?.addEventListener('input', () => { recalculatePrimerMes(); syncQuickAmountButtons(); saveDraft(); });
   pagoMatInput?.addEventListener('input', () => { syncQuickAmountButtons(); updateTotalSummary(); saveDraft(); });
   pagoPrimerMesInput?.addEventListener('input', () => { updateTotalSummary(); saveDraft(); });
-  uniformePago?.addEventListener('input', () => { updateTotalSummary(); saveDraft(); });
+  uniformePago?.addEventListener('input', () => {
+    uniformePagoManual = true;
+    updateTotalSummary();
+    saveDraft();
+  });
   uniformeTipo?.addEventListener('change', () => {
-    const precio = UNIFORM_PRECIO[uniformeTipo.value] ?? 60;
-    if (uniformePago) uniformePago.value = precio.toFixed(2);
+    syncUniformSuggestedPrice();
     updateUniformeUI();
     saveDraft();
+  });
+  uniformeColor?.addEventListener('change', () => {
+    syncUniformSuggestedPrice();
+    updateUniformeUI();
+    saveDraft();
+  });
+
+  // Sincronización bidireccional entre Paso 4 (Uniforme) y Paso 5 (Promoción con uniforme)
+  uniformeNombre?.addEventListener('input', () => {
+    if (promoDorsalNombre && document.activeElement !== promoDorsalNombre) {
+      promoDorsalNombre.value = uniformeNombre.value;
+      setFieldError(promoDorsalNombre, '');
+    }
+  });
+  uniformeNumero?.addEventListener('input', () => {
+    if (promoDorsalNumero && document.activeElement !== promoDorsalNumero) {
+      promoDorsalNumero.value = uniformeNumero.value;
+      setFieldError(promoDorsalNumero, '');
+    }
+  });
+  promoTalla?.addEventListener('change', () => {
+    if (uniformeTalla) {
+      uniformeTalla.value = promoTalla.value;
+      syncChoiceCards('a-uniforme-talla');
+      setFieldError(uniformeTalla, '');
+    }
+    setFieldError(promoTalla, '');
+    if (step === panels.length - 1) summary();
+    saveDraft();
+  });
+  promoDorsalNombre?.addEventListener('input', () => {
+    if (uniformeNombre) {
+      uniformeNombre.value = promoDorsalNombre.value;
+      setFieldError(uniformeNombre, '');
+    }
+    setFieldError(promoDorsalNombre, '');
+    if (step === panels.length - 1) summary();
+    saveDraft();
+  });
+  promoDorsalNumero?.addEventListener('input', () => {
+    if (uniformeNumero) {
+      uniformeNumero.value = promoDorsalNumero.value;
+      setFieldError(uniformeNumero, '');
+    }
+    setFieldError(promoDorsalNumero, '');
+    if (step === panels.length - 1) summary();
+    saveDraft();
+  });
+  gotoUniformeBtn?.addEventListener('click', () => {
+    if (saving) return;
+    setMessage();
+    step = 3;
+    maxReachedStep = Math.max(maxReachedStep, 3);
+    renderStep();
+    if (uniformeDetalle && !uniformeDetalle.hidden) {
+      scrollIntoContentView(uniformeDetalle);
+    }
   });
 
   // Validación en tiempo real y en blur (sin burbujas nativas)
@@ -1199,6 +1557,8 @@
   });
   form.addEventListener('change', (event) => {
     if (event.target.matches('input, select, textarea')) {
+      setFieldError(event.target, '');
+      setMessage('');
       saveDraft();
     }
   });
@@ -1281,7 +1641,18 @@
     }
   });
 
-  form.addEventListener('jr:plan-change', () => { updateUniformeUI(); updateTotalSummary(); syncQuickAmountButtons(); saveDraft(); });
+  form.addEventListener('jr:plan-change', () => {
+    syncUniformColorForPromotion();
+    if (!window.inscripcionCatalogo?.getPromotion?.()) {
+      syncUniformSuggestedPrice();
+    }
+    updateUniformeUI();
+    updateTotalSummary();
+    syncQuickAmountButtons();
+    updatePromoDorsalBoxVisibility({ keepOpenIfVisible: step === panels.length - 1 });
+    if (step === panels.length - 1) summary();
+    saveDraft();
+  });
 
   // Envío final
   form.addEventListener('submit', async (event) => {
@@ -1291,6 +1662,7 @@
       advance();
       return;
     }
+    if (promoDorsalBox && !promoDorsalBox.hidden && !validateStep(step)) return;
     for (let index = 0; index < panels.length; index++) {
       if (!validateStep(index)) return;
     }

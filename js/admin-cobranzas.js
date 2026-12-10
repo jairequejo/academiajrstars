@@ -1,16 +1,26 @@
-// Cobranzas (ciclo del 1 al 15), selección rápida, cobro directo y avisos masivos por WhatsApp.
+// Pagos y Cobranzas unificado: Faltan pagar (ciclo 1-15), Ya pagaron, Deudas y saldos, y WhatsApp inteligente.
 const cobranzasById = new Map();
 const cobranzasSelectedIds = new Set();
+const cobranzasAllStudentsById = new Map();
+const cobranzasDebtsById = new Map();
+const cobranzasOpenDebtsByStudent = new Map();
+
 const COBRANZAS_ALERTS_ENABLED_KEY = 'jr_admin_cobranzas_alerts_enabled';
 const COBRANZAS_ALERTS_STATE_KEY = 'jr_admin_cobranzas_alerts_state_v2';
 const COBRANZAS_ALERTS_MORNING_HOUR = 6;
 const COBRANZAS_ALERTS_EVENING_HOUR = 18;
+
 let adminServiceWorkerRegistration = null;
-let cobranzasRows = [];
+let cobranzasRows = []; // Faltan pagar (mes actual)
+let cobranzasPaidRows = []; // Ya pagaron (mes actual)
+let cobranzasDebtsRows = []; // Deudas y saldos (student_debts)
+let cobranzasActiveTab = 'pendientes'; // 'pendientes' | 'pagados' | 'deudas'
+let cobranzasDebtsTableMissing = false;
 let cobranzasReferenceNow = new Date();
 let cobranzasPendingCount = null;
 
 window.getCobranzasCache = () => cobranzasRows;
+window.getCobranzasDebtsByStudent = () => cobranzasOpenDebtsByStudent;
 
 function escapeCobranzasHtml(value) {
     return String(value ?? '').replace(/[&<>'"]/g, char => ({
@@ -18,37 +28,83 @@ function escapeCobranzasHtml(value) {
     }[char]));
 }
 
+function getLimaDateParts(now = new Date()) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Lima',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(now);
+    const get = (type) => Number(parts.find(p => p.type === type)?.value || 0);
+    return {
+        year: get('year') || now.getFullYear(),
+        month: get('month') || (now.getMonth() + 1),
+        day: get('day') || now.getDate()
+    };
+}
+
 function getCobranzasLimit() {
-    const now = new Date();
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const { year, month } = getLimaDateParts(new Date());
+    const monthEnd = new Date(year, month, 0);
     return `${monthEnd.getFullYear()}-${String(monthEnd.getMonth() + 1).padStart(2, '0')}-${String(monthEnd.getDate()).padStart(2, '0')}`;
+}
+
+function getCurrentMonthStartLimaIso(now = new Date()) {
+    const { year, month } = getLimaDateParts(now);
+    return `${year}-${String(month).padStart(2, '0')}-01T00:00:00-05:00`;
 }
 
 // ── Regla de pago (mes calendario · ciclo del 1 al 15) ────────────────────
 function jrsUltimoDiaMes(now = new Date()) {
-    return new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const { year, month } = getLimaDateParts(now);
+    return new Date(year, month, 0);
 }
 
 function jrsPagadoEsteMes(valid_until, now = new Date()) {
     if (!valid_until) return false;
     const vu = new Date(`${String(valid_until).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(vu.getTime())) return false;
     return vu >= jrsUltimoDiaMes(now);
 }
+window.jrsPagadoEsteMes = jrsPagadoEsteMes;
 
 function jrsCorteMes(now = new Date()) {
-    return new Date(now.getFullYear(), now.getMonth(), 15);
+    const { year, month } = getLimaDateParts(now);
+    return new Date(year, month - 1, 15);
 }
 
 function getLocalDateKey(now = new Date()) {
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const { year, month, day } = getLimaDateParts(now);
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getDebtRemainingAmount(debt) {
+    if (!debt) return 0;
+    if (debt.remaining_amount !== undefined && debt.remaining_amount !== null) {
+        const val = Number(debt.remaining_amount);
+        return Number.isFinite(val) ? Math.max(0, val) : 0;
+    }
+    const total = Number(debt.total_amount ?? 0);
+    const paid = Number(debt.paid_amount ?? 0);
+    return Math.max(0, (Number.isFinite(total) ? total : 0) - (Number.isFinite(paid) ? paid : 0));
+}
+
+function isMissingRelationError(error, tableName) {
+    const code = String(error?.code || '');
+    const msg = String(error?.message || '').toLowerCase();
+    return code === '42P01'
+        || code === 'PGRST205'
+        || msg.includes(`relation "public.${tableName}" does not exist`)
+        || msg.includes(`could not find the table 'public.${tableName}'`)
+        || (msg.includes(tableName) && msg.includes('does not exist'));
 }
 
 function getCurrentCobranzaNotification(student, now = new Date()) {
     const notifications = student?.historial_notificaciones || [];
     if (!notifications.length) return null;
 
-    // Evalúa notificaciones dentro del mes calendario en curso (ciclo del 1 al 15).
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+    const { year, month } = getLimaDateParts(now);
+    const monthStart = new Date(`${year}-${String(month).padStart(2, '0')}-01T00:00:00-05:00`);
 
     return notifications.reduce((latest, notification) => {
         if (!notification?.fecha_envio) return latest;
@@ -251,6 +307,17 @@ function setCobranzasMetrics(rows = []) {
     setTxt('cobranzas-proximos', Math.max(0, total - expired));
 }
 
+function updateCobranzasTabCounts() {
+    const openDebtsCount = cobranzasDebtsRows.filter(d => d.status === 'pendiente' || d.status === 'parcial').length;
+    const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+    };
+    setTxt('cobranzas-tab-count-pendientes', cobranzasRows.length);
+    setTxt('cobranzas-tab-count-pagados', cobranzasPaidRows.length);
+    setTxt('cobranzas-tab-count-deudas', openDebtsCount);
+}
+
 function updateCobranzasCycleBanner(rows = [], now = new Date()) {
     const banner = document.getElementById('cobranzas-cycle-banner');
     const badge = document.getElementById('cobranzas-cycle-badge');
@@ -258,8 +325,8 @@ function updateCobranzasCycleBanner(rows = [], now = new Date()) {
     const amountEl = document.getElementById('cobranzas-cycle-amount');
     if (!banner || !badge || !text || !amountEl) return;
 
-    const day = now.getDate();
-    const monthLabel = new Intl.DateTimeFormat('es-PE', { month: 'long' }).format(now);
+    const { day } = getLimaDateParts(now);
+    const monthLabel = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', month: 'long' }).format(now);
     const totalPorCobrar = rows.reduce((acc, s) => {
         const fee = Number(s.tarifa_mensual ?? 80);
         return acc + (Number.isFinite(fee) && fee > 0 ? fee : 0);
@@ -291,19 +358,35 @@ function updateCobranzasCycleBanner(rows = [], now = new Date()) {
 
 function formatCobranzasDate(value, options = {}) {
     if (!value) return 'Sin fecha';
-    return new Date(`${value}T12:00:00`).toLocaleDateString('es-PE', options);
+    return new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('es-PE', options);
+}
+
+function formatCobranzasDateTime(value) {
+    if (!value) return 'Sin fecha';
+    const dt = new Date(value);
+    if (Number.isNaN(dt.getTime())) return String(value);
+    return dt.toLocaleString('es-PE', {
+        timeZone: 'America/Lima',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
 }
 
 function getCobranzaDayDifference(value, now = new Date()) {
     if (!value) return Number.POSITIVE_INFINITY;
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const due = new Date(`${value}T00:00:00`);
+    const { year, month, day } = getLimaDateParts(now);
+    const today = new Date(year, month - 1, day);
+    const due = new Date(`${String(value).slice(0, 10)}T00:00:00`);
     return Math.round((due - today) / 864e5);
 }
 
 function getCobranzaDueMeta(value, now = new Date()) {
     const corte = jrsCorteMes(now);
-    const hoy = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const { year, month, day } = getLimaDateParts(now);
+    const hoy = new Date(year, month - 1, day);
     const dayOfMonth = hoy.getDate();
     const days = Math.round((corte - hoy) / 864e5);
 
@@ -357,35 +440,410 @@ function prepareCobranzaStudent(student) {
     return student;
 }
 
+// ── WhatsApp inteligente (recordar mes vs avisar saldo vs confirmar al día) ──
+function getSmartWhatsAppPlan(student, openDebts = null, options = {}) {
+    const now = options.now || new Date();
+    const debts = Array.isArray(openDebts)
+        ? openDebts
+        : (cobranzasOpenDebtsByStudent.get(String(student?.id)) || []);
+    const activeDebts = debts.filter(d => getDebtRemainingAmount(d) > 0 && d.status !== 'pagado' && d.status !== 'anulado');
+    const totalDebt = activeDebts.reduce((sum, d) => sum + getDebtRemainingAmount(d), 0);
+
+    const paidThisMonth = Boolean(options.hasCurrentMonthPayment) || jrsPagadoEsteMes(student?.valid_until, now);
+    const parentName = student?.parent_name || 'apoderado';
+    const studentName = student?.full_name || 'el alumno';
+    const monthName = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', month: 'long' }).format(now);
+    const validUntilLabel = student?.valid_until
+        ? formatCobranzasDate(student.valid_until, { day: 'numeric', month: 'long', year: 'numeric' })
+        : '';
+    const credits = Number(student?.batido_credits ?? 0);
+
+    // Caso 1: NO pagó el mes actual
+    if (!paidThisMonth && !options.forceDebtOnly) {
+        const due = student?._due || getCobranzaDueMeta(student?.valid_until, now);
+        return {
+            mode: 'remind_month',
+            paidThisMonth: false,
+            totalDebt,
+            buttonLabel: options.fromCaja ? 'Recordar pago' : 'Avisar',
+            logHistory: true,
+            message: buildCobranzaWhatsAppMessage(student, due)
+        };
+    }
+
+    // Caso 2: YA pagó el mes actual (o se pide aviso específico de saldo) Y tiene deudas abiertas
+    if (totalDebt > 0) {
+        const conceptLines = activeDebts.slice(0, 4).map(d => {
+            const rem = getDebtRemainingAmount(d);
+            return `• ${d.concept || 'Saldo pendiente'}: *S/ ${rem.toFixed(2)}*`;
+        });
+        if (activeDebts.length > 4) {
+            conceptLines.push(`• Otros saldos: *${activeDebts.length - 4} más*`);
+        }
+
+        const headerLine = paidThisMonth
+            ? `Hola ${parentName} 👋. Te confirmamos que la mensualidad de *${monthName}* de *${studentName}* ya figura *AL DÍA* ✅${validUntilLabel ? ` (vigente hasta el ${validUntilLabel})` : ''}.`
+            : `Hola ${parentName} 👋. Te saludamos de *JR Stars* respecto a *${studentName}*.`;
+
+        const msg = [
+            headerLine,
+            '',
+            `Te escribimos únicamente para recordarte el *saldo pendiente* registrado:`,
+            ...conceptLines,
+            `💰 *Total saldo pendiente: S/ ${totalDebt.toFixed(2)}*`,
+            '',
+            `Puedes abonarlo por Yape, Plin o efectivo en cancha. ¡Gracias por tu apoyo! ⚽`
+        ].join('\n');
+
+        return {
+            mode: 'remind_debt',
+            paidThisMonth,
+            totalDebt,
+            buttonLabel: `Avisar saldo (S/ ${totalDebt.toFixed(2)})`,
+            logHistory: false,
+            message: msg
+        };
+    }
+
+    // Caso 3: YA pagó el mes actual y NO tiene deudas
+    const lines = [
+        `Hola ${parentName} 👋. Te confirmamos que la mensualidad de *${monthName}* de *${studentName}* ya figura *PAGADA* ✅${validUntilLabel ? ` (vigente hasta el *${validUntilLabel}*)` : ''}.`
+    ];
+    if (credits > 0) {
+        lines.push(`🥤 Créditos de batidos disponibles: *${credits}*`);
+    }
+    lines.push('', '¡Nos vemos en los entrenamientos! 🌟⚽');
+
+    return {
+        mode: 'confirm_paid',
+        paidThisMonth: true,
+        totalDebt: 0,
+        buttonLabel: 'Confirmar al día',
+        logHistory: false,
+        message: lines.join('\n')
+    };
+}
+window.getSmartWhatsAppPlan = getSmartWhatsAppPlan;
+
+async function fetchStudentOpenDebts(studentId) {
+    if (!window.supabaseClient || !studentId) return { debts: [], missingTable: false };
+    try {
+        const { data, error } = await window.supabaseClient
+            .from('student_debts')
+            .select('*')
+            .eq('student_id', studentId)
+            .in('status', ['pendiente', 'parcial'])
+            .order('created_at', { ascending: false });
+        if (error) {
+            if (isMissingRelationError(error, 'student_debts')) {
+                cobranzasDebtsTableMissing = true;
+                return { debts: [], missingTable: true };
+            }
+            throw error;
+        }
+        const debts = (data || []).filter(d => getDebtRemainingAmount(d) > 0);
+        cobranzasOpenDebtsByStudent.set(String(studentId), debts);
+        return { debts, missingTable: false };
+    } catch (error) {
+        console.warn('No se pudieron consultar student_debts:', error);
+        return { debts: cobranzasOpenDebtsByStudent.get(String(studentId)) || [], missingTable: cobranzasDebtsTableMissing };
+    }
+}
+window.fetchStudentOpenDebts = fetchStudentOpenDebts;
+
+async function sendSmartStudentWhatsApp(student, openDebts = null, options = {}) {
+    const phone = normalizePeruPhone(student?.parent_phone);
+    if (!student || !phone) {
+        showToast('Registra un teléfono válido para el apoderado', 'error');
+        return null;
+    }
+
+    let debts = openDebts;
+    if (!Array.isArray(debts)) {
+        const res = await fetchStudentOpenDebts(student.id);
+        debts = res.debts;
+    }
+
+    const plan = getSmartWhatsAppPlan(student, debts, options);
+    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(plan.message)}`;
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    showToast('Abriendo WhatsApp…');
+
+    if (plan.logHistory && window.supabaseClient) {
+        const { error } = await window.supabaseClient
+            .from('historial_notificaciones')
+            .insert({
+                alumno_id: student.id,
+                tipo_aviso: 'WhatsApp',
+                mensaje: plan.message
+            });
+        if (error) {
+            console.warn('No se pudo guardar historial_notificaciones:', error);
+        } else if (student) {
+            student._last_notified_at = new Date().toISOString();
+        }
+    }
+
+    return plan;
+}
+window.sendSmartStudentWhatsApp = sendSmartStudentWhatsApp;
+
+function injectCobranzasExtraStyles() {
+    if (document.getElementById('jr-cobranzas-ext-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'jr-cobranzas-ext-styles';
+    style.textContent = `
+      .cobranza-card--paid { border-top-color: #15803d; }
+      .cobranza-card--debt { border-top-color: #dc2626; }
+      .cobranza-card--debt.is-debt-paid { border-top-color: #15803d; opacity: 0.78; }
+      .cobranza-status--paid { background: #dcfce7; color: #166534; }
+      .cobranza-status--partial { background: #fef3c7; color: #92400e; }
+      .cobranza-status--debt { background: #fee2e2; color: #991b1b; }
+      .cobranza-debt-pill {
+        display: inline-flex; align-items: center; padding: 0.2rem 0.55rem;
+        border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+        background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
+      }
+      .cobranza-method-badge {
+        display: inline-block; margin-top: 0.25rem; padding: 0.16rem 0.55rem;
+        border-radius: 999px; font-size: 0.72rem; font-weight: 800;
+        background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1;
+      }
+      .cobranza-amount--paid { color: #15803d; }
+      .cobranza-debt-breakdown {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem;
+        margin: 0.75rem 0; padding: 0.65rem 0.75rem;
+        background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+      }
+      .cobranza-debt-breakdown span { display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+      .cobranza-debt-breakdown strong { font-size: 0.95rem; font-weight: 800; color: #0f172a; }
+      .cobranza-debt-breakdown > div:last-child strong { color: #b91c1c; }
+    `;
+    document.head.appendChild(style);
+}
+injectCobranzasExtraStyles();
+
+// ── Tabs de Pagos y Cobranzas ─────────────────────────────────────────────
+function updateCobranzasTabUi() {
+    const tabsWrap = document.getElementById('cobranzas-tabs');
+    if (tabsWrap) {
+        tabsWrap.querySelectorAll('[data-cobranzas-tab]').forEach(btn => {
+            const isActive = btn.dataset.cobranzasTab === cobranzasActiveTab;
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+            btn.setAttribute('aria-pressed', String(isActive));
+        });
+    }
+
+    const isPending = cobranzasActiveTab === 'pendientes';
+    const isPaid = cobranzasActiveTab === 'pagados';
+    const isDebts = cobranzasActiveTab === 'deudas';
+
+    const cycleBanner = document.getElementById('cobranzas-cycle-banner');
+    if (cycleBanner) cycleBanner.hidden = !isPending;
+
+    const metricsGrid = document.querySelector('#page-cobranzas .cobranzas-metrics');
+    if (metricsGrid) metricsGrid.hidden = !isPending;
+
+    const selectBar = document.getElementById('cobranzas-select-bar');
+    if (selectBar) selectBar.hidden = !isPending;
+
+    const bulkOpen = document.getElementById('cobranzas-bulk-open');
+    if (bulkOpen) bulkOpen.hidden = !isPending;
+
+    const pagadosBar = document.getElementById('cobranzas-pagados-bar');
+    if (pagadosBar) pagadosBar.hidden = !isPaid;
+
+    const deudasBar = document.getElementById('cobranzas-deudas-bar');
+    if (deudasBar) deudasBar.hidden = !isDebts;
+
+    // En filtros avanzados ocultamos los chips exclusivos de pendientes cuando estamos en otra pestaña, conservando Sede
+    document.querySelectorAll('#cobranzas-filters [data-cobranzas-filter="due"], #cobranzas-filters [data-cobranzas-filter="notified"]').forEach(btn => {
+        const group = btn.closest('.cobranzas-filter-group') || btn.parentElement;
+        if (group) group.hidden = !isPending;
+    });
+}
+
+function setCobranzasTab(tabName) {
+    const allowed = ['pendientes', 'pagados', 'deudas'];
+    cobranzasActiveTab = allowed.includes(tabName) ? tabName : 'pendientes';
+    updateCobranzasTabUi();
+    renderCobranzasActiveTab();
+}
+window.setCobranzasTab = setCobranzasTab;
+
+function openCobranzasTab(tabName = 'pendientes', opts = {}) {
+    const allowed = ['pendientes', 'pagados', 'deudas'];
+    cobranzasActiveTab = allowed.includes(tabName) ? tabName : 'pendientes';
+    if (typeof opts.sede === 'string') {
+        const sedeSelect = document.getElementById('cobranzas-sede');
+        if (sedeSelect) {
+            if (opts.sede && ![...sedeSelect.options].some(o => o.value === opts.sede)) {
+                sedeSelect.add(new Option(opts.sede, opts.sede));
+            }
+            sedeSelect.value = opts.sede;
+        }
+    }
+    if (typeof opts.search === 'string') {
+        const searchInput = document.getElementById('cobranzas-search');
+        if (searchInput) searchInput.value = opts.search;
+    }
+    if (typeof window.goTo === 'function' && !document.getElementById('page-cobranzas')?.classList.contains('active')) {
+        window.goTo('cobranzas');
+    } else {
+        updateCobranzasTabUi();
+        loadCobranzas();
+    }
+}
+window.openCobranzasTab = openCobranzasTab;
+
+window.openCobranzasForSede = (sedeName) => {
+    openCobranzasTab('pendientes', { sede: sedeName || '' });
+};
+
+// ── Carga principal unificada ─────────────────────────────────────────────
 async function loadCobranzas() {
     const list = document.getElementById('cobranzas-list');
     const refresh = document.getElementById('cobranzas-refresh');
     if (!list) return;
 
-    list.innerHTML = '<div class="cobranzas-state cobranzas-state--loading"><span></span>Cargando cobros pendientes...</div>';
+    updateCobranzasTabUi();
+    list.innerHTML = '<div class="cobranzas-state cobranzas-state--loading"><span></span>Cargando pagos y cobranzas...</div>';
+    const emptyEl = document.getElementById('cobranzas-empty');
+    if (emptyEl) emptyEl.hidden = true;
     refresh?.classList.add('is-loading');
     refresh?.setAttribute('disabled', '');
 
     try {
-        const [res] = await Promise.all([
+        cobranzasReferenceNow = new Date();
+        const monthStartIso = getCurrentMonthStartLimaIso(cobranzasReferenceNow);
+
+        const [studentsRes, monthPaymentsRes, debtsRes] = await Promise.all([
             window.supabaseClient
                 .from('students')
                 .select('id, full_name, first_names, last_names, dni, codigo_legacy, valid_until, is_active, parent_name, parent_phone, parent_phone_secondary, tarifa_mensual, batido_credits, categoria, sede, horario, turno, grupo, notes, historial_notificaciones(fecha_envio)')
-                .eq('is_active', true)
-                .or(`valid_until.lte.${getCobranzasLimit()},valid_until.is.null`)
-                .order('valid_until', { ascending: true }),
+                .order('full_name', { ascending: true }),
+            window.supabaseClient
+                .from('mensualidades')
+                .select('id, student_id, monto, metodo_pago, fecha_inicio, fecha_vencimiento, created_at')
+                .gte('created_at', monthStartIso)
+                .order('created_at', { ascending: false }),
+            window.supabaseClient
+                .from('student_debts')
+                .select('*')
+                .order('created_at', { ascending: false })
+                .then(r => r, err => ({ data: null, error: err })),
             typeof window.loadAlumnosFotos === 'function' ? window.loadAlumnosFotos() : Promise.resolve(),
         ]);
 
-        const { data, error } = res;
-        if (error) throw error;
+        if (studentsRes.error) throw studentsRes.error;
 
-        cobranzasReferenceNow = new Date();
-        cobranzasRows = (data || [])
-            .map(prepareCobranzaStudent)
-            .filter(student => !jrsPagadoEsteMes(student.valid_until, cobranzasReferenceNow));
+        const allStudents = studentsRes.data || [];
+        cobranzasAllStudentsById.clear();
+        allStudents.forEach(s => cobranzasAllStudentsById.set(String(s.id), s));
 
-        // Limpia seleccionados que ya pagaron o ya no están pendientes
+        // Procesar deudas
+        cobranzasDebtsById.clear();
+        cobranzasOpenDebtsByStudent.clear();
+        if (debtsRes?.error) {
+            cobranzasDebtsTableMissing = isMissingRelationError(debtsRes.error, 'student_debts');
+            if (!cobranzasDebtsTableMissing) {
+                console.warn('Error consultando student_debts:', debtsRes.error);
+            }
+            cobranzasDebtsRows = [];
+        } else {
+            cobranzasDebtsTableMissing = false;
+            cobranzasDebtsRows = (debtsRes?.data || []).map(debt => {
+                const student = cobranzasAllStudentsById.get(String(debt.student_id)) || null;
+                const remaining = getDebtRemainingAmount(debt);
+                const enriched = { ...debt, _student: student, _remaining: remaining };
+                cobranzasDebtsById.set(String(debt.id), enriched);
+                if ((debt.status === 'pendiente' || debt.status === 'parcial') && remaining > 0) {
+                    const key = String(debt.student_id);
+                    if (!cobranzasOpenDebtsByStudent.has(key)) cobranzasOpenDebtsByStudent.set(key, []);
+                    cobranzasOpenDebtsByStudent.get(key).push(enriched);
+                }
+                return enriched;
+            });
+        }
+
+        // Mapear pagos del mes en curso por alumno
+        const monthPaymentsByStudent = new Map();
+        if (!monthPaymentsRes?.error && Array.isArray(monthPaymentsRes.data)) {
+            monthPaymentsRes.data.forEach(p => {
+                const sid = String(p.student_id);
+                if (!monthPaymentsByStudent.has(sid)) {
+                    monthPaymentsByStudent.set(sid, { latest: p, totalMonth: 0, count: 0 });
+                }
+                const entry = monthPaymentsByStudent.get(sid);
+                entry.totalMonth += Number(p.monto || 0);
+                entry.count += 1;
+            });
+        }
+
+        // Separar activos entre Faltan pagar y Ya pagaron
+        const activeStudents = allStudents.filter(s => s.is_active === true);
+        const pendingList = [];
+        const paidStudentsMap = new Map();
+
+        activeStudents.forEach(student => {
+            const sid = String(student.id);
+            const hasPaidByValidity = jrsPagadoEsteMes(student.valid_until, cobranzasReferenceNow);
+            const hasPaidThisMonthRow = monthPaymentsByStudent.has(sid);
+
+            if (hasPaidByValidity) {
+                paidStudentsMap.set(sid, student);
+            } else {
+                pendingList.push(prepareCobranzaStudent(student));
+                if (hasPaidThisMonthRow && student.tarifa_mensual !== 0) {
+                    // Si registró un abono/pago este mes pero valid_until aún no cubre fin de mes, no lo duplicamos en Ya pagaron salvo que tenga valid_until >= fin de mes
+                }
+            }
+        });
+
+        // También incluir alumnos con pago registrado en mensualidades este mes que estén vigentes o recientes
+        monthPaymentsByStudent.forEach((entry, sid) => {
+            if (!paidStudentsMap.has(sid)) {
+                const st = cobranzasAllStudentsById.get(sid);
+                if (st && st.is_active === true && jrsPagadoEsteMes(st.valid_until, cobranzasReferenceNow)) {
+                    paidStudentsMap.set(sid, st);
+                }
+            }
+        });
+
+        // Buscar último pago histórico para quienes pagaron por adelantado en meses anteriores (ej. verano)
+        const paidMissingMonthRowIds = [...paidStudentsMap.keys()].filter(sid => !monthPaymentsByStudent.has(sid));
+        const fallbackLatestPaymentByStudent = new Map();
+        if (paidMissingMonthRowIds.length > 0) {
+            try {
+                const { data: prevPays } = await window.supabaseClient
+                    .from('mensualidades')
+                    .select('id, student_id, monto, metodo_pago, fecha_inicio, fecha_vencimiento, created_at')
+                    .in('student_id', paidMissingMonthRowIds)
+                    .order('created_at', { ascending: false });
+                (prevPays || []).forEach(p => {
+                    const sid = String(p.student_id);
+                    if (!fallbackLatestPaymentByStudent.has(sid)) {
+                        fallbackLatestPaymentByStudent.set(sid, p);
+                    }
+                });
+            } catch {}
+        }
+
+        cobranzasRows = pendingList;
+        cobranzasPaidRows = [...paidStudentsMap.values()].map(student => {
+            const sid = String(student.id);
+            const monthInfo = monthPaymentsByStudent.get(sid);
+            const latestPayment = monthInfo?.latest || fallbackLatestPaymentByStudent.get(sid) || null;
+            return {
+                student,
+                payment: latestPayment,
+                paidThisMonthAmount: monthInfo ? monthInfo.totalMonth : null,
+                isFromCurrentMonth: Boolean(monthInfo),
+            };
+        });
+
+        // Limpia seleccionados que ya pagaron
         const activeIds = new Set(cobranzasRows.map(s => String(s.id)));
         [...cobranzasSelectedIds].forEach(id => {
             if (!activeIds.has(id)) cobranzasSelectedIds.delete(id);
@@ -393,16 +851,22 @@ async function loadCobranzas() {
 
         setCobranzasMetrics(cobranzasRows);
         updateCobranzasCycleBanner(cobranzasRows, cobranzasReferenceNow);
+        updateCobranzasTabCounts();
         setCobranzasNavState(cobranzasRows.length);
         maybeNotifyCobranzas(cobranzasRows).catch(console.warn);
+
         cobranzasById.clear();
-        cobranzasRows.forEach(student => cobranzasById.set(String(student.id), student));
-        renderFilteredCobranzas();
+        allStudents.forEach(student => cobranzasById.set(String(student.id), student));
+
+        renderCobranzasActiveTab();
     } catch (error) {
         console.error(error);
         cobranzasRows = [];
+        cobranzasPaidRows = [];
+        cobranzasDebtsRows = [];
         setCobranzasMetrics([]);
         updateCobranzasCycleBanner([], new Date());
+        updateCobranzasTabCounts();
         setCobranzasNavState(null);
         list.innerHTML = `
             <div class="cobranzas-state cobranzas-state--error">
@@ -438,6 +902,30 @@ function getFilteredCobranzas() {
     });
 }
 
+function getFilteredPaidRows() {
+    const query = normalizeCobranzasSearch(document.getElementById('cobranzas-search')?.value);
+    const sedeFilter = normalizeCobranzasSearch(document.getElementById('cobranzas-sede')?.value);
+    return cobranzasPaidRows.filter(({ student }) => {
+        const haystack = normalizeCobranzasSearch(`${student.full_name || ''} ${student.first_names || ''} ${student.last_names || ''} ${student.dni || ''} ${student.codigo_legacy || ''} ${student.parent_name || ''} ${student.parent_phone || ''}`);
+        const matchesQuery = !query || haystack.includes(query);
+        const matchesSede = !sedeFilter || normalizeCobranzasSearch(student.sede) === sedeFilter;
+        return matchesQuery && matchesSede;
+    });
+}
+
+function getFilteredDebtsRows() {
+    const query = normalizeCobranzasSearch(document.getElementById('cobranzas-search')?.value);
+    const sedeFilter = normalizeCobranzasSearch(document.getElementById('cobranzas-sede')?.value);
+    return cobranzasDebtsRows.filter(debt => {
+        if (debt.status === 'anulado') return false;
+        const st = debt._student || {};
+        const haystack = normalizeCobranzasSearch(`${st.full_name || ''} ${st.first_names || ''} ${st.last_names || ''} ${st.dni || ''} ${st.parent_name || ''} ${debt.concept || ''} ${debt.notes || ''}`);
+        const matchesQuery = !query || haystack.includes(query);
+        const matchesSede = !sedeFilter || normalizeCobranzasSearch(st.sede) === sedeFilter;
+        return matchesQuery && matchesSede;
+    });
+}
+
 function getActiveCobranzaFilter(group) {
     return document.querySelector(`[data-cobranzas-filter="${group}"].is-active`)?.dataset.value || 'all';
 }
@@ -455,11 +943,11 @@ function updateCobranzasSelectionBar() {
     }
 }
 
-function updateCobranzasFilterSummary(visibleCount) {
+function updateCobranzasFilterSummary(visibleCount, totalCount = cobranzasRows.length, noun = 'pendientes') {
     const query = document.getElementById('cobranzas-search')?.value.trim() || '';
     const sede = document.getElementById('cobranzas-sede')?.value || '';
-    const due = getActiveCobranzaFilter('due');
-    const notified = getActiveCobranzaFilter('notified');
+    const due = cobranzasActiveTab === 'pendientes' ? getActiveCobranzaFilter('due') : 'all';
+    const notified = cobranzasActiveTab === 'pendientes' ? getActiveCobranzaFilter('notified') : 'all';
     const activeCount = Number(Boolean(query)) + Number(Boolean(sede)) + Number(due !== 'all') + Number(notified !== 'all');
     const count = document.getElementById('cobranzas-filter-count');
     const results = document.getElementById('cobranzas-filter-results');
@@ -468,18 +956,31 @@ function updateCobranzasFilterSummary(visibleCount) {
         count.textContent = activeCount;
         count.hidden = activeCount === 0;
     }
-    if (results) results.textContent = `${visibleCount} de ${cobranzasRows.length} pendientes`;
+    if (results) results.textContent = `${visibleCount} de ${totalCount} ${noun}`;
     if (reset) reset.hidden = activeCount === 0;
+}
+
+function renderCobranzasActiveTab() {
+    updateCobranzasTabUi();
+    if (cobranzasActiveTab === 'pagados') {
+        renderPaidCobranzas();
+    } else if (cobranzasActiveTab === 'deudas') {
+        renderDebtsCobranzas();
+    } else {
+        renderFilteredCobranzas();
+    }
 }
 
 function renderFilteredCobranzas() {
     const list = document.getElementById('cobranzas-list');
     if (!list) return;
+    const emptyEl = document.getElementById('cobranzas-empty');
 
     const rows = getFilteredCobranzas();
-    updateCobranzasFilterSummary(rows.length);
+    updateCobranzasFilterSummary(rows.length, cobranzasRows.length, 'pendientes');
     updateCobranzasSelectionBar();
     if (!cobranzasRows.length) {
+        if (emptyEl) emptyEl.hidden = true;
         list.innerHTML = `
             <div class="cobranzas-state cobranzas-state--empty">
                 <span class="cobranzas-state-icon">✓</span>
@@ -488,6 +989,7 @@ function renderFilteredCobranzas() {
             </div>`;
         return;
     }
+    if (emptyEl) emptyEl.hidden = true;
     if (!rows.length) {
         list.innerHTML = `
             <div class="cobranzas-state">
@@ -502,6 +1004,260 @@ function renderFilteredCobranzas() {
         return a._due.days - b._due.days;
     });
     list.innerHTML = rows.map(student => renderCobranzaCard(student, cobranzasReferenceNow)).join('');
+}
+
+function renderPaidCobranzas() {
+    const list = document.getElementById('cobranzas-list');
+    if (!list) return;
+    const emptyEl = document.getElementById('cobranzas-empty');
+    if (emptyEl) emptyEl.hidden = true;
+
+    const rows = getFilteredPaidRows();
+    updateCobranzasFilterSummary(rows.length, cobranzasPaidRows.length, 'al día');
+
+    const totalRecaudado = rows.reduce((sum, item) => {
+        if (item.isFromCurrentMonth && Number.isFinite(item.paidThisMonthAmount)) {
+            return sum + item.paidThisMonthAmount;
+        }
+        return sum;
+    }, 0);
+
+    const totalEl = document.getElementById('cobranzas-pagados-total');
+    const countEl = document.getElementById('cobranzas-pagados-count');
+    if (totalEl) totalEl.textContent = `S/ ${totalRecaudado.toFixed(2)}`;
+    if (countEl) countEl.textContent = `${rows.length} ${rows.length === 1 ? 'alumno al día' : 'alumnos al día'}`;
+
+    if (!cobranzasPaidRows.length) {
+        list.innerHTML = `
+            <div class="cobranzas-state">
+                <strong>Aún no hay alumnos al día este mes</strong>
+                <p>Cuando registres mensualidades en Caja o Cobranzas aparecerán aquí con su fecha, monto y método.</p>
+            </div>`;
+        return;
+    }
+    if (!rows.length) {
+        list.innerHTML = `
+            <div class="cobranzas-state">
+                <strong>Sin coincidencias en Ya pagaron</strong>
+                <p>Prueba limpiando la búsqueda o cambiando la sede.</p>
+            </div>`;
+        return;
+    }
+
+    rows.sort((a, b) => {
+        const ta = a.payment?.created_at ? new Date(a.payment.created_at).getTime() : 0;
+        const tb = b.payment?.created_at ? new Date(b.payment.created_at).getTime() : 0;
+        if (ta !== tb) return tb - ta;
+        return String(a.student.full_name || '').localeCompare(String(b.student.full_name || ''), 'es');
+    });
+
+    list.innerHTML = rows.map(item => renderPaidCobranzaCard(item)).join('');
+}
+
+function renderPaidCobranzaCard({ student, payment, paidThisMonthAmount, isFromCurrentMonth }) {
+    const id = escapeCobranzasHtml(student.id);
+    const fullName = escapeCobranzasHtml(student.full_name || 'Alumno sin nombre');
+    const parentName = escapeCobranzasHtml(student.parent_name || 'Apoderado no registrado');
+    const phone = normalizePeruPhone(student.parent_phone);
+    const phoneDisplay = phone ? `+${phone}` : 'Sin teléfono registrado';
+    const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(student.sede) : student.sede;
+    const identificador = student.dni ? `DNI ${student.dni}` : (student.codigo_legacy ? `Cód. ${student.codigo_legacy}` : 'Sin DNI');
+    const datosAlumno = [
+        identificador,
+        displaySede || null,
+        student.grupo ? `Grupo ${student.grupo}` : null,
+        student.horario || null,
+    ].filter(Boolean).join(' · ');
+
+    const openDebts = cobranzasOpenDebtsByStudent.get(String(student.id)) || [];
+    const smartPlan = getSmartWhatsAppPlan(student, openDebts, {
+        hasCurrentMonthPayment: isFromCurrentMonth,
+        now: cobranzasReferenceNow
+    });
+    const hasDebt = smartPlan.totalDebt > 0;
+
+    const rawAmount = payment ? Number(payment.monto ?? 0) : Number(student.tarifa_mensual ?? 80);
+    const amountLabel = rawAmount === 0
+        ? 'Becado · S/ 0.00'
+        : `S/ ${(isFromCurrentMonth && Number.isFinite(paidThisMonthAmount) ? paidThisMonthAmount : rawAmount).toFixed(2)}`;
+    const methodLabel = payment?.metodo_pago || (rawAmount === 0 ? 'Becado' : 'Registrado');
+    const paidDateLabel = payment?.created_at
+        ? formatCobranzasDateTime(payment.created_at)
+        : 'Pago adelantado / Plan vigente';
+    const validUntilLabel = student.valid_until
+        ? formatCobranzasDate(student.valid_until, { day: '2-digit', month: 'short', year: 'numeric' })
+        : 'Sin fecha';
+    const creditos = Number(student.batido_credits ?? 0);
+
+    return `
+        <article class="cobranza-card cobranza-card--paid ${hasDebt ? 'has-open-debt' : ''}">
+            <div class="cobranza-timing">
+                <div class="cobranza-timing-left">
+                    <span class="cobranza-status cobranza-status--paid">Al día</span>
+                    <strong>Vigente hasta ${escapeCobranzasHtml(validUntilLabel)}</strong>
+                </div>
+                <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;">
+                    ${hasDebt ? `<span class="cobranza-debt-pill">Saldo: S/ ${smartPlan.totalDebt.toFixed(2)}</span>` : ''}
+                    <span class="cobranza-credits-pill">${creditos} cr.</span>
+                </div>
+            </div>
+            <div class="cobranza-person">
+                ${renderCobranzaAvatar(student)}
+                <div class="cobranza-person-copy">
+                    <h2>${fullName}</h2>
+                    <p class="cobranza-alumno-meta">${escapeCobranzasHtml(datosAlumno)}</p>
+                    <p class="cobranza-notification-state">Pagó: ${escapeCobranzasHtml(paidDateLabel)}</p>
+                </div>
+                <div style="text-align:right;">
+                    <strong class="cobranza-amount cobranza-amount--paid">${escapeCobranzasHtml(amountLabel)}</strong>
+                    <div class="cobranza-method-badge">${escapeCobranzasHtml(methodLabel)}</div>
+                </div>
+            </div>
+            <div class="cobranza-contact">
+                <div><span>Apoderado</span><strong>${parentName}</strong></div>
+                <small>${escapeCobranzasHtml(phoneDisplay)}</small>
+            </div>
+            <div class="cobranza-actions cobranza-actions--unified">
+                <button class="cobranza-action cobranza-action--notify" type="button" data-cobranza-action="smart-wa" data-student-id="${id}" ${phone ? '' : 'disabled'}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
+                    <span>${phone ? escapeCobranzasHtml(smartPlan.buttonLabel) : 'Sin teléfono'}</span>
+                </button>
+                <button class="cobranza-action cobranza-action--view" type="button" data-cobranza-action="view" data-student-id="${id}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+                    <span>Ver perfil</span>
+                </button>
+                <button class="cobranza-action cobranza-action--pay" type="button" data-cobranza-action="pay" data-student-id="${id}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#cash"></use></svg>
+                    <span>Caja</span>
+                </button>
+            </div>
+        </article>`;
+}
+
+function renderDebtsCobranzas() {
+    const list = document.getElementById('cobranzas-list');
+    if (!list) return;
+    const emptyEl = document.getElementById('cobranzas-empty');
+    if (emptyEl) emptyEl.hidden = true;
+
+    if (cobranzasDebtsTableMissing) {
+        const totalEl = document.getElementById('cobranzas-deudas-total');
+        const countEl = document.getElementById('cobranzas-deudas-count');
+        if (totalEl) totalEl.textContent = 'S/ 0.00';
+        if (countEl) countEl.textContent = '0 deudas abiertas';
+        updateCobranzasFilterSummary(0, 0, 'deudas');
+        list.innerHTML = `
+            <div class="cobranzas-state">
+                <strong>Falta activar la tabla de deudas en Supabase</strong>
+                <p>Aplica la migración <code>20261210_mejoras_admin_completo.sql</code> para registrar y cobrar saldos pendientes (<code>public.student_debts</code>).</p>
+            </div>`;
+        return;
+    }
+
+    const rows = getFilteredDebtsRows();
+    const openRows = rows.filter(d => (d.status === 'pendiente' || d.status === 'parcial') && d._remaining > 0);
+    const totalRemaining = openRows.reduce((sum, d) => sum + d._remaining, 0);
+
+    const totalEl = document.getElementById('cobranzas-deudas-total');
+    const countEl = document.getElementById('cobranzas-deudas-count');
+    if (totalEl) totalEl.textContent = `S/ ${totalRemaining.toFixed(2)}`;
+    if (countEl) countEl.textContent = `${openRows.length} ${openRows.length === 1 ? 'deuda abierta' : 'deudas abiertas'}`;
+
+    updateCobranzasFilterSummary(rows.length, cobranzasDebtsRows.filter(d => d.status !== 'anulado').length, 'deudas');
+
+    if (!rows.length) {
+        list.innerHTML = `
+            <div class="cobranzas-state cobranzas-state--empty">
+                <span class="cobranzas-state-icon">✓</span>
+                <strong>No hay deudas registradas</strong>
+                <p>Usa el botón «+ Nueva deuda» si necesitas anotar un saldo de matrícula, uniforme o mensualidad.</p>
+            </div>`;
+        return;
+    }
+
+    // Ordenar: pendientes/parciales primero (mayor saldo o más reciente), luego saldadas
+    rows.sort((a, b) => {
+        const aOpen = (a.status === 'pendiente' || a.status === 'parcial') && a._remaining > 0;
+        const bOpen = (b.status === 'pendiente' || b.status === 'parcial') && b._remaining > 0;
+        if (aOpen !== bOpen) return aOpen ? -1 : 1;
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+    list.innerHTML = rows.map(debt => renderDebtCard(debt)).join('');
+}
+
+function renderDebtCard(debt) {
+    const debtId = escapeCobranzasHtml(debt.id);
+    const student = debt._student || { id: debt.student_id, full_name: 'Alumno' };
+    const studentId = escapeCobranzasHtml(debt.student_id);
+    const fullName = escapeCobranzasHtml(student.full_name || 'Alumno sin nombre');
+    const parentName = escapeCobranzasHtml(student.parent_name || 'Apoderado no registrado');
+    const phone = normalizePeruPhone(student.parent_phone);
+    const phoneDisplay = phone ? `+${phone}` : 'Sin teléfono registrado';
+    const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(student.sede) : student.sede;
+    const datosAlumno = [
+        displaySede || null,
+        student.grupo ? `Grupo ${student.grupo}` : null,
+        student.dni ? `DNI ${student.dni}` : null,
+    ].filter(Boolean).join(' · ');
+
+    const total = Number(debt.total_amount ?? 0);
+    const paid = Number(debt.paid_amount ?? 0);
+    const remaining = debt._remaining ?? getDebtRemainingAmount(debt);
+    const isPaid = debt.status === 'pagado' || remaining <= 0;
+    const isPartial = !isPaid && paid > 0;
+
+    const sourceLabels = { inscripcion: 'Inscripción', uniforme: 'Uniforme', manual: 'Manual' };
+    const sourceText = sourceLabels[debt.source] || 'Saldo';
+    const statusText = isPaid ? 'Saldada' : (isPartial ? 'Abono parcial' : 'Pendiente');
+    const statusClass = isPaid ? 'cobranza-status--paid' : (isPartial ? 'cobranza-status--partial' : 'cobranza-status--debt');
+    const dateLine = debt.due_date
+        ? `Vence: ${formatCobranzasDate(debt.due_date, { day: '2-digit', month: 'short', year: 'numeric' })}`
+        : `Creada: ${formatCobranzasDateTime(debt.created_at)}`;
+
+    return `
+        <article class="cobranza-card cobranza-card--debt ${isPaid ? 'is-debt-paid' : 'is-expired'}">
+            <div class="cobranza-timing">
+                <div class="cobranza-timing-left">
+                    <span class="cobranza-status ${statusClass}">${statusText}</span>
+                    <strong>${escapeCobranzasHtml(sourceText)} · ${escapeCobranzasHtml(debt.concept || 'Saldo pendiente')}</strong>
+                </div>
+                <span class="cobranza-credits-pill">${escapeCobranzasHtml(dateLine)}</span>
+            </div>
+            <div class="cobranza-person">
+                ${renderCobranzaAvatar(student)}
+                <div class="cobranza-person-copy">
+                    <h2>${fullName}</h2>
+                    <p class="cobranza-alumno-meta">${escapeCobranzasHtml(datosAlumno || 'Alumno registrado')}</p>
+                    ${debt.notes ? `<p class="cobranza-notification-state">${escapeCobranzasHtml(debt.notes)}</p>` : ''}
+                </div>
+                <strong class="cobranza-amount">${isPaid ? 'Saldado' : `Debe S/ ${remaining.toFixed(2)}`}</strong>
+            </div>
+            <div class="cobranza-debt-breakdown">
+                <div><span>Total</span><strong>S/ ${total.toFixed(2)}</strong></div>
+                <div><span>Pagado</span><strong>S/ ${paid.toFixed(2)}</strong></div>
+                <div><span>Debe</span><strong>S/ ${remaining.toFixed(2)}</strong></div>
+            </div>
+            <div class="cobranza-contact">
+                <div><span>Apoderado</span><strong>${parentName}</strong></div>
+                <small>${escapeCobranzasHtml(phoneDisplay)}</small>
+            </div>
+            <div class="cobranza-actions cobranza-actions--unified">
+                ${!isPaid ? `
+                <button class="cobranza-action cobranza-action--pay" type="button" data-cobranza-action="pay-debt" data-debt-id="${debtId}" data-student-id="${studentId}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#cash"></use></svg>
+                    <span>Registrar abono</span>
+                </button>
+                <button class="cobranza-action cobranza-action--notify" type="button" data-cobranza-action="notify-debt" data-debt-id="${debtId}" data-student-id="${studentId}" ${phone ? '' : 'disabled'}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
+                    <span>${phone ? 'Avisar saldo' : 'Sin teléfono'}</span>
+                </button>` : ''}
+                <button class="cobranza-action cobranza-action--view" type="button" data-cobranza-action="view" data-student-id="${studentId}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+                    <span>Ver perfil</span>
+                </button>
+            </div>
+        </article>`;
 }
 
 function renderCobranzaAvatar(student) {
@@ -543,6 +1299,8 @@ function renderCobranzaCard(student, now) {
     const enMora = due.days < 0;
     const isSelected = cobranzasSelectedIds.has(String(student.id));
     const observacion = (student.notes || '').trim();
+    const openDebts = cobranzasOpenDebtsByStudent.get(String(student.id)) || [];
+    const openDebtSum = openDebts.reduce((sum, d) => sum + getDebtRemainingAmount(d), 0);
 
     return `
         <article class="cobranza-card is-${due.state} ${wasNotified ? 'is-notified' : ''} ${isSelected ? 'is-selected' : ''}">
@@ -554,7 +1312,10 @@ function renderCobranzaCard(student, now) {
                     <span class="cobranza-status">${due.days < 0 ? 'En mora' : 'Pendiente'}</span>
                     <strong>${escapeCobranzasHtml(due.headline)}</strong>
                 </div>
-                <span class="cobranza-credits-pill">${creditos} cr.</span>
+                <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;">
+                    ${openDebtSum > 0 ? `<span class="cobranza-debt-pill">+Saldo S/ ${openDebtSum.toFixed(2)}</span>` : ''}
+                    <span class="cobranza-credits-pill">${creditos} cr.</span>
+                </div>
             </div>
             <div class="cobranza-person">
                 ${renderCobranzaAvatar(student)}
@@ -667,7 +1428,7 @@ async function sendCobranzaWhatsApp(studentId, resend = false) {
 }
 
 async function cobrarDesdeCobranzas(studentId) {
-    const student = cobranzasById.get(String(studentId));
+    const student = cobranzasById.get(String(studentId)) || cobranzasAllStudentsById.get(String(studentId));
     if (!student) return;
     if (typeof window.abrirPagoAlumno === 'function') {
         await window.abrirPagoAlumno(student.id, student.full_name || 'Alumno', { studentRecord: student });
@@ -699,6 +1460,415 @@ async function verFichaCobranza(studentId) {
     }
 }
 
+// ── Modales de Deudas y Saldos ────────────────────────────────────────────
+async function ensureStudentsCatalogForDebts() {
+    if (cobranzasAllStudentsById.size > 0) {
+        return [...cobranzasAllStudentsById.values()];
+    }
+    if (!window.supabaseClient) return [];
+    const { data } = await window.supabaseClient
+        .from('students')
+        .select('id, full_name, dni, sede, grupo, parent_name, parent_phone, valid_until, is_active')
+        .order('full_name', { ascending: true });
+    (data || []).forEach(s => cobranzasAllStudentsById.set(String(s.id), s));
+    return data || [];
+}
+
+async function abrirNuevaDeudaModal(prefillStudentId = null, opts = {}) {
+    if (cobranzasDebtsTableMissing) {
+        showToast('Aplica primero la migración SQL de deudas (student_debts).', 'error');
+        return;
+    }
+    const students = await ensureStudentsCatalogForDebts();
+    const modalId = 'modal-nueva-deuda';
+    document.getElementById(modalId)?.remove();
+    document.getElementById(`${modalId}-backdrop`)?.remove();
+
+    let selectedStudent = prefillStudentId
+        ? (students.find(s => String(s.id) === String(prefillStudentId)) || null)
+        : null;
+
+    const html = `
+      <dialog id="${modalId}" class="alumno-dialog" style="max-width:560px;width:min(94vw,560px);">
+        <header class="alumno-dialog-header">
+          <div>
+            <p class="ficha-eyebrow">Pagos y Cobranzas</p>
+            <h2>Registrar nueva deuda / saldo</h2>
+          </div>
+          <button type="button" class="alumno-dialog-close" id="nd-close" aria-label="Cerrar">
+            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+          </button>
+        </header>
+        <div class="alumno-dialog-content" style="display:grid;gap:1rem;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nd-student-search">Buscar alumno *</label>
+            <input class="input-jr" id="nd-student-search" type="search" placeholder="Escribe nombre, apellido o DNI..." autocomplete="off" value="${escapeCobranzasHtml(selectedStudent?.full_name || '')}">
+            <div id="nd-student-results" style="margin-top:.45rem;max-height:170px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;background:#fff;display:none;"></div>
+            <p id="nd-student-picked" style="margin:.45rem 0 0;font-size:.86rem;font-weight:700;color:#0f172a;">
+              ${selectedStudent ? `Seleccionado: ${escapeCobranzasHtml(selectedStudent.full_name)}` : 'Ningún alumno seleccionado todavía.'}
+            </p>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nd-concept">Concepto *</label>
+            <input class="input-jr" id="nd-concept" type="text" placeholder="Ej. Saldo de uniforme o matrícula">
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem;">
+              <button type="button" class="cobranzas-sel-chip" data-nd-preset="Saldo de inscripción / matrícula">Saldo matrícula</button>
+              <button type="button" class="cobranzas-sel-chip" data-nd-preset="Saldo de uniforme">Saldo uniforme</button>
+              <button type="button" class="cobranzas-sel-chip" data-nd-preset="Mensualidad pendiente">Mensualidad atrasada</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.85rem;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nd-total">Monto total (S/) *</label>
+              <input class="input-jr" id="nd-total" type="number" min="1" step="0.5" placeholder="80.00">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nd-paid">Ya abonó (S/)</label>
+              <input class="input-jr" id="nd-paid" type="number" min="0" step="0.5" value="0">
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.85rem;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nd-due-date">Fecha límite (opcional)</label>
+              <input class="input-jr" id="nd-due-date" type="date">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nd-notes">Nota / detalle</label>
+              <input class="input-jr" id="nd-notes" type="text" placeholder="Ej. Quedó en completar el viernes">
+            </div>
+          </div>
+          <p id="nd-error" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:.65rem .8rem;border-radius:10px;font-size:.88rem;font-weight:700;margin:0;"></p>
+        </div>
+        <footer class="alumno-dialog-footer">
+          <button type="button" class="btn btn-outline" id="nd-cancel">Cancelar</button>
+          <button type="button" class="btn btn-gold" id="nd-save" style="flex:1;">Guardar deuda</button>
+        </footer>
+      </dialog>`;
+
+    document.body.insertAdjacentHTML('beforeend', html);
+
+    const dialog = document.getElementById(modalId);
+    if (typeof dialog?.showModal === 'function') dialog.showModal();
+    else if (dialog) dialog.style.display = 'block';
+    const searchInput = document.getElementById('nd-student-search');
+    const resultsBox = document.getElementById('nd-student-results');
+    const pickedLabel = document.getElementById('nd-student-picked');
+    const errEl = document.getElementById('nd-error');
+    const saveBtn = document.getElementById('nd-save');
+
+    const closeModal = () => {
+        if (dialog?.open && typeof dialog.close === 'function') dialog.close();
+        dialog?.remove();
+    };
+
+    const renderMatches = (query) => {
+        const q = normalizeCobranzasSearch(query);
+        const matches = students
+            .filter(s => {
+                if (!q) return s.is_active !== false;
+                const txt = normalizeCobranzasSearch(`${s.full_name || ''} ${s.dni || ''} ${s.parent_name || ''}`);
+                return txt.includes(q);
+            })
+            .slice(0, 12);
+
+        if (!matches.length) {
+            resultsBox.innerHTML = '<div style="padding:.65rem .8rem;color:#64748b;font-size:.88rem;">Sin coincidencias.</div>';
+            resultsBox.style.display = 'block';
+            return;
+        }
+        resultsBox.innerHTML = matches.map(s => {
+            const sede = window.adminSedes?.getAlias?.(s.sede) || s.sede || 'Sin sede';
+            return `<button type="button" data-pick-student="${escapeCobranzasHtml(s.id)}" style="width:100%;text-align:left;padding:.6rem .8rem;border:0;border-bottom:1px solid #f1f5f9;background:#fff;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;font-size:.9rem;color:#0f172a;">
+                <strong>${escapeCobranzasHtml(s.full_name || 'Alumno')}</strong>
+                <span style="color:#64748b;font-size:.8rem;">${escapeCobranzasHtml(sede)}${s.dni ? ` · ${escapeCobranzasHtml(s.dni)}` : ''}</span>
+            </button>`;
+        }).join('');
+        resultsBox.style.display = 'block';
+    };
+
+    searchInput?.addEventListener('focus', () => renderMatches(searchInput.value));
+    searchInput?.addEventListener('input', () => {
+        selectedStudent = null;
+        pickedLabel.textContent = 'Selecciona un alumno de la lista.';
+        renderMatches(searchInput.value);
+    });
+    resultsBox?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pick-student]');
+        if (!btn) return;
+        const found = students.find(s => String(s.id) === String(btn.dataset.pickStudent));
+        if (!found) return;
+        selectedStudent = found;
+        searchInput.value = found.full_name || '';
+        pickedLabel.textContent = `Seleccionado: ${found.full_name}${found.sede ? ` (${found.sede})` : ''}`;
+        resultsBox.style.display = 'none';
+    });
+
+    dialog.querySelectorAll('[data-nd-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const conceptInput = document.getElementById('nd-concept');
+            if (conceptInput) conceptInput.value = btn.dataset.ndPreset || '';
+        });
+    });
+
+    document.getElementById('nd-close')?.addEventListener('click', closeModal);
+    document.getElementById('nd-cancel')?.addEventListener('click', closeModal);
+    dialog?.addEventListener('click', (e) => { if (e.target === dialog) closeModal(); });
+    dialog?.addEventListener('cancel', (e) => { e.preventDefault(); closeModal(); });
+
+    saveBtn?.addEventListener('click', async () => {
+        errEl.style.display = 'none';
+        const concept = document.getElementById('nd-concept')?.value.trim() || '';
+        const total = parseFloat(document.getElementById('nd-total')?.value);
+        const paid = parseFloat(document.getElementById('nd-paid')?.value || '0') || 0;
+        const dueDate = document.getElementById('nd-due-date')?.value || null;
+        const notes = document.getElementById('nd-notes')?.value.trim() || null;
+
+        if (!selectedStudent) {
+            errEl.textContent = 'Selecciona primero un alumno de la lista.';
+            errEl.style.display = 'block';
+            return;
+        }
+        if (!concept) {
+            errEl.textContent = 'Escribe el concepto de la deuda.';
+            errEl.style.display = 'block';
+            return;
+        }
+        if (!Number.isFinite(total) || total <= 0) {
+            errEl.textContent = 'El monto total debe ser mayor a 0.';
+            errEl.style.display = 'block';
+            return;
+        }
+        if (paid < 0 || paid >= total) {
+            errEl.textContent = 'El monto ya abonado debe ser menor que el total.';
+            errEl.style.display = 'block';
+            return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Guardando…';
+        try {
+            const { error } = await window.supabaseClient.from('student_debts').insert({
+                student_id: selectedStudent.id,
+                concept,
+                source: 'manual',
+                total_amount: total,
+                paid_amount: paid,
+                status: paid > 0 ? 'parcial' : 'pendiente',
+                due_date: dueDate || null,
+                notes
+            });
+            if (error) {
+                if (isMissingRelationError(error, 'student_debts')) {
+                    throw new Error('La tabla student_debts aún no existe en Supabase. Ejecuta la migración primero.');
+                }
+                throw error;
+            }
+            closeModal();
+            showToast('Deuda registrada correctamente.');
+            await loadCobranzas();
+            if (typeof window.loadStats === 'function' && document.getElementById('page-stats')?.classList.contains('active')) {
+                window.loadStats();
+            }
+            opts.onSaved?.();
+        } catch (err) {
+            errEl.textContent = err?.message || 'No se pudo guardar la deuda.';
+            errEl.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Guardar deuda';
+        }
+    });
+}
+window.abrirNuevaDeudaModal = abrirNuevaDeudaModal;
+
+async function abrirAbonoDeudaModal(debtOrId, opts = {}) {
+    let debt = (debtOrId && typeof debtOrId === 'object')
+        ? debtOrId
+        : cobranzasDebtsById.get(String(debtOrId));
+
+    if (!debt && debtOrId && window.supabaseClient) {
+        const { data } = await window.supabaseClient.from('student_debts').select('*').eq('id', debtOrId).maybeSingle();
+        if (data) debt = data;
+    }
+    if (!debt) {
+        showToast('No se encontró el detalle de la deuda.', 'error');
+        return;
+    }
+
+    const student = debt._student
+        || cobranzasAllStudentsById.get(String(debt.student_id))
+        || opts.studentRecord
+        || (await window.supabaseClient.from('students').select('id, full_name, valid_until, parent_phone').eq('id', debt.student_id).maybeSingle())?.data
+        || { id: debt.student_id, full_name: 'Alumno' };
+
+    const total = Number(debt.total_amount ?? 0);
+    const paidBefore = Number(debt.paid_amount ?? 0);
+    const remaining = Math.max(0, getDebtRemainingAmount(debt));
+    if (remaining <= 0) {
+        showToast('Esta deuda ya está saldada.');
+        return;
+    }
+
+    const modalId = 'modal-abono-deuda';
+    document.getElementById(modalId)?.remove();
+    document.getElementById(`${modalId}-backdrop`)?.remove();
+
+    const halfAmount = Math.max(1, Math.round((remaining / 2) * 100) / 100);
+    const html = `
+      <dialog id="${modalId}" class="alumno-dialog" style="max-width:500px;width:min(94vw,500px);">
+        <header class="alumno-dialog-header">
+          <div>
+            <p class="ficha-eyebrow">${escapeCobranzasHtml(student.full_name || 'Alumno')}</p>
+            <h2>Registrar abono / Saldar deuda</h2>
+          </div>
+          <button type="button" class="alumno-dialog-close" id="ab-close" aria-label="Cerrar">
+            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+          </button>
+        </header>
+        <div class="alumno-dialog-content" style="display:grid;gap:1rem;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.9rem;">
+            <strong style="display:block;color:#0f172a;font-size:.98rem;">${escapeCobranzasHtml(debt.concept || 'Saldo pendiente')}</strong>
+            <div style="display:flex;justify-content:space-between;gap:.5rem;margin-top:.55rem;font-size:.88rem;color:#475569;">
+              <span>Total: <strong>S/ ${total.toFixed(2)}</strong></span>
+              <span>Pagado: <strong>S/ ${paidBefore.toFixed(2)}</strong></span>
+              <span style="color:#b91c1c;">Debe: <strong>S/ ${remaining.toFixed(2)}</strong></span>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="ab-monto">Monto a abonar ahora (S/) *</label>
+            <input class="input-jr" id="ab-monto" type="number" min="0.5" max="${remaining.toFixed(2)}" step="0.5" value="${remaining.toFixed(2)}" style="font-size:1.2rem;font-weight:800;">
+            <div style="display:flex;gap:.5rem;margin-top:.45rem;">
+              <button type="button" class="cobranzas-sel-chip" id="ab-full">Saldar todo (S/ ${remaining.toFixed(2)})</button>
+              ${remaining > 2 ? `<button type="button" class="cobranzas-sel-chip" id="ab-half">Mitad (S/ ${halfAmount.toFixed(2)})</button>` : ''}
+            </div>
+          </div>
+
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="ab-metodo">Método de pago</label>
+            <select class="select-jr" id="ab-metodo">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Yape">Yape</option>
+              <option value="Plin">Plin</option>
+              <option value="Transferencia">Transferencia</option>
+            </select>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:.55rem;font-size:.9rem;font-weight:600;color:#1e293b;cursor:pointer;">
+            <input type="checkbox" id="ab-record-mensualidad" checked style="width:18px;height:18px;">
+            <span>Registrar también este ingreso en Mensualidades / Caja</span>
+          </label>
+
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="ab-note">Nota del abono (opcional)</label>
+            <input class="input-jr" id="ab-note" type="text" placeholder="Ej. Abonó por Yape">
+          </div>
+          <p id="ab-error" style="display:none;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:.65rem .8rem;border-radius:10px;font-size:.88rem;font-weight:700;margin:0;"></p>
+        </div>
+        <footer class="alumno-dialog-footer">
+          <button type="button" class="btn btn-outline" id="ab-cancel">Cancelar</button>
+          <button type="button" class="btn btn-gold" id="ab-save" style="flex:1;">Confirmar abono</button>
+        </footer>
+      </dialog>`;
+
+    document.body.insertAdjacentHTML('beforeend', html);
+
+    const dialog = document.getElementById(modalId);
+    if (typeof dialog?.showModal === 'function') dialog.showModal();
+    else if (dialog) dialog.style.display = 'block';
+    const montoInput = document.getElementById('ab-monto');
+    const errEl = document.getElementById('ab-error');
+    const saveBtn = document.getElementById('ab-save');
+
+    const closeModal = () => {
+        if (dialog?.open && typeof dialog.close === 'function') dialog.close();
+        dialog?.remove();
+    };
+
+    document.getElementById('ab-full')?.addEventListener('click', () => {
+        if (montoInput) montoInput.value = remaining.toFixed(2);
+    });
+    document.getElementById('ab-half')?.addEventListener('click', () => {
+        if (montoInput) montoInput.value = halfAmount.toFixed(2);
+    });
+    document.getElementById('ab-close')?.addEventListener('click', closeModal);
+    document.getElementById('ab-cancel')?.addEventListener('click', closeModal);
+    dialog?.addEventListener('click', (e) => { if (e.target === dialog) closeModal(); });
+    dialog?.addEventListener('cancel', (e) => { e.preventDefault(); closeModal(); });
+
+    saveBtn?.addEventListener('click', async () => {
+        errEl.style.display = 'none';
+        const abono = parseFloat(montoInput?.value);
+        const metodo = document.getElementById('ab-metodo')?.value || 'Efectivo';
+        const recordMensualidad = Boolean(document.getElementById('ab-record-mensualidad')?.checked);
+        const noteText = document.getElementById('ab-note')?.value.trim() || '';
+
+        if (!Number.isFinite(abono) || abono <= 0 || abono > remaining + 0.01) {
+            errEl.textContent = `Ingresa un abono válido entre S/ 0.50 y S/ ${remaining.toFixed(2)}.`;
+            errEl.style.display = 'block';
+            return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Guardando…';
+        try {
+            const appliedAbono = Math.min(abono, remaining);
+            const newPaid = Math.min(total, Math.round((paidBefore + appliedAbono) * 100) / 100);
+            const settled = newPaid >= total - 0.009;
+            const todayKey = getLocalDateKey(new Date());
+            const updatedNotes = noteText
+                ? [debt.notes, `[${todayKey} · S/ ${appliedAbono.toFixed(2)} ${metodo}] ${noteText}`].filter(Boolean).join(' | ')
+                : debt.notes;
+
+            const { error: debtErr } = await window.supabaseClient
+                .from('student_debts')
+                .update({
+                    paid_amount: newPaid,
+                    status: settled ? 'pagado' : 'parcial',
+                    paid_at: settled ? new Date().toISOString() : null,
+                    notes: updatedNotes || null
+                })
+                .eq('id', debt.id);
+
+            if (debtErr) throw debtErr;
+
+            if (recordMensualidad && appliedAbono > 0) {
+                const { error: payErr } = await window.supabaseClient
+                    .from('mensualidades')
+                    .insert({
+                        student_id: debt.student_id,
+                        monto: appliedAbono,
+                        metodo_pago: metodo,
+                        fecha_inicio: todayKey,
+                        fecha_vencimiento: student.valid_until || todayKey
+                    });
+                if (payErr) {
+                    console.warn('Abono guardado en deuda, pero falló registro en mensualidades:', payErr);
+                }
+            }
+
+            closeModal();
+            showToast(settled ? 'Deuda saldada por completo.' : `Abono de S/ ${appliedAbono.toFixed(2)} registrado.`);
+            if (document.getElementById('page-cobranzas')?.classList.contains('active') || cobranzasAllStudentsById.size > 0) {
+                await loadCobranzas();
+            }
+            if (typeof window.loadStats === 'function' && document.getElementById('page-stats')?.classList.contains('active')) {
+                window.loadStats();
+            }
+            opts.onSaved?.();
+        } catch (err) {
+            errEl.textContent = err?.message || 'No se pudo registrar el abono.';
+            errEl.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Confirmar abono';
+        }
+    });
+}
+window.abrirAbonoDeudaModal = abrirAbonoDeudaModal;
+
+// ── Filtros y eventos UI ──────────────────────────────────────────────────
 function toggleCobranzasFilters() {
     const panel = document.getElementById('cobranzas-filters');
     const button = document.getElementById('cobranzas-filter-button');
@@ -717,7 +1887,7 @@ function resetCobranzasFilters() {
         button.classList.toggle('is-active', isActive);
         button.setAttribute('aria-pressed', String(isActive));
     });
-    renderFilteredCobranzas();
+    renderCobranzasActiveTab();
 }
 
 function selectCobranzaFilter(button) {
@@ -727,15 +1897,21 @@ function selectCobranzaFilter(button) {
         option.classList.toggle('is-active', isActive);
         option.setAttribute('aria-pressed', String(isActive));
     });
-    renderFilteredCobranzas();
+    renderCobranzasActiveTab();
 }
 
+document.getElementById('cobranzas-tabs')?.addEventListener('click', event => {
+    const btn = event.target.closest('[data-cobranzas-tab]');
+    if (!btn) return;
+    setCobranzasTab(btn.dataset.cobranzasTab);
+});
+document.getElementById('cobranzas-nueva-deuda-btn')?.addEventListener('click', () => abrirNuevaDeudaModal());
 document.getElementById('cobranzas-refresh')?.addEventListener('click', loadCobranzas);
 document.getElementById('cobranzas-alerts-button')?.addEventListener('click', toggleCobranzasAlerts);
 document.getElementById('cobranzas-filter-button')?.addEventListener('click', toggleCobranzasFilters);
 document.getElementById('cobranzas-filter-reset')?.addEventListener('click', resetCobranzasFilters);
-document.getElementById('cobranzas-search')?.addEventListener('input', renderFilteredCobranzas);
-document.getElementById('cobranzas-sede')?.addEventListener('change', renderFilteredCobranzas);
+document.getElementById('cobranzas-search')?.addEventListener('input', renderCobranzasActiveTab);
+document.getElementById('cobranzas-sede')?.addEventListener('change', renderCobranzasActiveTab);
 document.getElementById('cobranzas-filters')?.addEventListener('click', event => {
     const button = event.target.closest('[data-cobranzas-filter]');
     if (button) selectCobranzaFilter(button);
@@ -753,7 +1929,9 @@ document.getElementById('cobranzas-list')?.addEventListener('click', event => {
     const button = event.target.closest('[data-cobranza-action]');
     if (!button || button.disabled) return;
     const studentId = button.dataset.studentId;
+    const debtId = button.dataset.debtId;
     const action = button.dataset.cobranzaAction;
+
     if (action === 'pay') cobrarDesdeCobranzas(studentId);
     if (action === 'notify') sendCobranzaWhatsApp(studentId);
     if (action === 'review-notify') toggleCobranzaRenotify(studentId);
@@ -762,6 +1940,19 @@ document.getElementById('cobranzas-list')?.addEventListener('click', event => {
     if (action === 'disable') inhabilitarMoroso(studentId);
     if (action === 'edit-obs') editarObservacion(studentId);
     if (action === 'view') verFichaCobranza(studentId);
+    if (action === 'smart-wa') {
+        const st = cobranzasById.get(String(studentId)) || cobranzasAllStudentsById.get(String(studentId));
+        if (st) sendSmartStudentWhatsApp(st, cobranzasOpenDebtsByStudent.get(String(studentId)) || [], { hasCurrentMonthPayment: true });
+    }
+    if (action === 'pay-debt') abrirAbonoDeudaModal(debtId);
+    if (action === 'notify-debt') {
+        const debt = cobranzasDebtsById.get(String(debtId));
+        const st = debt?._student || cobranzasAllStudentsById.get(String(studentId));
+        if (st) {
+            const list = debt ? [debt] : (cobranzasOpenDebtsByStudent.get(String(studentId)) || []);
+            sendSmartStudentWhatsApp(st, list, { forceDebtOnly: true });
+        }
+    }
 });
 
 document.getElementById('cobranzas-sel-pending')?.addEventListener('click', () => {
@@ -1064,7 +2255,7 @@ function finalizarCobranzasBulk() {
     }
     if (retry) retry.hidden = cobranzasBulkSkipped.length === 0;
     setCobranzasMetrics(cobranzasRows);
-    renderFilteredCobranzas();
+    renderCobranzasActiveTab();
     refreshCobranzasNavState();
 }
 
@@ -1102,7 +2293,7 @@ document.querySelectorAll('input[name="cobranzas-bulk-scope"]').forEach(input =>
 document.getElementById('cobranzas-bulk')?.addEventListener('close', () => {
     if (cobranzasBulkSent > 0) {
         setCobranzasMetrics(cobranzasRows);
-        renderFilteredCobranzas();
+        renderCobranzasActiveTab();
         refreshCobranzasNavState();
     }
 });

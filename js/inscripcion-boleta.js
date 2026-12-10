@@ -8,6 +8,11 @@
     short: 'Solo short',
     medias: 'Solo medias'
   };
+  const COLOR_LABELS = {
+    salmon_granate: 'Salmón y granate',
+    rojo_azul: 'Rojo y azul',
+    ambos: 'Ambos (Salmón y granate + Rojo y azul)'
+  };
   const HORARIO_LABELS = {
     LXS: 'Lun · Mié · Sáb',
     LMV: 'Lun · Mié · Vie',
@@ -132,6 +137,93 @@
     return new Blob([bytes], { type: mime });
   }
 
+  function formatUniformSummary(result) {
+    const uni = result?.uniforme || {};
+    const promoVariants = result?.promotion?.uniform_variants;
+    const isPromoUni = Array.isArray(promoVariants) && promoVariants.length > 0;
+    const uniWanted = Boolean(uni.quiere) || isPromoUni;
+    if (!uniWanted) {
+      return { wanted: false, description: 'No incluido en esta inscripción.', shortText: 'No' };
+    }
+
+    let modelLabel = '';
+    if (isPromoUni) {
+      if (promoVariants.length >= 2) {
+        modelLabel = 'Incluidos: Rojo y azul completo + Salmón y granate completo';
+      } else {
+        const singleColor = COLOR_LABELS[promoVariants[0]] || 'Rojo y azul';
+        modelLabel = `Incluido: ${singleColor} completo`;
+      }
+    } else {
+      const tipoLabel = UNIFORM_LABELS[uni.tipo] || uni.tipo || 'Uniforme';
+      const colorLabel = COLOR_LABELS[uni.color] || '';
+      modelLabel = [tipoLabel, colorLabel].filter(Boolean).join(' · ');
+    }
+
+    const parts = [
+      modelLabel,
+      uni.talla ? `Talla ${uni.talla}` : '',
+      uni.nombre ? `Polo: ${uni.nombre}` : '',
+      uni.numero !== null && uni.numero !== undefined && uni.numero !== '' ? `Dorsal #${uni.numero}` : '',
+      !isPromoUni ? `S/ ${Number(uni.monto || 0).toFixed(2)}` : ''
+    ].filter(Boolean);
+
+    const text = parts.join(' · ');
+    return { wanted: true, description: text, shortText: text };
+  }
+
+  function computePaymentSummary(result) {
+    const pagoMat = Number(result?.pagoMat || 0);
+    const pagoPrimerMes = Number(result?.pagoPrimerMes || 0);
+    const pagoUni = Number(result?.pagoUni || 0);
+    const computedExpected = Math.round((pagoMat + pagoPrimerMes + pagoUni) * 100) / 100;
+    const rawExpected = (result?.totalEsperado !== undefined && result?.totalEsperado !== null)
+      ? Number(result.totalEsperado)
+      : (computedExpected > 0 ? computedExpected : Number(result?.totalPagado || 0));
+    const totalEsperado = Math.max(0, Math.round((Number.isFinite(rawExpected) ? rawExpected : 0) * 100) / 100);
+
+    const rawPaid = (result?.pagadoHoy !== undefined && result?.pagadoHoy !== null)
+      ? Number(result.pagadoHoy)
+      : Number(result?.totalPagado ?? totalEsperado);
+    const pagadoHoy = Math.max(0, Math.round((Number.isFinite(rawPaid) ? rawPaid : 0) * 100) / 100);
+
+    const rawSaldo = (result?.saldoPendiente !== undefined && result?.saldoPendiente !== null)
+      ? Number(result.saldoPendiente)
+      : (totalEsperado - pagadoHoy);
+    const saldoPendiente = Math.max(0, Math.round((Number.isFinite(rawSaldo) ? rawSaldo : 0) * 100) / 100);
+
+    return { totalEsperado, pagadoHoy, saldoPendiente };
+  }
+
+  function buildWhatsAppText(result) {
+    if (!result || typeof result !== 'object') return '';
+    const uniInfo = formatUniformSummary(result);
+    const { totalEsperado, pagadoHoy, saldoPendiente } = computePaymentSummary(result);
+    const metodo = result.metodo || 'Efectivo';
+    const lines = [
+      `Hola, te compartimos la boleta de matrícula de *${result.nombre || 'Alumno'}* en JR Stars. ⚽`
+    ];
+    if (uniInfo.wanted) {
+      lines.push(`👕 *Uniforme:* ${uniInfo.shortText}`);
+    }
+    if (saldoPendiente > 0) {
+      const nota = String(result.deudaNota || '').trim();
+      lines.push(
+        '💰 *Detalle de pago:*',
+        `• Total: S/ ${totalEsperado.toFixed(2)}`,
+        `• Pagado hoy (${metodo}): S/ ${pagadoHoy.toFixed(2)}`,
+        `• *Saldo pendiente: S/ ${saldoPendiente.toFixed(2)}*` + (nota ? ` (${nota})` : '')
+      );
+    } else if (pagadoHoy > 0) {
+      lines.push(`💰 *Pagado hoy (${metodo}):* S/ ${pagadoHoy.toFixed(2)}`);
+    }
+    if (result.portalUrl) {
+      lines.push(`🔗 Portal del Jugador: ${result.portalUrl}`);
+    }
+    lines.push('¡Bienvenidos a JR Stars!');
+    return lines.join('\n');
+  }
+
   async function generate(result) {
     if (!result || typeof result !== 'object') return null;
 
@@ -145,13 +237,16 @@
 
     const margin = 48;
     const cardW = WIDTH - margin * 2;
-    const uni = result.uniforme || {};
-    const uniWanted = Boolean(uni.quiere) || Boolean(result.promotion?.uniform_variants?.length);
+    const uniInfo = formatUniformSummary(result);
+    const { totalEsperado, pagadoHoy, saldoPendiente } = computePaymentSummary(result);
+
+    ctx.font = '800 23px Inter, system-ui, sans-serif';
+    const uniLines = uniInfo.wanted ? wrapLines(ctx, uniInfo.description, cardW - 64, 3) : [];
 
     const headerH = 232;
     const studentCardH = 496;
     const parentCardH = 230;
-    const uniCardH = uniWanted ? 152 : 102;
+    const uniCardH = uniInfo.wanted ? Math.max(152, 92 + uniLines.length * 30 + 26) : 102;
     const payCardY = 278 + studentCardH + 26 + parentCardH + 26 + uniCardH + 26;
 
     const nextMonthLabel = result.mesSiguiente || 'próximo mes';
@@ -159,11 +254,31 @@
     ctx.font = '700 20px Inter, system-ui, sans-serif';
     const nextFeeLines = wrapLines(ctx, nextFeeText, cardW - 64, 2);
 
+    const rows = [
+      ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`, false],
+      [result.promotion ? 'Verano: enero y febrero 2027' : `Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`, false],
+      ['Uniforme', `S/ ${Number(result.pagoUni || 0).toFixed(2)}`, false]
+    ];
+    if (saldoPendiente > 0) {
+      rows.push(['Total de inscripción', `S/ ${totalEsperado.toFixed(2)}`, true]);
+    }
+
     const rowsStartOffset = 96;
     const rowStep = 42;
-    const totalBoxOffset = rowsStartOffset + 3 * rowStep + 10; // 232
+    const totalBoxOffset = rowsStartOffset + rows.length * rowStep + 10;
     const totalBoxH = 84;
-    const nextFeeOffset = totalBoxOffset + totalBoxH + 38; // 354
+    const deudaNota = String(result.deudaNota || '').trim();
+    ctx.font = '600 18px Inter, system-ui, sans-serif';
+    const deudaNotaLines = (saldoPendiente > 0 && deudaNota)
+      ? wrapLines(ctx, `Nota: ${deudaNota}`, cardW - 104, 2)
+      : [];
+    const saldoBoxOffset = totalBoxOffset + totalBoxH + 14;
+    const saldoBoxH = saldoPendiente > 0
+      ? (deudaNotaLines.length ? 78 + deudaNotaLines.length * 24 + 8 : 78)
+      : 0;
+    const nextFeeOffset = saldoPendiente > 0
+      ? (saldoBoxOffset + saldoBoxH + 28)
+      : (totalBoxOffset + totalBoxH + 38);
     const payCardH = nextFeeOffset + (nextFeeLines.length * 28) + 18;
     const payCardBottom = payCardY + payCardH;
     const finalHeight = Math.max(MIN_HEIGHT, payCardBottom + 118);
@@ -320,16 +435,10 @@
     ctx.stroke();
 
     drawSectionHeader(ctx, 'Uniforme', margin + 32, cursorY + 42, cardW - 64);
-    if (uniWanted) {
-      const uniDesc = result.promotion?.uniform_variants?.length ? (result.promotion.uniform_variants.length === 2 ? 'Incluidos: rojo completo y salmón completo' : 'Incluido: uniforme rojo completo') + ` · ${uni.nombre || ''} #${uni.numero ?? ''}` : [
-        UNIFORM_LABELS[uni.tipo] || uni.tipo || 'Uniforme',
-        uni.nombre ? `Polo: ${uni.nombre}` : '',
-        uni.numero !== null && uni.numero !== undefined && uni.numero !== '' ? `Dorsal #${uni.numero}` : '',
-        `S/ ${Number(uni.monto || 0).toFixed(2)}`
-      ].filter(Boolean).join(' · ');
+    if (uniInfo.wanted) {
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 24px Inter, system-ui, sans-serif';
-      wrapLines(ctx, uniDesc, cardW - 64, 2).forEach((line, idx) => {
+      ctx.font = '800 23px Inter, system-ui, sans-serif';
+      uniLines.forEach((line, idx) => {
         ctx.fillText(line, margin + 32, cursorY + 92 + idx * 30);
       });
     } else {
@@ -351,24 +460,23 @@
     drawSectionHeader(ctx, 'Boleta de pago inicial', margin + 32, cursorY + 46, cardW - 64);
 
     let lineY = cursorY + rowsStartOffset;
-    const rows = [
-      ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`],
-      [result.promotion ? 'Verano: enero y febrero 2027' : `Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`],
-      ['Uniforme', `S/ ${Number(result.pagoUni || 0).toFixed(2)}`]
-    ];
-    rows.forEach(([label, amount]) => {
-      ctx.fillStyle = '#334155';
-      ctx.font = '600 22px Inter, system-ui, sans-serif';
+    rows.forEach(([label, amount, isBold]) => {
+      if (isBold) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(margin + 32, lineY - 28, cardW - 64, 1.5);
+      }
+      ctx.fillStyle = isBold ? '#091d45' : '#334155';
+      ctx.font = isBold ? '800 22px Inter, system-ui, sans-serif' : '600 22px Inter, system-ui, sans-serif';
       ctx.fillText(label, margin + 32, lineY);
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = isBold ? '#091d45' : '#0f172a';
       ctx.font = '800 23px Inter, system-ui, sans-serif';
       ctx.fillText(amount, margin + cardW - 32, lineY);
       ctx.textAlign = 'left';
       lineY += rowStep;
     });
 
-    // Caja total azul marino
+    // Caja pagado hoy azul marino
     const totalBoxY = cursorY + totalBoxOffset;
     ctx.fillStyle = '#091d45';
     drawRoundedRect(ctx, margin + 28, totalBoxY, cardW - 56, totalBoxH, 16);
@@ -376,13 +484,44 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 23px Inter, system-ui, sans-serif';
-    ctx.fillText(`TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`, margin + 52, totalBoxY + 51);
+    const paidBoxLabel = saldoPendiente > 0
+      ? `PAGADO HOY (${result.metodo || 'Efectivo'})`
+      : `TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`;
+    ctx.fillText(paidBoxLabel, margin + 52, totalBoxY + 51);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#f5a623';
     ctx.font = '900 34px Inter, system-ui, sans-serif';
-    ctx.fillText(`S/ ${Number(result.totalPagado || 0).toFixed(2)}`, margin + cardW - 52, totalBoxY + 54);
+    ctx.fillText(`S/ ${pagadoHoy.toFixed(2)}`, margin + cardW - 52, totalBoxY + 54);
     ctx.textAlign = 'left';
+
+    if (saldoPendiente > 0) {
+      const saldoBoxY = cursorY + saldoBoxOffset;
+      ctx.fillStyle = '#fef3c7';
+      drawRoundedRect(ctx, margin + 28, saldoBoxY, cardW - 56, saldoBoxH, 14);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#d97706';
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400e';
+      ctx.font = '800 22px Inter, system-ui, sans-serif';
+      ctx.fillText('SALDO PENDIENTE POR PAGAR', margin + 52, saldoBoxY + 46);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#991b1b';
+      ctx.font = '900 30px Inter, system-ui, sans-serif';
+      ctx.fillText(`S/ ${saldoPendiente.toFixed(2)}`, margin + cardW - 52, saldoBoxY + 49);
+      ctx.textAlign = 'left';
+
+      if (deudaNotaLines.length) {
+        ctx.fillStyle = '#78350f';
+        ctx.font = '600 18px Inter, system-ui, sans-serif';
+        deudaNotaLines.forEach((line, idx) => {
+          ctx.fillText(line, margin + 52, saldoBoxY + 78 + idx * 24);
+        });
+      }
+    }
 
     const nextFeeY = cursorY + nextFeeOffset;
     ctx.fillStyle = '#153a79';
@@ -410,15 +549,7 @@
     lastDataUrl = canvas.toDataURL('image/png');
     lastFilename = `boleta-jr-stars-${slugify(result.nombre)}.png`;
     lastPortalUrl = result.portalUrl || '';
-    if (result.whatsappText) {
-      lastShareText = result.whatsappText;
-    } else {
-      const fallbackParts = [`Constancia y boleta de inscripción JR Stars — ${result.nombre || 'Alumno'}`];
-      if (result.portalUrl) {
-        fallbackParts.push(`🔗 Portal del Jugador (acceso directo): ${result.portalUrl}`);
-      }
-      lastShareText = fallbackParts.join('\n\n');
-    }
+    lastShareText = buildWhatsAppText(result) || result.whatsappText || `Constancia y boleta de inscripción JR Stars — ${result.nombre || 'Alumno'}`;
 
     lastBlob = await new Promise((resolve) => {
       canvas.toBlob((blob) => resolve(blob || dataUrlToBlob(lastDataUrl)), 'image/png');
@@ -433,7 +564,8 @@
       dataUrl: lastDataUrl,
       filename: lastFilename,
       blob: lastBlob,
-      file: lastFile
+      file: lastFile,
+      shareText: lastShareText
     };
   }
 
@@ -545,6 +677,7 @@
 
   window.inscripcionBoleta = {
     generate,
+    buildWhatsAppText,
     download,
     share,
     canShareFile,

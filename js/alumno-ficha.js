@@ -100,11 +100,99 @@
         ${details('Datos y contacto', 'user', [['Nombres', a.first_names], ['Apellidos', a.last_names], ['DNI', a.dni], ['Fecha de nacimiento', dateLabel(a.fecha_nacimiento)], ['Edad', ageLabel(a.fecha_nacimiento)], ['Apoderado', a.parent_name], ['Teléfono', a.parent_phone], ['Teléfono alternativo', a.parent_phone_secondary], ['Código de alumno', a.codigo_legacy], ['Observación', a.notes]])}
         ${details('Mensualidad y créditos', 'wallet', [['Estado del pago', paymentStatus], ['Vencimiento', dateLabel(a.valid_until)], ['Tarifa mensual', fee], ['Matrícula', a.enrollment_amount == null ? null : `S/ ${Number(a.enrollment_amount).toFixed(2)}`], ['Créditos de batidos', a.batido_credits ?? 0]])}
       </div>
+      <section class="ficha-section" id="ficha-debts-section" style="margin-top:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;">
+          <h3 style="margin:0;">${adminIcon('cash')} Deudas y saldos pendientes</h3>
+          <button type="button" class="btn btn-outline" id="ficha-add-debt-btn" style="min-height:36px;padding:.35rem .75rem;font-size:.82rem;">+ Registrar deuda</button>
+        </div>
+        <div id="ficha-debts-list" aria-live="polite"><p class="ficha-message">Consultando saldos…</p></div>
+      </section>
       <section class="ficha-section ficha-credits-section" style="margin-top:1rem;">
         <h3>${adminIcon('cup')} Movimientos de créditos (batidos y consumos)</h3>
         <div id="ficha-credit-history" aria-live="polite"><p class="ficha-message">Cargando historial de créditos…</p></div>
       </section>
       <section class="ficha-section ficha-qr" id="ficha-qr-panel" hidden><h3>${adminIcon('qr')} Credencial QR</h3><p id="ficha-qr-message" class="ficha-message" role="status"></p><img id="ficha-qr-image" alt="Código QR del alumno" hidden><a id="ficha-qr-link" target="_blank" rel="noopener" hidden>Abrir imagen QR</a></section>`;
+  }
+
+  async function loadStudentDebts(studentId, token) {
+    const wrap = document.getElementById('ficha-debts-list');
+    const addBtn = document.getElementById('ficha-add-debt-btn');
+    if (addBtn) {
+      addBtn.onclick = () => {
+        if (typeof window.abrirNuevaDeudaModal === 'function') {
+          window.abrirNuevaDeudaModal(studentId, {
+            onSaved: () => loadStudentDebts(studentId, token)
+          });
+        } else {
+          showToast('Módulo de deudas no disponible.', 'error');
+        }
+      };
+    }
+    if (!wrap || !window.supabaseClient) return;
+    try {
+      const { data, error } = await window.supabaseClient
+        .from('student_debts')
+        .select('*')
+        .eq('student_id', studentId)
+        .neq('status', 'anulado')
+        .order('created_at', { ascending: false });
+      if (token !== request || !dialog.open) return;
+      if (error) {
+        const msg = String(error.message || '').toLowerCase();
+        const code = String(error.code || '');
+        if (code === '42P01' || code === 'PGRST205' || msg.includes('student_debts')) {
+          wrap.innerHTML = '<p class="ficha-message">El control de saldos estará activo tras aplicar la migración SQL.</p>';
+          return;
+        }
+        throw error;
+      }
+      const rows = Array.isArray(data) ? data : [];
+      if (!rows.length) {
+        wrap.innerHTML = '<p class="ficha-message">Este alumno no tiene deudas ni saldos pendientes.</p>';
+        return;
+      }
+      wrap.innerHTML = `<div style="display:grid;gap:.6rem;">${rows.map(d => {
+        const total = Number(d.total_amount ?? 0);
+        const paid = Number(d.paid_amount ?? 0);
+        const rem = d.remaining_amount != null ? Math.max(0, Number(d.remaining_amount)) : Math.max(0, total - paid);
+        const isPaid = d.status === 'pagado' || rem <= 0;
+        const statusBg = isPaid ? '#dcfce7' : '#fee2e2';
+        const statusFg = isPaid ? '#166534' : '#991b1b';
+        const statusLabel = isPaid ? 'Saldada' : (paid > 0 ? 'Abono parcial' : 'Pendiente');
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.75rem .9rem;border:1px solid ${isPaid ? '#bbf7d0' : '#fecaca'};background:${isPaid ? '#f0fdf4' : '#fffafa'};border-radius:12px;">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;">
+                <strong style="color:#0f172a;font-size:.94rem;">${escape(d.concept || 'Saldo pendiente')}</strong>
+                <span style="padding:.15rem .5rem;border-radius:999px;font-size:.72rem;font-weight:800;background:${statusBg};color:${statusFg};">${statusLabel}</span>
+              </div>
+              <div style="font-size:.82rem;color:#475569;margin-top:.2rem;">
+                Total: <strong>S/ ${total.toFixed(2)}</strong> · Pagado: <strong>S/ ${paid.toFixed(2)}</strong> · Debe: <strong style="color:${isPaid ? '#166534' : '#b91c1c'};">S/ ${rem.toFixed(2)}</strong>
+              </div>
+              ${d.notes ? `<small style="display:block;color:#64748b;font-size:.78rem;margin-top:.15rem;">${escape(d.notes)}</small>` : ''}
+            </div>
+            ${!isPaid ? `<button type="button" class="btn btn-gold" data-ficha-abonar-debt="${escape(d.id)}" style="min-height:38px;padding:.35rem .85rem;font-size:.84rem;">Abonar / Saldar</button>` : ''}
+          </div>`;
+      }).join('')}</div>`;
+
+      wrap.querySelectorAll('[data-ficha-abonar-debt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const debt = rows.find(r => String(r.id) === String(btn.dataset.fichaAbonarDebt));
+          if (!debt) return;
+          if (typeof window.abrirAbonoDeudaModal === 'function') {
+            window.abrirAbonoDeudaModal(debt, {
+              studentRecord: currentStudent,
+              onSaved: () => loadStudentDebts(studentId, token)
+            });
+          } else {
+            showToast('Módulo de cobro de deudas no disponible.', 'error');
+          }
+        });
+      });
+    } catch {
+      if (token !== request || !dialog.open) return;
+      wrap.innerHTML = '<p class="ficha-message">No se pudieron cargar las deudas del alumno.</p>';
+    }
   }
 
   async function loadCreditHistory(studentId, token) {
@@ -194,6 +282,7 @@
     content.scrollTop = 0;
     loadAttendance(id, token);
     loadPhoto(id, token);
+    loadStudentDebts(id, token);
     loadCreditHistory(id, token);
   }
 

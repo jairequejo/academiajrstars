@@ -413,6 +413,20 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 }
 .inscripcion-chip-card strong { font-size: 0.94rem; }
 
+#uniforme-talla-grid,
+[data-sync-select="a-uniforme-talla"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#uniforme-talla-grid .inscripcion-chip-card,
+[data-sync-select="a-uniforme-talla"] .inscripcion-chip-card {
+  min-height: 48px;
+  justify-content: center;
+}
+#uniforme-talla-grid .inscripcion-chip-card:first-child,
+[data-sync-select="a-uniforme-talla"] .inscripcion-chip-card:first-child {
+  grid-column: auto;
+}
+
 .inscripcion-choice-card {
   display: flex;
   flex-direction: column;
@@ -511,6 +525,113 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 }
 .inscripcion-total-grand span { font-size: 1.05rem; font-weight: 800; color: #f8fafc; }
 .inscripcion-total-grand strong { font-size: 1.65rem; font-weight: 900; color: #ffc107; }
+
+.inscripcion-promo-dorsal-box {
+  margin-bottom: 1.15rem;
+  padding: 1rem 1.1rem;
+  background: #eef4ff;
+  border: 2px solid #153a79;
+  border-radius: 16px !important;
+  display: grid;
+  gap: 0.85rem;
+}
+.inscripcion-promo-dorsal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.inscripcion-promo-dorsal-head strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #091d45;
+}
+.inscripcion-promo-dorsal-head p {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.35;
+}
+#inscripcion-goto-uniforme {
+  min-height: 44px;
+  padding: 0.5rem 0.95rem !important;
+  font-size: 0.88rem !important;
+  flex-shrink: 0;
+}
+
+.inscripcion-partial-box {
+  margin-top: 1.1rem;
+  padding: 1.05rem 1.15rem;
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 16px !important;
+  display: grid;
+  gap: 0.95rem;
+}
+.inscripcion-partial-box .inscripcion-quick-btn {
+  flex: 1 1 auto;
+  text-align: center;
+}
+.inscripcion-balance-box {
+  padding: 0.85rem 1rem;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px !important;
+  display: grid;
+  gap: 0.45rem;
+}
+.inscripcion-balance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #334155;
+}
+.inscripcion-balance-row strong {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+.inscripcion-balance-row.is-balance {
+  padding-top: 0.45rem;
+  border-top: 1px dashed #cbd5e1;
+}
+.inscripcion-balance-box .inscripcion-field-hint {
+  margin-top: 0.15rem;
+}
+.inscripcion-balance-box.is-paid-full {
+  background: #f0fdf4;
+  border-color: #16a34a;
+}
+.inscripcion-balance-box.is-paid-full .is-balance strong {
+  color: #166534;
+}
+.inscripcion-balance-box.has-debt {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+.inscripcion-balance-box.has-debt .is-balance span {
+  color: #78350f;
+  font-weight: 800;
+}
+.inscripcion-balance-box.has-debt .is-balance strong {
+  color: #991b1b;
+  font-size: 1.2rem;
+}
+.inscripcion-balance-box.has-error {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+.inscripcion-balance-box.has-error .inscripcion-field-hint {
+  color: #991b1b;
+  font-weight: 700;
+}
 
 .inscripcion-field-hint { color: #334155; font-size: 0.85rem; font-weight: 500; margin-top: 0.3rem; display: block; }
 .inscripcion-field-error {
@@ -658,6 +779,10 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
   .inscripcion-choice-grid--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inscripcion-amount-row { grid-template-columns: minmax(0, 1fr); }
   .inscripcion-total-breakdown { grid-template-columns: minmax(0, 1fr); }
+  #uniforme-talla-grid,
+  [data-sync-select="a-uniforme-talla"] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+  .inscripcion-promo-dorsal-head #inscripcion-goto-uniforme { width: 100%; justify-content: center; }
+  .inscripcion-partial-box { padding: 0.9rem; }
   .inscripcion-summary > div { grid-template-columns: 92px minmax(0, 1fr); gap: 0.5rem; }
   .inscripcion-footer {
     padding: 0.5rem 0.85rem;
