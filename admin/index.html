@@ -8,9 +8,9 @@
   <title>JR Stars — Admin Panel</title>
   <link rel="stylesheet" href="../css/theme.css?v=20261206b">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261206b">
-  <link rel="stylesheet" href="../css/admin.css?v=20261207p">
+  <link rel="stylesheet" href="../css/admin.css?v=20261209b">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261206b">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261207r">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261209b">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261206b">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -251,7 +251,7 @@
             <div class="cobranzas-hero-actions">
               <button class="cobranzas-bulk-open" id="cobranzas-bulk-open" type="button">
                 <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg#message"></use></svg>
-                <span>Avisar a todos</span>
+                <span>Avisar a muchos</span>
               </button>
               <button class="cobranzas-refresh" id="cobranzas-refresh" type="button">
                 <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg#refresh"></use></svg>
@@ -260,16 +260,28 @@
             </div>
           </header>
 
-          <div class="cobranzas-metrics" aria-label="Resumen de cobranzas">
+          <div class="cobranzas-cycle-banner" id="cobranzas-cycle-banner">
+            <div class="cobranzas-cycle-copy">
+              <span class="cobranzas-cycle-badge" id="cobranzas-cycle-badge">Ciclo mensual · 1 al 15</span>
+              <p id="cobranzas-cycle-text">Cargando estado del mes…</p>
+            </div>
+            <strong class="cobranzas-cycle-amount" id="cobranzas-cycle-amount">S/ 0.00</strong>
+          </div>
+
+          <div class="cobranzas-metrics cobranzas-metrics--4" aria-label="Resumen de cobranzas">
             <article class="cobranza-metric cobranza-metric--total">
-              <span>Por atender</span><strong id="cobranzas-total">0</strong>
-            </article>
-            <article class="cobranza-metric cobranza-metric--danger">
-              <span>Vencidos</span><strong id="cobranzas-vencidos">0</strong>
+              <span>Pendientes mes</span><strong id="cobranzas-total">0</strong>
             </article>
             <article class="cobranza-metric cobranza-metric--warning">
-              <span>Próximos 2 días</span><strong id="cobranzas-proximos">0</strong>
+              <span>Sin avisar (1–15)</span><strong id="cobranzas-sin-avisar">0</strong>
             </article>
+            <article class="cobranza-metric cobranza-metric--ok">
+              <span>Avisados</span><strong id="cobranzas-avisados">0</strong>
+            </article>
+            <article class="cobranza-metric cobranza-metric--danger">
+              <span>En mora (&gt;15)</span><strong id="cobranzas-vencidos">0</strong>
+            </article>
+            <strong id="cobranzas-proximos" hidden>0</strong>
           </div>
 
           <div class="cobranzas-toolbar">
@@ -284,28 +296,41 @@
           </div>
 
           <div class="cobranzas-filters" id="cobranzas-filters" hidden>
-            <div class="cobranzas-filter-group" role="group" aria-label="Filtrar por vencimiento">
-              <span>Vencimiento</span>
+            <div class="cobranzas-filter-group">
+              <label for="cobranzas-sede">Sede</label>
+              <select class="select-jr select-sm" id="cobranzas-sede" data-admin-sede data-sede-placeholder="Todas las sedes">
+                <option value="">Todas las sedes</option>
+              </select>
+            </div>
+            <div class="cobranzas-filter-group" role="group" aria-label="Filtrar por estado del mes">
+              <span>Ciclo del mes</span>
               <div class="cobranzas-filter-options">
                 <button class="is-active" type="button" data-cobranzas-filter="due" data-value="all" aria-pressed="true">Todos</button>
-                <button type="button" data-cobranzas-filter="due" data-value="expired" aria-pressed="false">Vencidos</button>
-                <button type="button" data-cobranzas-filter="due" data-value="today" aria-pressed="false">Hoy</button>
-                <button type="button" data-cobranzas-filter="due" data-value="tomorrow" aria-pressed="false">Mañana</button>
-                <button type="button" data-cobranzas-filter="due" data-value="upcoming" aria-pressed="false">Próximos</button>
+                <button type="button" data-cobranzas-filter="due" data-value="upcoming" aria-pressed="false">En plazo (1–15)</button>
+                <button type="button" data-cobranzas-filter="due" data-value="expired" aria-pressed="false">En mora (&gt;15)</button>
               </div>
             </div>
             <div class="cobranzas-filter-group" role="group" aria-label="Filtrar por recordatorio">
-              <span>Recordatorio</span>
+              <span>Aviso este mes</span>
               <div class="cobranzas-filter-options">
                 <button class="is-active" type="button" data-cobranzas-filter="notified" data-value="all" aria-pressed="true">Todos</button>
-                <button type="button" data-cobranzas-filter="notified" data-value="pending" aria-pressed="false">Sin notificar</button>
-                <button type="button" data-cobranzas-filter="notified" data-value="notified" aria-pressed="false">Notificados</button>
+                <button type="button" data-cobranzas-filter="notified" data-value="pending" aria-pressed="false">Sin avisar</button>
+                <button type="button" data-cobranzas-filter="notified" data-value="notified" aria-pressed="false">Avisados</button>
               </div>
             </div>
             <div class="cobranzas-filter-footer">
               <p id="cobranzas-filter-results" role="status" aria-live="polite"></p>
               <button id="cobranzas-filter-reset" type="button" hidden>Limpiar filtros</button>
             </div>
+          </div>
+
+          <div class="cobranzas-select-bar" id="cobranzas-select-bar">
+            <div class="cobranzas-select-quick">
+              <button type="button" class="cobranzas-sel-chip" id="cobranzas-sel-pending">Elegir sin avisar</button>
+              <button type="button" class="cobranzas-sel-chip" id="cobranzas-sel-all">Elegir visibles</button>
+              <button type="button" class="cobranzas-sel-chip" id="cobranzas-sel-clear" hidden>Limpiar</button>
+            </div>
+            <button type="button" class="cobranzas-sel-send" id="cobranzas-sel-send" disabled>Avisar seleccionados (0)</button>
           </div>
 
           <div class="cobranzas-list" id="cobranzas-list" aria-live="polite">
@@ -396,38 +421,52 @@
       <!-- ── CAJA / PAGOS ── -->
       <div class="page" id="page-batidos">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#wallet"></use></svg> <span>Caja & Pagos</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#wallet"></use></svg> <span>Caja &amp; Pagos</span></div>
         </div>
 
-        <div class="form-card" style="margin-bottom:1.5rem;">
-          <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#search"></use></svg> Buscar alumno para cobrar</div>
-          <p style="font-family:var(--font-cond);font-size:.9rem;color:var(--gray);line-height:1.6;margin-bottom:1rem">
-            Escribe el nombre, apellido o DNI del niño para cobrar la mensualidad (S/ 80) o recargar créditos de batidos.
-          </p>
+        <div class="caja-metrics" aria-label="Resumen de caja">
+          <article class="cobranza-metric cobranza-metric--total">
+            <span>Alumnos activos</span><strong id="caja-total">0</strong>
+          </article>
+          <article class="cobranza-metric cobranza-metric--ok">
+            <span>Al día</span><strong id="caja-al-dia">0</strong>
+          </article>
+          <article class="cobranza-metric cobranza-metric--danger">
+            <span>Pendientes / mora</span><strong id="caja-pendientes">0</strong>
+          </article>
+          <article class="cobranza-metric cobranza-metric--warning">
+            <span>Con créditos</span><strong id="caja-con-creditos">0</strong>
+          </article>
+        </div>
 
-          <!-- Buscador con autocompletado -->
+        <div class="form-card" style="margin-bottom:1rem;">
           <div class="search-autocomplete-wrap">
-            <div class="search-input-group">
-              <span class="search-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#search"></use></svg></span>
-              <input class="input-jr search-input" id="batidos-nombre-search" type="text"
-                placeholder="Nombre o DNI" autocomplete="off" oninput="onSearchInput()"
-                onkeydown="onSearchKeydown(event)">
-              <button class="btn-clear-search" id="btn-clear-search" onclick="limpiarBusqueda()"
-                title="Limpiar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
+            <div class="caja-search-row">
+              <div class="search-input-group">
+                <span class="search-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#search"></use></svg></span>
+                <input class="input-jr search-input" id="batidos-nombre-search" type="text"
+                  placeholder="Nombre, DNI o código" autocomplete="off" oninput="onSearchInput()"
+                  onkeydown="onSearchKeydown(event)">
+                <button class="btn-clear-search" id="btn-clear-search" onclick="limpiarBusqueda()"
+                  title="Limpiar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
+              </div>
+              <select class="select-jr select-sm caja-sede-select" id="caja-filtro-sede" data-admin-sede data-sede-placeholder="Todas las sedes" aria-label="Filtrar por sede" onchange="aplicarFiltrosPagos()">
+                <option value="">Todas las sedes</option>
+              </select>
             </div>
 
             <!-- Filtros rápidos -->
             <div class="search-filtros">
               <span class="filtro-label">Filtrar:</span>
               <button class="filtro-chip active" id="chip-todos" onclick="setChip('todos', event)">Todos</button>
+              <button class="filtro-chip" id="chip-vencido" onclick="setChip('vencido', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#alert"></use></svg> Pendientes</button>
               <button class="filtro-chip" id="chip-al-dia" onclick="setChip('al-dia', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg> Al Día</button>
-              <button class="filtro-chip" id="chip-vencido" onclick="setChip('vencido', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#alert"></use></svg> Vencido</button>
+              <button class="filtro-chip" id="chip-creditos" onclick="setChip('creditos', event)">Con créditos</button>
               <button class="filtro-chip" id="chip-lxs" onclick="setChip('lxs', event)">LXS</button>
               <button class="filtro-chip" id="chip-lmv" onclick="setChip('lmv', event)">LMV</button>
               <button class="filtro-chip" id="chip-mjs" onclick="setChip('mjs', event)">MJS</button>
             </div>
 
-            <!-- Dropdown de sugerencias -->
             <div class="search-dropdown" id="search-dropdown"></div>
           </div>
         </div>
@@ -435,7 +474,7 @@
         <div id="creditos-result">
           <div class="empty-search-state">
             <div class="empty-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#pointer"></use></svg></div>
-            <p>Escribe el nombre del alumno para buscarlo</p>
+            <p>Cargando alumnos de Caja y Pagos…</p>
           </div>
         </div>
       </div>
@@ -1040,23 +1079,30 @@
         <div class="cobranzas-bulk-scopes" role="radiogroup" aria-label="A quién avisar">
           <label class="cobranzas-bulk-option">
             <input type="radio" name="cobranzas-bulk-scope" value="pending" checked>
-            <span><strong>Sin recordatorio de este mes</strong><small id="cobranzas-bulk-pending-count">0 apoderados</small></span>
+            <span><strong>Sin aviso este mes (1–15)</strong><small id="cobranzas-bulk-pending-count">0 apoderados</small></span>
           </label>
           <label class="cobranzas-bulk-option">
             <input type="radio" name="cobranzas-bulk-scope" value="filtered">
-            <span><strong>Los que ves con el filtro actual</strong><small id="cobranzas-bulk-filtered-count">0 apoderados</small></span>
+            <span><strong>Todos los visibles con el filtro</strong><small id="cobranzas-bulk-filtered-count">0 apoderados</small></span>
+          </label>
+          <label class="cobranzas-bulk-option" id="cobranzas-bulk-selected-option" hidden>
+            <input type="radio" name="cobranzas-bulk-scope" value="selected">
+            <span><strong>Solo los marcados en pantalla</strong><small id="cobranzas-bulk-selected-count">0 apoderados</small></span>
           </label>
         </div>
-        <p class="cobranzas-bulk-note">WhatsApp no permite enviar a varios contactos de una sola vez. Este modo te ahorra escribir el mensaje y buscar a cada apoderado: solo abres la conversación y vuelves.</p>
+        <p class="cobranzas-bulk-note">WhatsApp Web/móvil abre una conversación a la vez para evitar bloqueos de spam. Aquí puedes editar el texto o copiar un aviso general para tu lista de difusión.</p>
         <div class="cobranzas-bulk-diffusion">
           <div>
-            <strong>¿Prefieres enviar a todos de una vez?</strong>
-            <p>Descarga los contactos, impórtalos en el celular y crea una lista de difusión en WhatsApp: un solo mensaje llega a todos, sin costo. Solo lo reciben los apoderados que tengan guardado el número de la academia.</p>
+            <strong>Lista de difusión (envío masivo en 1 mensaje)</strong>
+            <p>Descarga los contactos en `.vcf`, arma una lista de difusión en WhatsApp y copia el aviso general con un toque.</p>
           </div>
-          <button type="button" class="cobranzas-bulk-vcf" id="cobranzas-bulk-vcf">Descargar contactos (.vcf)</button>
+          <div class="cobranzas-bulk-diffusion-btns">
+            <button type="button" class="cobranzas-bulk-vcf" id="cobranzas-bulk-copy-msg">Copiar aviso general</button>
+            <button type="button" class="cobranzas-bulk-vcf" id="cobranzas-bulk-vcf">Descargar contactos (.vcf)</button>
+          </div>
         </div>
         <div class="cobranzas-bulk-actions">
-          <button type="button" class="btn btn-gold" id="cobranzas-bulk-start">Comenzar</button>
+          <button type="button" class="btn btn-gold" id="cobranzas-bulk-start">Comenzar cola rápida</button>
         </div>
       </section>
 
@@ -1068,10 +1114,10 @@
         <article class="cobranzas-bulk-person">
           <h3 id="cobranzas-bulk-name">Alumno</h3>
           <p id="cobranzas-bulk-meta"></p>
-          <pre class="cobranzas-bulk-preview" id="cobranzas-bulk-preview"></pre>
+          <textarea class="cobranzas-bulk-preview" id="cobranzas-bulk-preview" rows="5" aria-label="Mensaje de WhatsApp editable"></textarea>
         </article>
         <div class="cobranzas-bulk-actions">
-          <button type="button" class="btn btn-gold" id="cobranzas-bulk-send">Abrir WhatsApp</button>
+          <button type="button" class="btn btn-gold" id="cobranzas-bulk-send">Abrir WhatsApp y siguiente →</button>
           <button type="button" class="btn btn-outline" id="cobranzas-bulk-skip">Omitir</button>
           <button type="button" class="btn btn-outline" id="cobranzas-bulk-finish">Terminar</button>
         </div>
@@ -1695,14 +1741,18 @@
           <img id="inscripcion-boleta-preview" class="inscripcion-boleta-preview" alt="Constancia y boleta de inscripción JR Stars">
         </div>
         <div class="inscripcion-success-actions">
+          <button type="button" class="btn inscripcion-boleta-share-btn" id="inscripcion-boleta-share" hidden>Compartir imagen y mensaje (WhatsApp)</button>
           <a class="btn inscripcion-whatsapp-btn" id="inscripcion-success-wa" href="#" target="_blank" rel="noopener noreferrer" hidden>
             <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#message"></use></svg>
-            <span>Enviar boleta al apoderado</span>
+            <span>Abrir chat del apoderado (texto + portal)</span>
           </a>
-          <p class="inscripcion-boleta-hint" id="inscripcion-boleta-hint" hidden>Se abrirá el chat del apoderado con el mensaje y su portal. Pega la imagen copiada o adjunta la boleta descargada para enviarla.</p>
-          <button type="button" class="btn inscripcion-boleta-share-btn" id="inscripcion-boleta-share" hidden>Compartir imagen (WhatsApp / apps)</button>
-          <button type="button" class="btn inscripcion-back" id="inscripcion-boleta-download" hidden>Descargar boleta (PNG)</button>
-          <p class="inscripcion-success-no-phone" id="inscripcion-success-no-phone" hidden>No se registró celular de apoderado. Puedes agregarlo luego desde la ficha del alumno.</p>
+          <p class="inscripcion-boleta-hint" id="inscripcion-boleta-hint" hidden>Usa el botón verde para compartir la imagen directamente, o copia la imagen y el mensaje con su portal.</p>
+          <div class="inscripcion-boleta-quick-row">
+            <button type="button" class="btn inscripcion-back" id="inscripcion-boleta-copy-img" hidden>Copiar imagen</button>
+            <button type="button" class="btn inscripcion-back" id="inscripcion-boleta-copy-text" hidden>Copiar mensaje y portal</button>
+            <button type="button" class="btn inscripcion-back" id="inscripcion-boleta-download" hidden>Descargar PNG</button>
+          </div>
+          <p class="inscripcion-success-no-phone" id="inscripcion-success-no-phone" hidden>No se registró celular de apoderado. Puedes agregarlo luego desde la ficha del alumno o copiar la imagen y su portal.</p>
           <button type="button" class="btn inscripcion-primary" id="inscripcion-success-another">Registrar otro alumno</button>
           <button type="button" class="btn inscripcion-back" id="inscripcion-success-list">Ver lista de alumnos</button>
         </div>
@@ -1713,17 +1763,17 @@
   <div class="toast" id="toast"></div>
 
   <script src="../js/admin-icons.js?v=20261206b"></script>
-  <script src="../js/inscripcion-catalogo.js?v=20261207verano1"></script>
+  <script src="../js/inscripcion-catalogo.js?v=20261209b"></script>
   <script src="../js/admin-sedes.js?v=20261207verano1"></script>
   <script src="../js/admin-select.js?v=20261207m"></script>
   <script src="../js/admin-excel.js?v=20261207p"></script>
-  <script src="../js/admin.js?v=20261207verano1"></script>
-  <script src="../js/alumno-ficha.js?v=20261206b"></script>
+  <script src="../js/admin.js?v=20261209b"></script>
+  <script src="../js/alumno-ficha.js?v=20261209b"></script>
   <script src="../js/inscripcion-foto.js?v=20261207q"></script>
-  <script src="../js/inscripcion-boleta.js?v=20261207verano1"></script>
-  <script src="../js/inscripcion.js?v=20261207verano1"></script>
+  <script src="../js/inscripcion-boleta.js?v=20261209b"></script>
+  <script src="../js/inscripcion.js?v=20261209b"></script>
   <script src="../js/admin-configuracion.js?v=20261206b"></script>
-  <script src="../js/admin-cobranzas.js?v=20261206b"></script>
+  <script src="../js/admin-cobranzas.js?v=20261209b"></script>
   <script src="../js/admin-uniformes.js?v=20261206b"></script>
 </body>
 

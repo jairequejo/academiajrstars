@@ -19,6 +19,7 @@
   let lastFile = null;
   let lastFilename = 'boleta-inscripcion-jr-stars.png';
   let lastShareText = '';
+  let lastPortalUrl = '';
 
   function formatIsoToHuman(iso) {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || 'Por asignar';
@@ -408,6 +409,7 @@
 
     lastDataUrl = canvas.toDataURL('image/png');
     lastFilename = `boleta-jr-stars-${slugify(result.nombre)}.png`;
+    lastPortalUrl = result.portalUrl || '';
     if (result.whatsappText) {
       lastShareText = result.whatsappText;
     } else {
@@ -463,28 +465,71 @@
     }
   }
 
-  async function share() {
-    if (!canShareFile()) return false;
+  async function copyText(text = lastShareText) {
+    const content = String(text || '').trim();
+    if (!content) return false;
     try {
-      await navigator.share({
-        files: [lastFile],
-        title: 'Boleta de inscripción JR Stars',
-        text: lastShareText
-      });
-      return true;
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = content;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return Boolean(ok);
     } catch {
       return false;
     }
   }
 
-  async function prepareForWhatsApp() {
+  async function copyImage() {
     if (!lastBlob) return false;
     try {
       if (navigator.clipboard?.write && window.ClipboardItem) {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastBlob })]);
         return true;
       }
-    } catch (error) { console.info('Se ofrece la boleta descargada para adjuntar.'); }
+    } catch {}
+    return false;
+  }
+
+  async function share() {
+    if (!canShareFile()) return { ok: false, reason: 'unsupported' };
+    const copiedText = await copyText(lastShareText);
+    try {
+      await navigator.share({
+        files: [lastFile],
+        title: 'Boleta de inscripción JR Stars',
+        text: lastShareText
+      });
+      return { ok: true, copiedText };
+    } catch (error) {
+      if (error?.name === 'AbortError') {
+        return { ok: false, cancelled: true, copiedText };
+      }
+      // Algunos dispositivos rechazan compartir files + text a la vez; reintentamos solo el PNG (el texto ya quedó copiado).
+      try {
+        await navigator.share({
+          files: [lastFile],
+          title: 'Boleta de inscripción JR Stars'
+        });
+        return { ok: true, copiedText };
+      } catch (retryError) {
+        return { ok: false, cancelled: retryError?.name === 'AbortError', copiedText };
+      }
+    }
+  }
+
+  async function prepareForWhatsApp() {
+    if (!lastBlob) return false;
+    if (await copyImage()) return true;
     download();
     return false;
   }
@@ -495,6 +540,7 @@
     lastFile = null;
     lastFilename = 'boleta-inscripcion-jr-stars.png';
     lastShareText = '';
+    lastPortalUrl = '';
   }
 
   window.inscripcionBoleta = {
@@ -502,9 +548,13 @@
     download,
     share,
     canShareFile,
+    copyImage,
+    copyText,
     prepareForWhatsApp,
     getDataUrl: () => lastDataUrl,
     getFilename: () => lastFilename,
+    getShareText: () => lastShareText,
+    getPortalUrl: () => lastPortalUrl,
     clear
   };
 })();

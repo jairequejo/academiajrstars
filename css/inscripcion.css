@@ -1631,7 +1631,27 @@ html.is-foto-fullscreen-lock body {
   line-height: 1.35;
 }
 .inscripcion-boleta-share-btn {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  border-color: #15803d !important;
+  font-weight: 900 !important;
+}
+.inscripcion-boleta-share-btn:hover {
+  background: #15803d !important;
+}
+.inscripcion-success .inscripcion-whatsapp-btn {
   background: #091d45 !important;
   color: #ffffff !important;
   border-color: #091d45 !important;
+}
+.inscripcion-boleta-quick-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+.inscripcion-boleta-quick-row .btn {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem !important;
+  font-size: 0.86rem !important;
 }

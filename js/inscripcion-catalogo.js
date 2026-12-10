@@ -110,6 +110,23 @@
     ]);
     if (g.error || p.error) throw g.error || p.error;
     groups = (g.data || []).map((g) => ({ ...g, sede_nombre: g.sedes.nombre })); promotions = p.data || []; loaded = true;
+    // Si Y2 aún no existe en training_groups, lo habilitamos en la hora consecutiva a Y1 hasta aplicar la migración.
+    const hasY1 = groups.some((grp) => grp.sede_nombre === 'Las Torrecitas' && grp.code === 'Y1');
+    const hasY2 = groups.some((grp) => grp.sede_nombre === 'Las Torrecitas' && grp.code === 'Y2');
+    if (hasY1 && !hasY2) {
+      groups.push({
+        id: '',
+        sede_nombre: 'Las Torrecitas',
+        code: 'Y2',
+        day_pattern: 'LMV',
+        turno: 'tarde',
+        starts_at: '18:00:00',
+        ends_at: '19:00:00',
+        label: 'Lunes, miércoles y viernes · 6 a 7 p. m.',
+        saturday_note: null,
+        is_active: true
+      });
+    }
     const selected = el('a-promocion').value;
     el('a-promocion').replaceChildren(new Option('Mensualidad regular', ''));
     promotions.forEach((p) => el('a-promocion').add(new Option(`S/${p.amount} · ${p.label} · matrícula incluida`, p.id)));
@@ -123,7 +140,7 @@
   });
   for (const id of ['edit-grupo', 'filtro-grupo']) {
     const select = el(id);
-    for (const code of ['M1','M2','T1','T2','T3','Y1']) if (select && ![...select.options].some((o) => o.value === code)) select.add(new Option(code, code));
+    for (const code of ['M1','M2','T1','T2','T3','Y1','Y2']) if (select && ![...select.options].some((o) => o.value === code)) select.add(new Option(code, code));
   }
   window.inscripcionCatalogo = { getPromotion: promotion, getGroup: group, findGroup, applyPromotion, reset, load };
   load().catch(() => { el('a-promocion-detalle').textContent = 'No se pudieron cargar los grupos y planes. Vuelve a abrir el formulario para reintentar.'; });

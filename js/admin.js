@@ -424,6 +424,8 @@ async function loadAlumnosFotos() {
   }
 }
 
+window.loadAlumnosFotos = loadAlumnosFotos;
+
 function renderAlumnoAvatarHtml(a) {
   const photo = a?.id ? window._alumnosFotosMap?.get(a.id) : '';
   const fullName = escapeAdminHtml(a?.full_name || 'Alumno');
@@ -432,6 +434,7 @@ function renderAlumnoAvatarHtml(a) {
   }
   return `<div class="alumno-avatar is-default" aria-hidden="true" title="Sin foto cargada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="4"></circle><path d="M4.5 20.5c1.2-3.9 4.2-6 7.5-6s6.3 2.1 7.5 6"></path></svg></div>`;
 }
+window.renderAlumnoAvatarHtml = renderAlumnoAvatarHtml;
 
 async function loadAlumnos() {
   try {
@@ -1047,6 +1050,29 @@ let chipActivo = 'todos';
 let todosPagosData = []; // cache completo de alumnos para Caja
 
 
+function isCajaPaidThisMonth(a, now = new Date()) {
+  if (!a?.valid_until) return false;
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const vu = new Date(`${String(a.valid_until).slice(0, 10)}T00:00:00`);
+  return !Number.isNaN(vu.getTime()) && vu >= monthEnd;
+}
+
+function updateCajaMetrics(list = todosPagosData) {
+  const now = new Date();
+  const activos = list.filter(a => a.is_active !== false);
+  const alDia = activos.filter(a => isCajaPaidThisMonth(a, now)).length;
+  const pendientes = Math.max(0, activos.length - alDia);
+  const conCreditos = activos.filter(a => Number(a.batido_credits ?? 0) > 0).length;
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+  setVal('caja-total', activos.length);
+  setVal('caja-al-dia', alDia);
+  setVal('caja-pendientes', pendientes);
+  setVal('caja-con-creditos', conCreditos);
+}
+
 async function loadCreditos() {
   const container = document.getElementById('creditos-result');
   if (!container) return;
@@ -1059,23 +1085,30 @@ async function loadCreditos() {
   if (chipTodos) chipTodos.classList.add('active');
   const input = document.getElementById('batidos-nombre-search');
   if (input) input.value = '';
+  const sedeSel = document.getElementById('caja-filtro-sede');
+  if (sedeSel) sedeSel.value = '';
   actualizarBtnClear();
 
   try {
-    const { data, error } = await window.supabaseClient.from('students').select('*').order('full_name');
+    const [res] = await Promise.all([
+      window.supabaseClient.from('students').select('*').order('full_name'),
+      loadAlumnosFotos(),
+    ]);
+    const { data, error } = res;
     if (error) throw error;
 
     const hoy = new Date();
     todosPagosData = (data || []).map(a => {
       let dias_restantes = null;
       if (a.valid_until) {
-        const fv = new Date(a.valid_until);
+        const fv = new Date(`${String(a.valid_until).slice(0, 10)}T12:00:00Z`);
         fv.setMinutes(fv.getMinutes() + fv.getTimezoneOffset());
         dias_restantes = Math.floor((fv - hoy) / (1000 * 60 * 60 * 24));
       }
       return { ...a, dias_restantes };
     });
 
+    updateCajaMetrics(todosPagosData);
     aplicarFiltrosPagos();
   } catch {
     container.innerHTML = '<p style="color:var(--red2);font-family:var(--font-cond);padding:1rem"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#error"></use></svg> Error al cargar alumnos.</p>';
@@ -1086,7 +1119,7 @@ async function loadCreditos() {
 function onSearchInput() {
   clearTimeout(searchDebounce);
   actualizarBtnClear();
-  searchDebounce = setTimeout(() => aplicarFiltrosPagos(), 250);
+  searchDebounce = setTimeout(() => aplicarFiltrosPagos(), 200);
 }
 
 function setChip(chip, ev) {
@@ -1099,33 +1132,87 @@ function setChip(chip, ev) {
 
 function aplicarFiltrosPagos() {
   const q = normalizeAdminSearch(document.getElementById('batidos-nombre-search')?.value);
+  const sedeFiltro = normalizeAdminSearch(document.getElementById('caja-filtro-sede')?.value);
+  const now = new Date();
 
   let lista = todosPagosData.filter(a => {
-    // Búsqueda flexible por nombre o DNI.
-    const searchable = normalizeAdminSearch(`${a.full_name || ''} ${a.first_names || ''} ${a.last_names || ''} ${a.dni || ''} ${a.codigo_legacy || ''}`);
+    const searchable = normalizeAdminSearch(`${a.full_name || ''} ${a.first_names || ''} ${a.last_names || ''} ${a.dni || ''} ${a.codigo_legacy || ''} ${a.parent_name || ''}`);
     if (q && !searchable.includes(q)) return false;
-    // Filtro por chip
+    if (sedeFiltro && normalizeAdminSearch(a.sede) !== sedeFiltro) return false;
+
+    const paid = isCajaPaidThisMonth(a, now);
     if (chipActivo === 'lxs') return a.horario === 'LXS';
     if (chipActivo === 'lmv') return a.horario === 'LMV';
     if (chipActivo === 'mjs') return a.horario === 'MJS';
-    if (chipActivo === 'al-dia') return a.is_active && (a.dias_restantes ?? -1) > 0;
-    if (chipActivo === 'vencido') return a.is_active && (a.dias_restantes ?? -1) <= 0;
-    return true; // 'todos'
+    if (chipActivo === 'al-dia') return a.is_active && paid;
+    if (chipActivo === 'vencido') return a.is_active && !paid;
+    if (chipActivo === 'creditos') return Number(a.batido_credits ?? 0) > 0;
+    return true;
   });
 
-  // Ordenar por urgencia:
-  // 1º Activos vencidos (dias <= 0) → más negativos primero
-  // 2º Activos próximos a vencer (dias pequeños)
-  // 3º Activos con muchos días
-  // 4º Inactivos al fondo
+  // Ordenar: activos pendientes primero, luego al día, luego inactivos
   lista.sort((a, b) => {
-    const priA = !a.is_active ? 99999 : (a.dias_restantes ?? -9999);
-    const priB = !b.is_active ? 99999 : (b.dias_restantes ?? -9999);
-    return priA - priB;
+    if (a.is_active !== b.is_active) return a.is_active ? -1 : 1;
+    const paidA = isCajaPaidThisMonth(a, now);
+    const paidB = isCajaPaidThisMonth(b, now);
+    if (paidA !== paidB) return paidA ? 1 : -1;
+    return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'es');
   });
 
   renderListaPagos(lista);
 }
+
+function normalizeCajaPhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('51')) return digits;
+  if (digits.length === 9) return `51${digits}`;
+  return '';
+}
+
+async function findCajaStudent(id) {
+  return todosPagosData.find(x => String(x.id) === String(id))
+    || (Array.isArray(alumnosData) ? alumnosData.find(x => String(x.id) === String(id)) : null)
+    || (typeof window.getCobranzasCache === 'function' ? window.getCobranzasCache().find(x => String(x.id) === String(id)) : null)
+    || (await window.supabaseClient.from('students').select('*').eq('id', id).maybeSingle())?.data
+    || null;
+}
+
+async function notificarDesdeCaja(id) {
+  const a = await findCajaStudent(id);
+  const phone = normalizeCajaPhone(a?.parent_phone);
+  if (!a || !phone) {
+    showToast('El apoderado no tiene teléfono válido registrado.', 'error');
+    return;
+  }
+  const due = typeof window.getCobranzaDueMeta === 'function'
+    ? window.getCobranzaDueMeta(a.valid_until, new Date())
+    : { phrase: 'corresponde a este mes (del 1 al 15)' };
+  const msg = typeof window.buildCobranzaWhatsAppMessage === 'function'
+    ? window.buildCobranzaWhatsAppMessage(a, due)
+    : `Hola ${a.parent_name || 'apoderado'}. Te recordamos el estado de mensualidad de ${a.full_name}.`;
+
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  showToast('Abriendo WhatsApp…');
+
+  try {
+    await window.supabaseClient.from('historial_notificaciones').insert({
+      alumno_id: a.id,
+      tipo_aviso: 'WhatsApp',
+      mensaje: msg,
+    });
+  } catch {}
+}
+window.notificarDesdeCaja = notificarDesdeCaja;
+
+async function verFichaDesdeCaja(id) {
+  document.getElementById('pago-overlay')?.remove();
+  if (window.adminAlumnoUI && typeof window.adminAlumnoUI.abrir === 'function') {
+    await window.adminAlumnoUI.abrir(id);
+  } else {
+    showToast('La ficha del alumno no está disponible.', 'error');
+  }
+}
+window.verFichaDesdeCaja = verFichaDesdeCaja;
 
 function renderListaPagos(lista) {
   const container = document.getElementById('creditos-result');
@@ -1134,61 +1221,100 @@ function renderListaPagos(lista) {
     return;
   }
 
-  container.innerHTML = lista.map(a => {
-    const dias = a.dias_restantes;
-    const tarifa = a.tarifa_mensual || 80;
+  const now = new Date();
+  const pastCutoff = now.getDate() > 15;
 
-    let estadoTexto, estadoColor, borde;
+  container.innerHTML = `<div class="caja-list">${lista.map(a => {
+    const id = encodeURIComponent(a.id);
+    const safeId = escapeAdminHtml(a.id);
+    const safeName = escapeAdminHtml(a.full_name || 'Alumno');
+    const tarifaNum = a.tarifa_mensual == null ? 80 : Number(a.tarifa_mensual);
+    const tarifaText = tarifaNum === 0 ? 'Becado' : `S/ ${(Number.isFinite(tarifaNum) ? tarifaNum : 80).toFixed(2)}`;
+    const creditos = Number(a.batido_credits ?? 0);
+    const paid = isCajaPaidThisMonth(a, now);
+    const phone = normalizeCajaPhone(a.parent_phone);
+    const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(a.sede) : a.sede;
+
+    let statusClass = 'is-ok';
+    let statusLabel = 'Al día';
     if (!a.is_active) {
-      estadoTexto = 'INACTIVO';
-      estadoColor = 'var(--gray2)';
-      borde = 'var(--border)';
-    } else if (dias === null) {
-      estadoTexto = 'SIN PAGO';
-      estadoColor = 'var(--gold)';
-      borde = 'rgba(212,160,23,.35)';
-    } else if (dias <= 0) {
-      estadoTexto = `VENCIDO · ${Math.abs(dias)}d`;
-      estadoColor = 'var(--red2)';
-      borde = 'rgba(255,60,60,.35)';
-    } else if (dias <= 7) {
-      estadoTexto = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#alert"></use></svg> ${dias}d restantes`;
-      estadoColor = 'var(--gold)';
-      borde = 'rgba(255,152,0,.35)';
-    } else {
-      estadoTexto = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg> ${dias}d restantes`;
-      estadoColor = 'var(--green)';
-      borde = 'rgba(0,255,136,.15)';
+      statusClass = 'is-off';
+      statusLabel = 'Inactivo';
+    } else if (!paid) {
+      statusClass = pastCutoff ? 'is-mora' : 'is-pending';
+      statusLabel = pastCutoff ? 'En mora (>15)' : 'Pendiente (1–15)';
     }
 
-    const btnCobrar = a.is_active ? `
-      <button class="btn btn-gold btn-cobrar" type="button"
-        onclick="abrirPagoAlumno('${a.id}', '${a.full_name.replace(/'/g, "\\'")}')">
-        <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#cash"></use></svg> Cobrar
-      </button>` : '';
+    const metaParts = [
+      a.dni ? `DNI ${a.dni}` : (a.codigo_legacy ? `Cód. ${a.codigo_legacy}` : 'Sin DNI'),
+      displaySede || null,
+      a.grupo ? `Grupo ${a.grupo}` : null,
+      a.horario || null,
+    ].filter(Boolean).map(escapeAdminHtml).join(' · ');
+
+    const parentLine = a.parent_name
+      ? `${escapeAdminHtml(a.parent_name)}${phone ? ` · +${phone}` : ''}`
+      : (phone ? `Apoderado · +${phone}` : 'Sin teléfono registrado');
 
     return `
-    <div class="apr-row" style="border-color:${borde};opacity:${a.is_active ? '1' : '0.45'}">
-      <div class="apr-info">
-        <div class="apr-nombre">${a.full_name}</div>
-        <div class="apr-meta">
-          <span class="badge badge-gold">${a.horario || 'LMV'}</span>
-          ${a.sede ? `<span style="font-family:var(--font-mono);font-size:.72rem;color:var(--gray2)">${a.sede}</span>` : ''}
-          <span class="apr-estado" style="color:${estadoColor}">${estadoTexto}</span>
+    <article class="caja-card ${statusClass}" style="opacity:${a.is_active ? '1' : '0.62'}">
+      <div class="caja-card-top">
+        <div class="caja-card-identity">
+          ${renderAlumnoAvatarHtml(a)}
+          <div class="caja-card-copy">
+            <strong>${safeName}</strong>
+            <span class="caja-card-meta">${metaParts}</span>
+            <span class="caja-card-parent">${parentLine}</span>
+          </div>
+        </div>
+        <div class="caja-card-badges">
+          <span class="caja-status-pill ${statusClass}">${statusLabel}</span>
+          <span class="caja-fee-pill">${tarifaText}</span>
+          <span class="caja-credit-pill ${creditos > 0 ? 'has-credits' : ''}">${creditos} cr.</span>
         </div>
       </div>
-      ${btnCobrar}
-    </div>`;
-  }).join('');
+      <div class="caja-card-actions">
+        <button class="btn btn-gold btn-cobrar" type="button" data-caja-action="pagar" data-student-id="${id}" ${a.is_active ? '' : 'disabled'}>
+          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg>
+          <span>Cobrar / Créditos</span>
+        </button>
+        <button class="btn btn-outline" type="button" data-caja-action="notificar" data-student-id="${id}" ${phone ? '' : 'disabled'}>
+          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#message"></use></svg>
+          <span>Notificar</span>
+        </button>
+        <button class="btn btn-outline" type="button" data-caja-action="ver" data-student-id="${id}" data-raw-id="${safeId}">
+          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+          <span>Ver perfil</span>
+        </button>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
 }
 
-// Abre un mini-panel de pago para el alumno seleccionado
-function abrirPagoAlumno(id, nombre) {
-  const a = todosPagosData.find(x => x.id === id);
-  const creditos = a?.batido_credits ?? 0;
+document.getElementById('creditos-result')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-caja-action]');
+  if (!btn || btn.disabled) return;
+  const id = decodeURIComponent(btn.dataset.studentId);
+  const action = btn.dataset.cajaAction;
+  if (action === 'pagar') abrirPagoAlumno(id);
+  else if (action === 'notificar') notificarDesdeCaja(id);
+  else if (action === 'ver') verFichaDesdeCaja(id);
+});
+
+// Abre el panel unificado de pago, créditos e historial (disponible desde Caja y Cobranzas)
+async function abrirPagoAlumno(id, nombreOpt = '', opts = {}) {
+  const a = opts.studentRecord || await findCajaStudent(id);
+  if (!a) {
+    showToast('No se encontró la información del alumno.', 'error');
+    return;
+  }
+  const nombre = nombreOpt || a.full_name || 'Alumno';
+  const creditos = Number(a.batido_credits ?? 0);
+  const phone = normalizeCajaPhone(a.parent_phone);
+  const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(a.sede) : a.sede;
+  const paidThisMonth = isCajaPaidThisMonth(a, new Date());
 
   // ── Lógica de tarifa inteligente ──
-  // tarifa_mensual null → default S/80 | 0 → BECADO | número → tarifa real
   const tarifaRaw = a?.tarifa_mensual;
   let tarifa, tarifaLabel, esBecado;
   if (tarifaRaw === 0) {
@@ -1200,65 +1326,111 @@ function abrirPagoAlumno(id, nombre) {
     esBecado = false;
     tarifaLabel = 'S/ 80.00 / mes <span class="pago-tarifa-nota">Tarifa por defecto</span>';
   } else {
-    tarifa = tarifaRaw;
+    tarifa = Number(tarifaRaw);
     esBecado = false;
     tarifaLabel = `S/ ${tarifa.toFixed(2)} / mes`;
   }
 
+  document.getElementById('pago-overlay')?.remove();
   const overlay = document.createElement('div');
   overlay.id = 'pago-overlay';
-  overlay.dataset.tarifa = tarifa;  // guardamos para pagarMensualidad
+  overlay.dataset.tarifa = tarifa;
   overlay.dataset.studentId = id;
   overlay.className = 'pago-overlay';
   overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
 
+  const safeId = escapeAdminHtml(id);
+  const subMeta = [
+    displaySede || null,
+    a.grupo ? `Grupo ${a.grupo}` : null,
+    paidThisMonth ? 'Mes pagado' : 'Mes pendiente',
+  ].filter(Boolean).map(escapeAdminHtml).join(' · ');
+
   overlay.innerHTML = `
     <div class="pago-panel" role="dialog" aria-labelledby="pago-title">
       <div class="pago-header">
-        <div>
-          <h2 id="pago-title">Registrar pago</h2>
-          <p id="pago-student-name" class="pago-student-name"></p>
+        <div class="pago-header-identity">
+          ${renderAlumnoAvatarHtml(a)}
+          <div>
+            <h2 id="pago-title">${escapeAdminHtml(nombre)}</h2>
+            <p id="pago-student-name" class="pago-student-name">${subMeta || 'Alumno registrado'}</p>
+          </div>
         </div>
         <button class="pago-close" type="button" aria-label="Cerrar ventana de pago" onclick="document.getElementById('pago-overlay').remove()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
       </div>
 
+      <div class="pago-quick-links">
+        <button type="button" class="btn btn-outline" id="pago-ver-perfil">Ver perfil completo</button>
+        <button type="button" class="btn btn-outline" id="pago-notificar-wa" ${phone ? '' : 'disabled'}>${phone ? 'Notificar WhatsApp' : 'Sin teléfono'}</button>
+      </div>
+
       <div class="pago-opcion">
-        <div class="pago-opcion-icon">${esBecado ? '<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#school"></use></svg>' : '<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#cash"></use></svg>'}</div>
+        <div class="pago-opcion-icon">${esBecado ? '<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="../img/admin-icons.svg#school"></use></svg>' : '<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="../img/admin-icons.svg#cash"></use></svg>'}</div>
         <div class="pago-opcion-info">
-          <div class="pago-opcion-titulo">Mensualidad</div>
+          <div class="pago-opcion-titulo">Mensualidad (${paidThisMonth ? 'Al día' : 'Pendiente'})</div>
           <div class="pago-opcion-precio">${tarifaLabel}</div>
         </div>
-        <button class="btn btn-gold pago-opcion-btn" type="button"
-          onclick="pagarMensualidad('${id}'); document.getElementById('pago-overlay').remove()">
-          ${esBecado ? 'Renovar gratis' : 'Cobrar'}
+        <button class="btn btn-gold pago-opcion-btn" type="button" id="pago-cobrar-mes">
+          ${esBecado ? 'Renovar gratis' : 'Cobrar mensualidad'}
         </button>
       </div>
 
-      <div class="pago-opcion">
-        <div class="pago-opcion-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#cup"></use></svg></div>
+      <div class="pago-opcion pago-opcion--credits">
+        <div class="pago-opcion-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="../img/admin-icons.svg#cup"></use></svg></div>
         <div class="pago-opcion-info">
-          <div class="pago-opcion-titulo">Créditos Batidos</div>
-          <div class="pago-opcion-precio">${creditos} créditos actuales</div>
+          <div class="pago-opcion-titulo">Créditos de batidos</div>
+          <div class="pago-opcion-precio"><strong id="pago-credit-balance">${creditos}</strong> créditos disponibles</div>
         </div>
-        <div class="pago-recarga">
-          <label for="cr-${id}">Cantidad a recargar</label>
-          <input class="input-jr credit-input" type="number" min="1" max="20" value="4" id="cr-${id}">
-          <button class="btn btn-outline pago-opcion-btn" type="button"
-            onclick="recargar('${id}')">+ Recargar</button>
+
+        <div class="pago-credits-grid">
+          <div class="pago-credit-box">
+            <label for="cr-${safeId}">Recargar créditos (+)</label>
+            <div class="pago-credit-inputs">
+              <input class="input-jr credit-input" type="number" min="1" max="50" value="4" id="cr-${safeId}" aria-label="Cantidad a recargar">
+              <input class="input-jr" type="text" id="cr-concept-${safeId}" value="Recarga en caja" placeholder="Motivo" aria-label="Concepto de recarga">
+            </div>
+            <button class="btn btn-outline pago-opcion-btn" type="button" onclick="recargar('${safeId}')">+ Recargar créditos</button>
+          </div>
+
+          <div class="pago-credit-box">
+            <label for="cons-preset-${safeId}">Registrar consumo (−)</label>
+            <div class="pago-credit-inputs">
+              <input class="input-jr credit-input" type="number" min="1" max="20" value="1" id="cons-${safeId}" aria-label="Créditos consumidos">
+              <select class="select-jr" id="cons-preset-${safeId}" aria-label="Producto consumido">
+                <option value="Batido de fresa">Batido de fresa</option>
+                <option value="Batido de plátano">Batido de plátano</option>
+                <option value="Agua / Rehidratante">Agua / Rehidratante</option>
+                <option value="Snack / Otro">Otro consumo</option>
+              </select>
+            </div>
+            <input class="input-jr" type="text" id="cons-concept-${safeId}" placeholder="Detalle opcional (ej. con avena)" aria-label="Detalle del consumo">
+            <button class="btn btn-outline pago-opcion-btn" type="button" onclick="descontarCredito('${safeId}')">− Descontar consumo</button>
+          </div>
         </div>
       </div>
 
-      <!-- Historial de pagos -->
+      <div id="historial-creditos-wrap" class="pago-historial">
+        <h3>Uso y recarga de créditos (en qué y cuándo)</h3>
+        <p class="pago-historial-message">Cargando movimientos…</p>
+      </div>
+
       <div id="historial-pagos-wrap" class="pago-historial">
         <h3>Historial de pagos</h3>
         <p class="pago-historial-message">Cargando...</p>
       </div>
     </div>`;
 
-  overlay.querySelector('#pago-student-name').textContent = nombre;
   document.body.appendChild(overlay);
+  overlay.querySelector('#pago-ver-perfil')?.addEventListener('click', () => verFichaDesdeCaja(id));
+  overlay.querySelector('#pago-notificar-wa')?.addEventListener('click', () => notificarDesdeCaja(id));
+  overlay.querySelector('#pago-cobrar-mes')?.addEventListener('click', () => {
+    pagarMensualidad(id);
+  });
+
+  loadHistorialCreditos(id);
   loadHistorialPagos(id);
 }
+window.abrirPagoAlumno = abrirPagoAlumno;
 
 function actualizarBtnClear() {
   const val = document.getElementById('batidos-nombre-search')?.value || '';
@@ -1268,15 +1440,109 @@ function actualizarBtnClear() {
 
 function limpiarBusqueda() {
   const input = document.getElementById('batidos-nombre-search');
+  const sedeSel = document.getElementById('caja-filtro-sede');
   if (input) input.value = '';
+  if (sedeSel) sedeSel.value = '';
   actualizarBtnClear();
   aplicarFiltrosPagos();
 }
 
-// Mantener para compatibilidad (Caja > búsqueda dropdown ELIMINADO, ahora filtro en tabla)
 function cerrarDropdown() {
   const d = document.getElementById('search-dropdown');
   if (d) { d.innerHTML = ''; d.classList.remove('visible'); }
+}
+
+function formatCreditTimestamp(iso) {
+  if (!iso) return 'Sin fecha';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return String(iso);
+  return dt.toLocaleString('es-PE', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+async function fetchStudentCreditHistory(studentId, limit = 30) {
+  if (!window.supabaseClient || !studentId) return [];
+  const [movRes, canjeRes] = await Promise.all([
+    window.supabaseClient
+      .from('credit_movements')
+      .select('id, delta, movement_type, concept, balance_after, created_at')
+      .eq('student_id', studentId)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+      .then(r => r, () => ({ data: null, error: true })),
+    window.supabaseClient
+      .from('batido_canjes')
+      .select('*')
+      .eq('student_id', studentId)
+      .order('created_at', { ascending: false })
+      .limit(limit)
+      .then(r => r, () => ({ data: null, error: true })),
+  ]);
+
+  const items = [];
+  if (!movRes.error && Array.isArray(movRes.data)) {
+    movRes.data.forEach(row => {
+      items.push({
+        concept: row.concept || (row.delta > 0 ? 'Recarga de créditos' : 'Canje en caja'),
+        delta: Number(row.delta) || 0,
+        balanceAfter: row.balance_after ?? null,
+        timestamp: row.created_at ? new Date(row.created_at).getTime() : 0,
+        dateLabel: formatCreditTimestamp(row.created_at),
+      });
+    });
+  }
+  if (!canjeRes.error && Array.isArray(canjeRes.data)) {
+    canjeRes.data.forEach(row => {
+      const used = Math.abs(Number(row.credits_used ?? row.cantidad ?? row.cost ?? 1) || 1);
+      const name = row.batido_name || row.producto || row.concept || 'Canje de batido';
+      const ts = row.created_at ? new Date(row.created_at).getTime() : 0;
+      const alreadyListed = items.some(it => it.delta === -used && Math.abs(it.timestamp - ts) < 15000 && it.concept === name);
+      if (!alreadyListed) {
+        items.push({
+          concept: name,
+          delta: -used,
+          balanceAfter: null,
+          timestamp: ts,
+          dateLabel: formatCreditTimestamp(row.created_at),
+        });
+      }
+    });
+  }
+
+  return items.sort((a, b) => b.timestamp - a.timestamp).slice(0, limit);
+}
+window.fetchStudentCreditHistory = fetchStudentCreditHistory;
+
+async function loadHistorialCreditos(studentId) {
+  const wrap = document.getElementById('historial-creditos-wrap');
+  if (!wrap) return;
+  try {
+    const items = await fetchStudentCreditHistory(studentId, 25);
+    if (!items.length) {
+      wrap.innerHTML = `
+        <h3>Uso y recarga de créditos (en qué y cuándo)</h3>
+        <p class="pago-historial-message">Sin recargas ni consumos detallados registrados aún.</p>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <h3>Uso y recarga de créditos (en qué y cuándo)</h3>
+      <div class="pago-credits-history-list">
+        ${items.map(item => `
+          <div class="pago-credit-row ${item.delta > 0 ? 'is-in' : 'is-out'}">
+            <div>
+              <strong>${escapeAdminHtml(item.concept)}</strong>
+              <small>${escapeAdminHtml(item.dateLabel)}</small>
+            </div>
+            <span class="pago-credit-delta">${item.delta > 0 ? '+' : ''}${item.delta} cr.${item.balanceAfter != null ? ` · Saldo: ${item.balanceAfter}` : ''}</span>
+          </div>`).join('')}
+      </div>`;
+  } catch {
+    wrap.innerHTML = `
+      <h3>Uso y recarga de créditos (en qué y cuándo)</h3>
+      <p class="pago-historial-message">No se pudieron cargar los movimientos de créditos.</p>`;
+  }
 }
 
 
@@ -1433,7 +1699,8 @@ async function pagarMensualidad(id) {
         warning.style.display = 'none';
       }
 
-      document.getElementById('cobro-qty').textContent = qty;
+      const qtyEl = document.getElementById('cobro-qty');
+      if (qtyEl) qtyEl.value = String(qty);
       const wrapMeses = document.getElementById('cobro-lista-meses');
       wrapMeses.innerHTML = '';
       let tempDate = new Date(baseDate);
@@ -1538,6 +1805,14 @@ async function pagarMensualidad(id) {
           closeFn();
           document.getElementById('pago-overlay')?.remove();
           loadAlumnos();
+          if (document.getElementById('page-batidos')?.classList.contains('active') || todosPagosData.length) {
+            loadCreditos();
+          }
+          if (typeof window.loadCobranzas === 'function' && document.getElementById('page-cobranzas')?.classList.contains('active')) {
+            window.loadCobranzas();
+          } else {
+            window.refreshCobranzasNavState?.();
+          }
         };
       } catch (e) {
         console.error(e);
@@ -1556,20 +1831,85 @@ async function pagarMensualidad(id) {
 
 
 
+async function recordCreditMovement(studentId, delta, movementType, concept, balanceAfter) {
+  try {
+    await window.supabaseClient.from('credit_movements').insert({
+      student_id: studentId,
+      delta,
+      movement_type: movementType,
+      concept,
+      balance_after: balanceAfter,
+    });
+  } catch {
+    /* Si la tabla credit_movements aún no se aplicó en Supabase, el saldo igual se actualiza. */
+  }
+}
+
+function syncCachedStudentCredits(id, newBalance) {
+  const updateList = (arr) => {
+    if (!Array.isArray(arr)) return;
+    const item = arr.find(x => String(x.id) === String(id));
+    if (item) item.batido_credits = newBalance;
+  };
+  updateList(todosPagosData);
+  updateList(alumnosData);
+  updateList(window.getCobranzasCache?.());
+
+  const balEl = document.getElementById('pago-credit-balance');
+  if (balEl) balEl.textContent = String(newBalance);
+}
+
 async function recargar(id) {
-  const cantidad = parseInt(document.getElementById(`cr-${id}`)?.value) || 4;
+  const cantidad = Math.max(1, parseInt(document.getElementById(`cr-${id}`)?.value, 10) || 4);
+  const concept = (document.getElementById(`cr-concept-${id}`)?.value || '').trim() || 'Recarga en caja';
   const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
   if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
 
   const nuevo = (alumno.batido_credits || 0) + cantidad;
-  const { error } = await window.supabaseClient.from('students').update({batido_credits: nuevo}).eq('id', id);
-
+  const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
   if (error) { showToast('Error al recargar', 'error'); return; }
 
-  showToast(`${alumno.full_name}: ahora tiene ${nuevo} cr.`);
-  document.getElementById('pago-overlay')?.remove();
-  loadCreditos();
+  await recordCreditMovement(id, cantidad, 'recarga', concept, nuevo);
+  syncCachedStudentCredits(id, nuevo);
+  showToast(`${alumno.full_name}: +${cantidad} cr. (Saldo: ${nuevo})`);
+  loadHistorialCreditos(id);
+  if (todosPagosData.length) {
+    updateCajaMetrics(todosPagosData);
+    aplicarFiltrosPagos();
+  }
 }
+
+async function descontarCredito(id) {
+  const cantidad = Math.max(1, parseInt(document.getElementById(`cons-${id}`)?.value, 10) || 1);
+  const preset = (document.getElementById(`cons-preset-${id}`)?.value || '').trim();
+  const detail = (document.getElementById(`cons-concept-${id}`)?.value || '').trim();
+  const concept = [preset || 'Consumo en caja', detail].filter(Boolean).join(' · ');
+
+  const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
+  if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
+
+  const actual = Number(alumno.batido_credits || 0);
+  if (actual < cantidad) {
+    showToast(`Saldo insuficiente (${actual} cr. disponibles).`, 'error');
+    return;
+  }
+
+  const nuevo = actual - cantidad;
+  const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
+  if (error) { showToast('No se pudo descontar el consumo.', 'error'); return; }
+
+  await recordCreditMovement(id, -cantidad, 'canje', concept, nuevo);
+  syncCachedStudentCredits(id, nuevo);
+  showToast(`${alumno.full_name}: −${cantidad} cr. por ${concept}`);
+  const detailInput = document.getElementById(`cons-concept-${id}`);
+  if (detailInput) detailInput.value = '';
+  loadHistorialCreditos(id);
+  if (todosPagosData.length) {
+    updateCajaMetrics(todosPagosData);
+    aplicarFiltrosPagos();
+  }
+}
+window.descontarCredito = descontarCredito;
 
 
 // Cerrar dropdown al click fuera

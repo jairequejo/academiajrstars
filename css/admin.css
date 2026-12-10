@@ -1507,3 +1507,398 @@ body:not([data-admin-page="stats"]) .topbar {
     margin-bottom: 0.72rem !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   COBRANZAS (CICLO 1–15 + SELECCIÓN) + CAJA & HISTORIAL CRÉDITOS
+   ═══════════════════════════════════════════════════════════ */
+.cobranzas-cycle-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  padding: 0.85rem 1.15rem;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-left: 6px solid #153a79;
+  border-radius: 16px !important;
+}
+.cobranzas-cycle-banner.is-warning {
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+.cobranzas-cycle-banner.is-mora {
+  border-left-color: #dc2626;
+  background: #fff5f5;
+}
+.cobranzas-cycle-copy { min-width: 0; }
+.cobranzas-cycle-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #091d45;
+}
+.cobranzas-cycle-banner.is-mora .cobranzas-cycle-badge { color: #991b1b; }
+.cobranzas-cycle-banner.is-warning .cobranzas-cycle-badge { color: #92400e; }
+.cobranzas-cycle-copy p {
+  margin: 0.2rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #334155;
+}
+.cobranzas-cycle-amount {
+  font: 900 1.45rem/1 var(--font-display);
+  color: #091d45;
+  white-space: nowrap;
+}
+
+.cobranzas-metrics.cobranzas-metrics--4,
+.caja-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+.cobranza-metric--ok { border-left: 5px solid #128c4b; }
+.cobranza-metric--ok strong { color: #128c4b; }
+
+.cobranzas-select-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding: 0.7rem 0.9rem;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px !important;
+}
+.cobranzas-select-quick {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.cobranzas-sel-chip {
+  min-height: 38px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px !important;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font: 700 0.8rem/1 var(--font-body);
+  cursor: pointer;
+}
+.cobranzas-sel-chip:hover { border-color: #091d45; background: #eef4ff; }
+.cobranzas-sel-send {
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px !important;
+  border: 0;
+  background: #128c4b;
+  color: #ffffff;
+  font: 800 0.84rem/1 var(--font-body);
+  cursor: pointer;
+}
+.cobranzas-sel-send:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.cobranza-card.is-selected {
+  border-color: #153a79;
+  box-shadow: 0 0 0 3px rgba(21, 58, 121, 0.16), 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+.cobranza-timing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.cobranza-timing-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.cobranza-select-check {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.cobranza-select-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: #153a79;
+  cursor: pointer;
+}
+.cobranza-credits-pill,
+.caja-credit-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px !important;
+  background: #eef4ff;
+  border: 1px solid #bfdbfe;
+  color: #091d45;
+  font: 800 0.74rem/1.1 var(--font-body);
+  white-space: nowrap;
+}
+.caja-credit-pill.has-credits {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.cobranza-person {
+  align-items: center;
+  margin: 0.85rem 0;
+}
+.cobranza-person-copy {
+  flex: 1;
+  min-width: 0;
+}
+.cobranza-amount {
+  font: 900 1.25rem/1 var(--font-display);
+  color: #091d45;
+  white-space: nowrap;
+}
+.cobranza-contact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.cobranza-actions--unified {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cobranza-action--pay {
+  background: #ffc107;
+  color: #111827;
+  border: 1px solid #eab308;
+}
+.cobranza-action--pay:hover { background: #fcd34d; }
+.cobranza-action--view {
+  background: #f8fafc;
+  color: #091d45;
+  border: 1px solid #cbd5e1;
+}
+.cobranza-action--view:hover { background: #eef4ff; border-color: #153a79; }
+.cobranzas-bulk-diffusion-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Caja & Pagos */
+.caja-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+.caja-sede-select { min-height: 48px; }
+.caja-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.caja-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-left: 5px solid #128c4b;
+  border-radius: 16px !important;
+  padding: 0.95rem 1.05rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+.caja-card.is-pending { border-left-color: #f59e0b; }
+.caja-card.is-mora { border-left-color: #dc2626; }
+.caja-card.is-off { border-left-color: #94a3b8; }
+.caja-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+.caja-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+.caja-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+.caja-card-copy strong {
+  color: #0f172a;
+  font: 800 1rem/1.25 var(--font-body);
+}
+.caja-card-meta,
+.caja-card-parent {
+  font-size: 0.78rem;
+  color: #475569;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.caja-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.caja-status-pill,
+.caja-fee-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px !important;
+  font: 800 0.74rem/1.1 var(--font-body);
+  white-space: nowrap;
+}
+.caja-status-pill.is-ok { background: #dcfce7; color: #166534; }
+.caja-status-pill.is-pending { background: #fef3c7; color: #92400e; }
+.caja-status-pill.is-mora { background: #fee2e2; color: #991b1b; }
+.caja-status-pill.is-off { background: #e2e8f0; color: #475569; }
+.caja-fee-pill { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+
+.caja-card-actions {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+.caja-card-actions .btn {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.84rem !important;
+}
+
+/* Modal de pago y créditos */
+.pago-header-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.pago-quick-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+.pago-quick-links .btn {
+  min-height: 42px;
+  padding: 0.45rem 0.75rem !important;
+  font-size: 0.84rem !important;
+}
+.pago-credits-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+.pago-credit-box {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px !important;
+}
+.pago-credit-box label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #091d45;
+}
+.pago-credit-inputs {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.pago-credits-history-list {
+  display: grid;
+  gap: 0.45rem;
+}
+.pago-credit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px !important;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.pago-credit-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.pago-credit-row strong {
+  color: #0f172a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.pago-credit-row small {
+  color: #64748b;
+  font-size: 0.74rem;
+}
+.pago-credit-delta {
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pago-credit-row.is-in .pago-credit-delta { color: #15803d; }
+.pago-credit-row.is-out .pago-credit-delta { color: #b91c1c; }
+
+@media (max-width: 700px) {
+  .cobranzas-cycle-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 0.75rem 0.85rem;
+  }
+  .cobranzas-metrics.cobranzas-metrics--4,
+  .caja-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .caja-search-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .caja-card-top {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .caja-card-badges {
+    justify-content: flex-start;
+  }
+  .caja-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .caja-card-actions [data-caja-action="pagar"] {
+    grid-column: 1 / -1;
+  }
+  .cobranza-actions--unified {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cobranza-actions--unified .cobranza-action--pay {
+    grid-column: 1 / -1;
+  }
+  .cobranzas-select-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .cobranzas-sel-send { width: 100%; }
+}

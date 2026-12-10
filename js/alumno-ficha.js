@@ -96,11 +96,41 @@
       </div>
       <section class="ficha-section ficha-chart"><h3>${adminIcon('chart')} Asistencia · últimos 6 meses</h3><div id="ficha-attendance" aria-live="polite"><p class="ficha-message">Cargando asistencia…</p></div></section>
       <div class="ficha-grid">
-        ${details('Entrenamiento', 'ball', [['Categoría', a.categoria], ['Sede', displaySede], ['Horario', ({ LMV: 'Lunes, miércoles y viernes', MJS: 'Martes, jueves y sábado' })[a.horario] || a.horario], ['Turno', a.turno], ['Grupo', a.grupo], ['Inscrito desde', dateLabel(a.created_at)]])}
+        ${details('Entrenamiento', 'ball', [['Categoría', a.categoria], ['Sede', displaySede], ['Horario', ({ LMV: 'Lunes, miércoles y viernes', MJS: 'Martes, jueves y sábado', LXS: 'Lunes, miércoles y sábado' })[a.horario] || a.horario], ['Turno', a.turno], ['Grupo', a.grupo], ['Inscrito desde', dateLabel(a.created_at)]])}
         ${details('Datos y contacto', 'user', [['Nombres', a.first_names], ['Apellidos', a.last_names], ['DNI', a.dni], ['Fecha de nacimiento', dateLabel(a.fecha_nacimiento)], ['Edad', ageLabel(a.fecha_nacimiento)], ['Apoderado', a.parent_name], ['Teléfono', a.parent_phone], ['Teléfono alternativo', a.parent_phone_secondary], ['Código de alumno', a.codigo_legacy], ['Observación', a.notes]])}
         ${details('Mensualidad y créditos', 'wallet', [['Estado del pago', paymentStatus], ['Vencimiento', dateLabel(a.valid_until)], ['Tarifa mensual', fee], ['Matrícula', a.enrollment_amount == null ? null : `S/ ${Number(a.enrollment_amount).toFixed(2)}`], ['Créditos de batidos', a.batido_credits ?? 0]])}
       </div>
+      <section class="ficha-section ficha-credits-section" style="margin-top:1rem;">
+        <h3>${adminIcon('cup')} Movimientos de créditos (batidos y consumos)</h3>
+        <div id="ficha-credit-history" aria-live="polite"><p class="ficha-message">Cargando historial de créditos…</p></div>
+      </section>
       <section class="ficha-section ficha-qr" id="ficha-qr-panel" hidden><h3>${adminIcon('qr')} Credencial QR</h3><p id="ficha-qr-message" class="ficha-message" role="status"></p><img id="ficha-qr-image" alt="Código QR del alumno" hidden><a id="ficha-qr-link" target="_blank" rel="noopener" hidden>Abrir imagen QR</a></section>`;
+  }
+
+  async function loadCreditHistory(studentId, token) {
+    const wrap = document.getElementById('ficha-credit-history');
+    if (!wrap) return;
+    try {
+      const items = typeof window.fetchStudentCreditHistory === 'function'
+        ? await window.fetchStudentCreditHistory(studentId, 20)
+        : [];
+      if (token !== request || !dialog.open) return;
+      if (!items.length) {
+        wrap.innerHTML = '<p class="ficha-message">Sin recargas ni consumos de créditos registrados todavía.</p>';
+        return;
+      }
+      wrap.innerHTML = `<div class="pago-credits-history-list">${items.map(item => `
+        <div class="pago-credit-row ${item.delta > 0 ? 'is-in' : 'is-out'}">
+          <div>
+            <strong>${escape(item.concept)}</strong>
+            <small>${escape(item.dateLabel)}</small>
+          </div>
+          <span class="pago-credit-delta">${item.delta > 0 ? '+' : ''}${item.delta} cr.${item.balanceAfter != null ? ` · Saldo: ${item.balanceAfter}` : ''}</span>
+        </div>`).join('')}</div>`;
+    } catch {
+      if (token !== request || !dialog.open) return;
+      wrap.innerHTML = '<p class="ficha-message">No se pudo cargar el detalle de créditos.</p>';
+    }
   }
 
   async function loadAttendance(studentId, token) {
@@ -145,8 +175,15 @@
     } catch { /* La foto es opcional: la ficha funciona sin la migración. */ }
   }
 
-  function openStudent(id) {
-    const student = alumnosData.find(a => a.id === id);
+  async function openStudent(id) {
+    let student = (Array.isArray(window.getAlumnosCache?.()) ? window.getAlumnosCache() : []).find(a => a.id === id)
+      || (Array.isArray(window.getCobranzasCache?.()) ? window.getCobranzasCache() : []).find(a => a.id === id);
+    if (!student && window.supabaseClient) {
+      try {
+        const { data } = await window.supabaseClient.from('students').select('*').eq('id', id).maybeSingle();
+        if (data) student = data;
+      } catch {}
+    }
     if (!student) return showToast('Alumno no encontrado. Recarga el directorio.', 'error');
     currentStudent = student;
     const token = ++request;
@@ -157,6 +194,7 @@
     content.scrollTop = 0;
     loadAttendance(id, token);
     loadPhoto(id, token);
+    loadCreditHistory(id, token);
   }
 
   document.getElementById('alumnos-list').addEventListener('click', e => {
