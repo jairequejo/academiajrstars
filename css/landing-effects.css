@@ -1058,48 +1058,40 @@ em {
   font-size: 0.9rem;
 }
 
-.quick-links-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.85rem;
-  margin-top: 1.25rem;
-}
-
-.quick-link-item {
+.venues-foot-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #ffffff;
-  transition: border-color 0.18s ease;
-}
-
-.quick-link-item:hover {
-  border-color: var(--blue);
-}
-
-.quick-link-item strong {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: var(--deep);
-  line-height: 1.2;
-}
-
-.quick-link-item span:not(.quick-link-arrow) {
-  display: block;
-  font-size: 0.78rem;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
   color: var(--muted);
-  margin-top: 2px;
 }
 
-.quick-link-arrow {
+.venues-director strong {
+  color: var(--deep);
+  font-weight: 750;
+}
+
+.venues-inline-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.venues-inline-links a {
+  font-weight: 750;
   color: var(--blue);
-  font-weight: 800;
-  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.venues-inline-links a:hover {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* ── Section 3: Primera Visita + Jota Saludo ── */
@@ -1476,15 +1468,10 @@ em {
   }
 
   .promise-top,
-  .quick-links-strip,
   .visit-section,
   .faq-section {
     grid-template-columns: 1fr;
     gap: 1.75rem;
-  }
-
-  .quick-links-strip {
-    gap: 0.65rem;
   }
 
   .slot-group {
