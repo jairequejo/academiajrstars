@@ -907,6 +907,147 @@ em {
   font-weight: 500;
 }
 
+/* ── Section 2.5: Sedes y Horarios ── */
+.venues-section {
+  background: #ffffff;
+}
+
+.venues-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 2.25rem;
+  align-items: start;
+}
+
+.venue-panel {
+  background: var(--soft);
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid var(--deep);
+  border-radius: 14px;
+  padding: 1.65rem;
+}
+
+.venue-panel--alt {
+  border-top-color: var(--gold);
+}
+
+.venue-head {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.venue-kicker {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.venue-panel h3 {
+  margin: 0.35rem 0 0.3rem;
+  font: 2.1rem/0.96 var(--display);
+  color: var(--deep);
+  letter-spacing: 0.02em;
+}
+
+.venue-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.schedule-list {
+  margin: 0;
+}
+
+.schedule-row {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.schedule-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.schedule-row dt {
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--deep);
+}
+
+.schedule-row dd {
+  margin: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.schedule-row dd strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.schedule-row dd span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.venue-note {
+  margin: 1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.club-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 2.25rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.club-highlight h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--deep);
+}
+
+.club-highlight p {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.club-highlight a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--blue);
+}
+
+.club-highlight a:hover {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* ── Section 3: Primera Visita + Jota Saludo ── */
 .visit-section {
   position: relative;
@@ -1035,8 +1176,34 @@ em {
   font-size: 0.95rem;
 }
 
+.visit-actions {
+  display: grid;
+  gap: 0.85rem;
+}
+
 .visit-cta-btn {
   width: 100%;
+}
+
+.visit-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  color: #f5c052;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.visit-secondary-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(245, 192, 82, 0.55);
 }
 
 /* ── Section 4: Preguntas Frecuentes + Jota Pregunta ── */
@@ -1137,6 +1304,13 @@ em {
   padding: 0 1.25rem 1.25rem;
   color: var(--muted);
   font-size: 0.96rem;
+}
+
+.faq-list details p a {
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .faq-more {
@@ -1248,10 +1422,12 @@ em {
   }
 
   .promise-top,
+  .venues-grid,
+  .club-highlights,
   .visit-section,
   .faq-section {
     grid-template-columns: 1fr;
-    gap: 2.5rem;
+    gap: 1.75rem;
   }
 
   .promise-grid {
@@ -1362,6 +1538,10 @@ em {
 
   .promise-card {
     padding: 1.5rem;
+  }
+
+  .venue-panel {
+    padding: 1.2rem;
   }
 
   .stages-grid {

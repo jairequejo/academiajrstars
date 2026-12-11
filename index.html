@@ -50,7 +50,7 @@
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./img/hero-horizontal-2055-fast.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="./img/hero-vertical-1122-fast.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="./css/landing-effects.css?v=20261211d">
+  <link rel="stylesheet" href="./css/landing-effects.css?v=20261211e">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -76,10 +76,20 @@
         "width": 1200,
         "height": 630
       },
-      "description": "Academia de fútbol formativo para niños y jóvenes en Cajamarca, Perú. Aprendizaje con balón, pertenencia al equipo y familias informadas.",
+      "description": "Academia de fútbol formativo para niños y jóvenes de 4 a 15 años en Cajamarca, Perú. Entrenamientos por etapas en Sede El Bosque (La Molina) y Sede Yecilu (Las Torrecitas), Portal del Jugador y comunicación directa con las familias.",
       "slogan": "Sangre de Campeón",
       "sport": "Association football",
       "telephone": "+51 955 515 693",
+      "founder": {
+        "@type": "Person",
+        "name": "Edwin Iván Requejo Paredes",
+        "jobTitle": "Director y entrenador principal"
+      },
+      "audience": {
+        "@type": "PeopleAudience",
+        "suggestedMinAge": 4,
+        "suggestedMaxAge": 15
+      },
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Jirón Los Álamos 506, Urbanización Amauta",
@@ -88,10 +98,105 @@
         "postalCode": "06001",
         "addressCountry": "PE"
       },
+      "location": [
+        {
+          "@type": "Place",
+          "name": "Sede El Bosque (La Molina)",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Cajamarca",
+            "addressRegion": "Cajamarca",
+            "addressCountry": "PE"
+          }
+        },
+        {
+          "@type": "Place",
+          "name": "Sede Yecilu (Las Torrecitas)",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Cajamarca",
+            "addressRegion": "Cajamarca",
+            "addressCountry": "PE"
+          }
+        }
+      ],
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Wednesday"],
+          "opens": "15:00",
+          "closes": "19:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Tuesday", "Thursday"],
+          "opens": "08:00",
+          "closes": "10:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Tuesday", "Thursday"],
+          "opens": "15:00",
+          "closes": "18:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Friday"],
+          "opens": "17:00",
+          "closes": "19:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Saturday"],
+          "opens": "08:00",
+          "closes": "12:00"
+        }
+      ],
       "hasMap": "https://www.google.com/maps/search/?api=1&query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU",
       "areaServed": {
         "@type": "City",
         "name": "Cajamarca"
+      },
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Programas formativos y servicios para familias",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Fútbol formativo etapa 4 a 6 años — Descubrir el juego"
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Fútbol formativo etapa 7 a 9 años — Aprender con el balón"
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Fútbol formativo etapa 10 a 12 años — Entender el equipo"
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Fútbol formativo etapa 13 a 15 años — Construir su juego"
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Portal del Jugador JR Stars (seguimiento de asistencia y progreso)"
+            }
+          }
+        ]
       },
       "contactPoint": {
         "@type": "ContactPoint",
@@ -162,7 +267,7 @@
           "name": "¿Dónde está ubicada JR Stars en Cajamarca?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nuestra dirección de referencia es Jirón Los Álamos 506, Urbanización Amauta, Cajamarca 06001. Antes de ir, confírmanos por WhatsApp la cancha donde entrena tu grupo."
+            "text": "Nuestra referencia institucional es Jirón Los Álamos 506, Urbanización Amauta, Cajamarca 06001, y entrenamos en dos sedes activas: Sede El Bosque (La Molina) y Sede Yecilu (Las Torrecitas). Antes de acudir, confírmanos por WhatsApp la cancha de tu grupo."
           }
         },
         {
@@ -170,7 +275,7 @@
           "name": "¿En qué días y horarios entrenan?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Antes de tu visita confirmamos contigo la sede, los días y el horario vigentes para la edad de tu hijo. Así no vienes en vano con horarios desactualizados."
+            "text": "En Sede El Bosque (La Molina) entrenamos lunes y miércoles por la tarde (3:00 a 6:00 p. m.) o martes y jueves en mañana (8:00 a 10:00 a. m.) y tarde (3:00 a 6:00 p. m.), más partidos de práctica los sábados (8:00 a. m. a 12:00 p. m.). En Sede Yecilu (Las Torrecitas) entrenamos lunes, miércoles y viernes de 5:00 a 7:00 p. m."
           }
         },
         {
@@ -179,6 +284,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "El monto depende del grupo, los días por semana y lo que decidas incluir. Por WhatsApp te enviamos el detalle completo vigente: matrícula, mensualidad y cualquier gasto adicional, para que no haya sorpresas."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cómo hago seguimiento de la asistencia de mi hijo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cada alumno inscrito cuenta con acceso al Portal del Jugador (academiajrstars.com/portal/), donde las familias consultan su asistencia registrada en cancha, evolución y vigencia mensual."
           }
         },
         {
@@ -206,13 +319,14 @@
     <nav class="desktop-nav" aria-label="Navegación principal">
       <a href="#propuesta">Propuesta</a>
       <a href="#etapas">Edades</a>
+      <a href="#sedes">Sedes y horarios</a>
       <a href="#primera-visita">Primera visita</a>
       <a href="#preguntas">Preguntas</a>
       <a href="./guia-academia-futbol-cajamarca/">Guía</a>
     </nav>
     <div class="header-actions">
       <a class="portal-link" href="./portal/">Portal</a>
-      <a class="header-whatsapp" data-wa-location="header" href="https://wa.me/51955515693?text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">Escríbenos</a>
+      <a class="header-whatsapp" data-wa-location="header" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">Escríbenos</a>
       <button class="mobile-menu-toggle" id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Abrir menú de navegación">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <span>Menú</span>
@@ -234,14 +348,16 @@
     <div class="mobile-nav-list">
       <a class="mobile-nav-link" href="#propuesta"><span class="mobile-nav-num">01</span><span class="mobile-nav-label">Propuesta</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
       <a class="mobile-nav-link" href="#etapas"><span class="mobile-nav-num">02</span><span class="mobile-nav-label">Edades</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#primera-visita"><span class="mobile-nav-num">03</span><span class="mobile-nav-label">Primera visita</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#preguntas"><span class="mobile-nav-num">04</span><span class="mobile-nav-label">Preguntas</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="./guia-academia-futbol-cajamarca/"><span class="mobile-nav-num">05</span><span class="mobile-nav-label">Guía para familias</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="./portal/"><span class="mobile-nav-num">06</span><span class="mobile-nav-label">Portal jugador</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#sedes"><span class="mobile-nav-num">03</span><span class="mobile-nav-label">Sedes y horarios</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#primera-visita"><span class="mobile-nav-num">04</span><span class="mobile-nav-label">Primera visita</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#preguntas"><span class="mobile-nav-num">05</span><span class="mobile-nav-label">Preguntas</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="./guia-academia-futbol-cajamarca/"><span class="mobile-nav-num">06</span><span class="mobile-nav-label">Guía para familias</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="./portal/"><span class="mobile-nav-num">07</span><span class="mobile-nav-label">Portal jugador</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="./inscripcion/"><span class="mobile-nav-num">08</span><span class="mobile-nav-label">Pre-inscripción en línea</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
     </div>
 
     <div class="mobile-nav-foot">
-      <a class="button button-primary mobile-nav-cta" data-wa-location="mobile-menu" href="https://wa.me/51955515693?text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
+      <a class="button button-primary mobile-nav-cta" data-wa-location="mobile-menu" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
         Escribir por WhatsApp
       </a>
@@ -266,7 +382,7 @@
           <h1 id="hero-title">SANGRE DE<br><em>CAMPEÓN.</em></h1>
           <p class="hero-lead">Fútbol formativo de 4 a 15 años. Aprender con el balón, crecer en equipo.</p>
           <div class="hero-actions">
-            <a class="button button-primary" data-wa-location="hero" href="https://wa.me/51955515693?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
+            <a class="button button-primary" data-wa-location="hero" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
               Consultar por WhatsApp
             </a>
@@ -350,6 +466,97 @@
       <p class="stages-note">Consulta por WhatsApp el grupo y horario vigentes para la edad de tu hijo.</p>
     </section>
 
+    <section class="section venues-section" id="sedes" aria-labelledby="sedes-title">
+      <div class="section-heading">
+        <p class="eyebrow eyebrow-dark"><span></span>Sedes y horarios · Cajamarca</p>
+        <h2 id="sedes-title">DOS SEDES,<br><em>HORARIOS CLAROS.</em></h2>
+        <p class="section-intro">Elige la cancha y el turno que mejor encajen con la rutina escolar de tu familia. Confirmamos el cupo disponible por WhatsApp antes de tu primera visita.</p>
+      </div>
+
+      <div class="venues-grid">
+        <article class="venue-panel">
+          <div class="venue-head">
+            <span class="venue-kicker">Sede 01 · La Molina</span>
+            <h3>SEDE EL BOSQUE</h3>
+            <p class="venue-sub">Turnos en mañana y tarde, más partidos de práctica los sábados.</p>
+          </div>
+          <dl class="schedule-list">
+            <div class="schedule-row">
+              <dt>Lunes y miércoles</dt>
+              <dd>
+                <strong>3:00 a 4:00 p. m. · 4:00 a 5:00 p. m. · 5:00 a 6:00 p. m.</strong>
+                <span>Grupos A, B y C</span>
+              </dd>
+            </div>
+            <div class="schedule-row">
+              <dt>Martes y jueves (mañana)</dt>
+              <dd>
+                <strong>8:00 a 9:00 a. m. · 9:00 a 10:00 a. m.</strong>
+                <span>Grupos M1 y M2</span>
+              </dd>
+            </div>
+            <div class="schedule-row">
+              <dt>Martes y jueves (tarde)</dt>
+              <dd>
+                <strong>3:00 a 4:00 p. m. · 4:00 a 5:00 p. m. · 5:00 a 6:00 p. m.</strong>
+                <span>Grupos T1, T2 y T3</span>
+              </dd>
+            </div>
+            <div class="schedule-row">
+              <dt>Sábados</dt>
+              <dd>
+                <strong>8:00 a. m. a 12:00 p. m.</strong>
+                <span>Partidos de práctica con todas las categorías</span>
+              </dd>
+            </div>
+          </dl>
+        </article>
+
+        <article class="venue-panel venue-panel--alt">
+          <div class="venue-head">
+            <span class="venue-kicker">Sede 02 · Las Torrecitas</span>
+            <h3>SEDE YECILU</h3>
+            <p class="venue-sub">Entrenamiento continuo tres veces por semana en turno tarde.</p>
+          </div>
+          <dl class="schedule-list">
+            <div class="schedule-row">
+              <dt>Lunes, miércoles y viernes</dt>
+              <dd>
+                <strong>5:00 a 6:00 p. m.</strong>
+                <span>Grupo Y1</span>
+              </dd>
+            </div>
+            <div class="schedule-row">
+              <dt>Lunes, miércoles y viernes</dt>
+              <dd>
+                <strong>6:00 a 7:00 p. m.</strong>
+                <span>Grupo Y2</span>
+              </dd>
+            </div>
+          </dl>
+          <p class="venue-note">Los grupos se asignan según la edad del jugador y su evaluación inicial en cancha. Para conocer matrícula, mensualidad o promociones vigentes, escríbenos por WhatsApp.</p>
+        </article>
+      </div>
+
+      <div class="club-highlights">
+        <div class="club-highlight">
+          <h3>Portal del Jugador</h3>
+          <p>Las familias consultan asistencia registrada en cancha, seguimiento físico y vigencia mensual desde el celular.</p>
+          <a href="./portal/">Entrar al Portal <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="club-highlight">
+          <h3>Dirección técnica en cancha</h3>
+          <p>Trabajo formativo conducido por Edwin Iván Requejo Paredes junto al equipo de entrenadores en Cajamarca.</p>
+          <a href="https://www.google.com/maps/search/?api=1&amp;query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&amp;query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU" target="_blank" rel="noopener noreferrer">Ver ficha en Google Maps <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="club-highlight">
+          <h3>Pre-inscripción en 2 minutos</h3>
+          <p>Si ya coordinaste sede y horario, envía los datos de tu hijo y valida su DNI en línea antes de ir a cancha.</p>
+          <a href="./inscripcion/">Ir a pre-inscripción <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
     <section class="section visit-section" id="primera-visita" aria-labelledby="visita-title">
       <div class="visit-left">
         <div class="visit-intro-row">
@@ -391,10 +598,13 @@
             </div>
           </li>
         </ol>
-        <a class="button button-primary visit-cta-btn" data-wa-location="steps" href="https://wa.me/51955515693?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
-          Coordinar visita por WhatsApp
-        </a>
+        <div class="visit-actions">
+          <a class="button button-primary visit-cta-btn" data-wa-location="steps" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
+            Coordinar visita por WhatsApp
+          </a>
+          <a class="visit-secondary-link" href="./inscripcion/">¿Ya coordinaste tu horario? Enviar pre-inscripción en línea <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </section>
 
@@ -417,15 +627,19 @@
         </details>
         <details>
           <summary>¿Dónde está ubicada JR Stars en Cajamarca?<span aria-hidden="true">+</span></summary>
-          <p>Nuestra dirección de referencia es Jirón Los Álamos 506, Urbanización Amauta, Cajamarca 06001. Antes de ir, confírmanos por WhatsApp la cancha donde entrena tu grupo.</p>
+          <p>Nuestra referencia institucional es Jirón Los Álamos 506, Urbanización Amauta, Cajamarca 06001, y entrenamos en dos sedes activas: Sede El Bosque (La Molina) y Sede Yecilu (Las Torrecitas). Antes de acudir, confírmanos por WhatsApp la cancha de tu grupo.</p>
         </details>
         <details>
           <summary>¿En qué días y horarios entrenan?<span aria-hidden="true">+</span></summary>
-          <p>Antes de tu visita confirmamos contigo la sede, los días y el horario vigentes para la edad de tu hijo. Así no vienes en vano con horarios desactualizados.</p>
+          <p>En Sede El Bosque (La Molina) entrenamos lunes y miércoles por la tarde (3:00 a 6:00 p. m.) o martes y jueves en mañana (8:00 a 10:00 a. m.) y tarde (3:00 a 6:00 p. m.), más partidos de práctica los sábados (8:00 a. m. a 12:00 p. m.). En Sede Yecilu (Las Torrecitas) entrenamos lunes, miércoles y viernes de 5:00 a 7:00 p. m.</p>
         </details>
         <details>
           <summary>¿Cuánto cuesta la academia de fútbol?<span aria-hidden="true">+</span></summary>
           <p>El monto depende del grupo, los días por semana y lo que decidas incluir. Por WhatsApp te enviamos el detalle completo vigente: matrícula, mensualidad y cualquier gasto adicional, para que no haya sorpresas.</p>
+        </details>
+        <details>
+          <summary>¿Cómo hago seguimiento de la asistencia de mi hijo?<span aria-hidden="true">+</span></summary>
+          <p>Cada alumno inscrito cuenta con acceso al Portal del Jugador (<a href="./portal/">academiajrstars.com/portal/</a>), donde las familias consultan su asistencia registrada en cancha, evolución y vigencia mensual.</p>
         </details>
         <details>
           <summary>¿Qué pasa si mi hijo nunca ha jugado fútbol?<span aria-hidden="true">+</span></summary>
@@ -448,13 +662,14 @@
       <a href="https://www.facebook.com/p/Academia-de-F%C3%BAtbol-JR-Stars-Cajamarca-100034777191797/" target="_blank" rel="noopener noreferrer">Facebook</a>
       <a href="./guia-academia-futbol-cajamarca/">Guía para familias</a>
       <a href="./portal/">Portal jugador</a>
+      <a href="./inscripcion/">Pre-inscripción</a>
       <a href="./admin/login.html">Intranet</a>
     </div>
     <address>Academia de Fútbol JR Stars · <a href="https://www.google.com/maps/search/?api=1&amp;query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&amp;query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU" target="_blank" rel="noopener noreferrer">Jirón Los Álamos 506, Urb. Amauta, Cajamarca, Perú</a> · <a href="tel:+51955515693">+51&nbsp;955&nbsp;515&nbsp;693</a></address>
     <p>© <span id="current-year">2026</span> Academia de Fútbol JR Stars. · Imagen de portada ilustrativa, generada con IA (no alumno real).</p>
   </footer>
 
-  <a class="mobile-whatsapp" data-wa-location="mobile-sticky" href="https://wa.me/51955515693?text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp" tabindex="-1" aria-hidden="true">
+  <a class="mobile-whatsapp" data-wa-location="mobile-sticky" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp" tabindex="-1" aria-hidden="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
     <span>WhatsApp</span>
   </a>

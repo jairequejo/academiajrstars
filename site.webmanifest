@@ -1,14 +1,14 @@
 {
   "name": "Academia de Fútbol JR Stars Cajamarca",
   "short_name": "JR Stars",
-  "description": "Academia de fútbol formativo para niños y jóvenes en Cajamarca, Perú.",
+  "description": "Academia de fútbol formativo de 4 a 15 años en Cajamarca, Perú.",
   "lang": "es-PE",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#06142d",
-  "theme_color": "#153A79",
+  "theme_color": "#091D45",
   "icons": [
     {
       "src": "/img/escudo-192.png",
