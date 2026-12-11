@@ -1,4 +1,4 @@
-// Gestión de pedidos de uniformes y armado de lotes para proveedor (mínimo 6).
+// Gestión intuitiva de pedidos de uniformes: pestañas por etapa, modal de pedido y lote mínimo 6 para proveedor.
 const UNIFORM_TYPE_META = {
     completo: { label: 'Uniforme completo', detail: 'Polo + short + medias', price: 60, usesName: true, usesNumber: true, requiresSize: true },
     polo: { label: 'Polo', detail: 'Solo camiseta', price: 40, usesName: true, usesNumber: true, requiresSize: true },
@@ -17,9 +17,42 @@ const UNIFORM_SIZE_ORDER = ['6', '8', '10', '12', '14', '16', 'S', 'M', 'L', 'XL
 const UNIFORM_BATCH_MIN = 6;
 
 const UNIFORM_STATUS_META = {
-    pendiente: { label: 'Por pedir', short: 'Por pedir' },
-    en_confeccion: { label: 'En taller', short: 'En taller' },
-    entregado: { label: 'Entregado', short: 'Entregado' }
+    pendiente: { label: 'Por pedir', short: 'Por pedir', nextStatus: 'en_confeccion', nextLabel: 'Pasar a taller' },
+    en_confeccion: { label: 'En taller', short: 'En taller', nextStatus: 'entregado', nextLabel: 'Marcar entregado' },
+    entregado: { label: 'Entregado', short: 'Entregado', nextStatus: '', nextLabel: '' }
+};
+
+const UNIFORM_PANEL_META = {
+    pendiente: {
+        eyebrow: 'Paso 1 · Por pedir',
+        title: 'Pedidos por pedir al proveedor',
+        emptyTitle: 'No hay pedidos por pedir',
+        emptyDesc: 'Cuando registres un uniforme nuevo aparecerá aquí para sumarlo al lote de 6.'
+    },
+    en_confeccion: {
+        eyebrow: 'Paso 2 · En confección',
+        title: 'Pedidos en taller',
+        emptyTitle: 'No hay pedidos en taller',
+        emptyDesc: 'Cuando envíes un lote o pases un pedido a taller, lo verás en esta pestaña.'
+    },
+    entregado: {
+        eyebrow: 'Paso 3 · Listos',
+        title: 'Uniformes entregados',
+        emptyTitle: 'Aún no hay pedidos entregados',
+        emptyDesc: 'Aquí queda el historial de uniformes ya entregados al alumno.'
+    },
+    unpaid: {
+        eyebrow: 'Cobranza de uniformes',
+        title: 'Uniformes pendientes de pago',
+        emptyTitle: 'Todos los uniformes están pagados',
+        emptyDesc: 'No hay pedidos sin pagar en este momento.'
+    },
+    all: {
+        eyebrow: 'Vista general',
+        title: 'Todos los pedidos registrados',
+        emptyTitle: 'Aún no hay pedidos',
+        emptyDesc: 'Toca «Nuevo pedido» arriba para registrar el primer uniforme.'
+    }
 };
 
 let uniformStudents = [];
@@ -31,8 +64,10 @@ let uniformIsLoading = false;
 let uniformAmountManuallyEdited = false;
 let uniformPreviewOpen = false;
 let uniformMigrationNotice = '';
+let uniformActivePanel = 'pendiente';
+let uniformPanelManuallyChosen = false;
 const uniformBatchSelectedIds = new Set();
-const uniformFilters = { sede: '', color: 'all', status: 'all', payment: 'all', query: '' };
+const uniformFilters = { sede: '', color: 'all', query: '' };
 
 function uniformMoney(value) {
     const amount = Number(value || 0);
@@ -121,6 +156,9 @@ function setUniformFormError(message = '') {
     if (!element) return;
     element.textContent = message;
     element.hidden = !message;
+    if (message) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 }
 
 function uniformErrorMessage(error) {
@@ -132,6 +170,37 @@ function uniformErrorMessage(error) {
         return 'Tu usuario no tiene permiso para gestionar uniformes. Revisa las políticas de Supabase.';
     }
     return message;
+}
+
+function openUniformModal({ focusSearch = true } = {}) {
+    const modal = document.getElementById('uniform-modal');
+    if (!modal) return;
+    document.body.classList.add('uniform-modal-open');
+    const editWrap = document.getElementById('uniform-edit-status-wrap');
+    if (editWrap) editWrap.hidden = !uniformEditingOrder;
+
+    if (!modal.open && typeof modal.showModal === 'function') {
+        modal.showModal();
+    } else {
+        modal.setAttribute('open', '');
+    }
+
+    const body = modal.querySelector('.uniform-modal-body');
+    if (body) body.scrollTop = 0;
+
+    if (focusSearch) {
+        window.setTimeout(() => document.getElementById('uniform-student-search')?.focus(), 80);
+    }
+}
+
+function closeUniformModal({ reset = true } = {}) {
+    const modal = document.getElementById('uniform-modal');
+    if (modal) {
+        if (modal.open && typeof modal.close === 'function') modal.close();
+        else modal.removeAttribute('open');
+    }
+    document.body.classList.remove('uniform-modal-open');
+    if (reset) resetUniformForm();
 }
 
 function renderUniformStudentResults(query = '') {
@@ -231,7 +300,7 @@ function selectUniformType(type, updatePrice = true) {
     document.getElementById('uniform-dorsal-name-help').textContent = meta.usesName ? 'Se imprimirá en el polo.' : 'No se usa para esta prenda.';
     document.getElementById('uniform-dorsal-number-help').textContent = meta.usesNumber ? 'Número entre 0 y 99.' : 'No se usa para esta prenda.';
 
-    const sizeLabel = document.querySelector('.uniform-size-label');
+    const sizeLabel = document.querySelector('#uniform-modal .uniform-size-label');
     if (sizeLabel) {
         sizeLabel.textContent = meta.requiresSize ? 'Talla del uniforme' : 'Talla del uniforme (opcional en medias)';
     }
@@ -260,27 +329,40 @@ function selectUniformColor(color, updatePrice = true) {
     if (updatePrice) applySuggestedUniformPrice();
 }
 
+function selectUniformModalStatus(status = 'pendiente') {
+    if (!UNIFORM_STATUS_META[status]) return;
+    const select = document.getElementById('uniform-edit-status');
+    if (select) select.value = status;
+    document.querySelectorAll('[data-uniform-modal-status]').forEach(button => {
+        const selected = button.dataset.uniformModalStatus === status;
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-checked', String(selected));
+    });
+}
+
 function updateUniformPaidUi() {
     const checkbox = document.getElementById('uniform-is-paid');
+    if (!checkbox) return;
     const toggle = checkbox.closest('.uniform-paid-toggle');
     const isPaid = checkbox.checked;
-    toggle.classList.toggle('is-paid', isPaid);
+    if (toggle) toggle.classList.toggle('is-paid', isPaid);
     document.getElementById('uniform-paid-label').textContent = isPaid ? 'Pagado' : 'Pendiente de pago';
     document.getElementById('uniform-paid-help').textContent = isPaid ? 'El pago ya fue recibido.' : 'Todavía no se recibió el dinero.';
 }
 
-function resetUniformForm({ focus = false } = {}) {
+function resetUniformForm() {
     const form = document.getElementById('uniform-form');
     if (!form) return;
     form.reset();
     uniformEditingOrder = null;
     uniformAmountManuallyEdited = false;
     document.getElementById('uniform-order-id').value = '';
-    document.getElementById('uniform-form-title').textContent = 'Nuevo pedido';
-    document.getElementById('uniform-cancel-edit').hidden = true;
+    document.getElementById('uniform-form-title').textContent = 'Nuevo pedido de uniforme';
     document.getElementById('uniform-save-button').innerHTML = `${adminIcon('save')} Guardar pedido`;
     document.getElementById('uniform-selected-student').hidden = true;
     document.getElementById('uniform-student-results').innerHTML = '';
+    const editWrap = document.getElementById('uniform-edit-status-wrap');
+    if (editWrap) editWrap.hidden = true;
     uniformSelectedStudent = null;
 
     const bothColorBtn = document.querySelector('[data-uniform-color="ambos"]');
@@ -292,40 +374,60 @@ function resetUniformForm({ focus = false } = {}) {
     selectUniformColor('salmon_granate', false);
     selectUniformType('completo', true);
     selectUniformSize('');
+    selectUniformModalStatus('pendiente');
     document.getElementById('uniform-is-paid').checked = false;
     updateUniformPaidUi();
     setUniformFormError();
-    if (focus) {
-        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        window.setTimeout(() => document.getElementById('uniform-student-search').focus(), 250);
-    }
 }
 
 function renderUniformMetrics() {
-    document.getElementById('uniform-metric-pending').textContent = uniformOrders.filter(order => order.status === 'pendiente').length;
-    document.getElementById('uniform-metric-making').textContent = uniformOrders.filter(order => order.status === 'en_confeccion').length;
-    document.getElementById('uniform-metric-delivered').textContent = uniformOrders.filter(order => order.status === 'entregado').length;
-    document.getElementById('uniform-metric-unpaid').textContent = uniformOrders.filter(order => !order.is_paid).length;
+    const pendingEl = document.getElementById('uniform-metric-pending');
+    const makingEl = document.getElementById('uniform-metric-making');
+    const deliveredEl = document.getElementById('uniform-metric-delivered');
+    const unpaidEl = document.getElementById('uniform-metric-unpaid');
+    const allEl = document.getElementById('uniform-metric-all');
+
+    if (pendingEl) pendingEl.textContent = uniformOrders.filter(order => order.status === 'pendiente').length;
+    if (makingEl) makingEl.textContent = uniformOrders.filter(order => order.status === 'en_confeccion').length;
+    if (deliveredEl) deliveredEl.textContent = uniformOrders.filter(order => order.status === 'entregado').length;
+    if (unpaidEl) unpaidEl.textContent = uniformOrders.filter(order => !order.is_paid).length;
+    if (allEl) allEl.textContent = uniformOrders.length;
 }
 
-function setUniformMobileView(view, { scroll = false } = {}) {
-    const page = document.getElementById('page-uniformes');
-    if (!page || !['form', 'list'].includes(view)) return;
-    page.dataset.mobileView = view;
-    document.querySelectorAll('[data-uniform-mobile-view]').forEach(button => {
-        const selected = button.dataset.uniformMobileView === view;
+function setUniformActivePanel(panel, { render = true, userInitiated = false } = {}) {
+    if (!UNIFORM_PANEL_META[panel]) return;
+    if (userInitiated) uniformPanelManuallyChosen = true;
+    uniformActivePanel = panel;
+
+    document.querySelectorAll('[data-uniform-panel]').forEach(button => {
+        const selected = button.dataset.uniformPanel === panel;
         button.classList.toggle('is-active', selected);
-        button.setAttribute('aria-pressed', String(selected));
+        button.setAttribute('aria-selected', String(selected));
     });
-    if (scroll && window.matchMedia('(max-width: 700px)').matches) {
-        document.querySelector('.uniform-mobile-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+
+    const meta = UNIFORM_PANEL_META[panel];
+    const eyebrowEl = document.getElementById('uniform-panel-eyebrow');
+    const titleEl = document.getElementById('uniform-orders-title');
+    if (eyebrowEl) eyebrowEl.textContent = meta.eyebrow;
+    if (titleEl) titleEl.textContent = meta.title;
+
+    if (render) renderUniformOrders();
+}
+
+function matchesUniformPanel(order, panel = uniformActivePanel) {
+    if (panel === 'pendiente') return order.status === 'pendiente';
+    if (panel === 'en_confeccion') return order.status === 'en_confeccion';
+    if (panel === 'entregado') return order.status === 'entregado';
+    if (panel === 'unpaid') return !order.is_paid;
+    return true;
 }
 
 function getFilteredUniformOrders() {
     const normalized = normalizeAdminSearch(uniformFilters.query);
     const sedeFilter = normalizeAdminSearch(uniformFilters.sede);
     return uniformOrders.filter(order => {
+        if (!matchesUniformPanel(order, uniformActivePanel)) return false;
+
         const student = getUniformStudent(order.student_id) || {};
         const size = extractUniformSize(order);
         const matchesText = !normalized || normalizeAdminSearch([
@@ -343,10 +445,7 @@ function getFilteredUniformOrders() {
 
         const matchesSede = !sedeFilter || normalizeAdminSearch(student.sede) === sedeFilter;
         const matchesColor = uniformFilters.color === 'all' || order.color_variant === uniformFilters.color;
-        const matchesStatus = uniformFilters.status === 'all' || order.status === uniformFilters.status;
-        const matchesPayment = uniformFilters.payment === 'all'
-            || (uniformFilters.payment === 'paid' ? order.is_paid : !order.is_paid);
-        return matchesText && matchesSede && matchesColor && matchesStatus && matchesPayment;
+        return matchesText && matchesSede && matchesColor;
     });
 }
 
@@ -371,7 +470,20 @@ function getUniformBatchOrders() {
     if (uniformBatchSelectedIds.size > 0) {
         return uniformOrders.filter(order => order.status === 'pendiente' && uniformBatchSelectedIds.has(String(order.id)));
     }
-    return getFilteredUniformOrders().filter(order => order.status === 'pendiente');
+    const normalized = normalizeAdminSearch(uniformFilters.query);
+    const sedeFilter = normalizeAdminSearch(uniformFilters.sede);
+    return uniformOrders.filter(order => {
+        if (order.status !== 'pendiente') return false;
+        const student = getUniformStudent(order.student_id) || {};
+        const size = extractUniformSize(order);
+        const matchesText = !normalized || normalizeAdminSearch([
+            student.full_name, student.dni, student.codigo_legacy, student.sede,
+            getUniformSedeLabel(student.sede), order.dorsal_name, order.dorsal_number, size
+        ].filter(value => value !== null && value !== undefined).join(' ')).includes(normalized);
+        const matchesSede = !sedeFilter || normalizeAdminSearch(student.sede) === sedeFilter;
+        const matchesColor = uniformFilters.color === 'all' || order.color_variant === uniformFilters.color;
+        return matchesText && matchesSede && matchesColor;
+    });
 }
 
 function compareUniformSizes(a, b) {
@@ -457,6 +569,10 @@ function renderUniformBatchBanner() {
     const banner = document.getElementById('uniform-batch-banner');
     if (!banner) return;
 
+    const showBanner = uniformActivePanel === 'pendiente' || uniformActivePanel === 'all';
+    banner.hidden = !showBanner;
+    if (!showBanner) return;
+
     const batchOrders = getUniformBatchOrders();
     const count = batchOrders.length;
     const isManual = uniformBatchSelectedIds.size > 0;
@@ -477,9 +593,9 @@ function renderUniformBatchBanner() {
     const statusEl = document.getElementById('uniform-batch-status');
     if (statusEl) {
         if (count === 0) {
-            statusEl.textContent = 'No hay pedidos por pedir visibles para armar el lote.';
+            statusEl.textContent = 'No hay pedidos «Por pedir» disponibles para armar el lote.';
         } else if (!isReady) {
-            statusEl.textContent = `${isManual ? 'Selección manual: ' : 'Pendientes visibles: '}faltan ${missing} ${missing === 1 ? 'prenda' : 'prendas'} para completar el lote mínimo de ${UNIFORM_BATCH_MIN}.`;
+            statusEl.textContent = `${isManual ? 'Selección manual: ' : 'Pendientes: '}faltan ${missing} ${missing === 1 ? 'prenda' : 'prendas'} para completar el lote mínimo de ${UNIFORM_BATCH_MIN}.`;
         } else {
             statusEl.textContent = `${isManual ? 'Selección manual: ' : ''}¡Lote listo para proveedor! (${count} prendas agrupadas por color y talla).`;
         }
@@ -488,7 +604,7 @@ function renderUniformBatchBanner() {
     const previewText = buildSupplierWhatsAppMessage(batchOrders);
     const previewEl = document.getElementById('uniform-supplier-preview');
     if (previewEl) {
-        previewEl.value = previewText || 'Selecciona o registra al menos 1 pedido en estado "Por pedir" para generar el mensaje del proveedor.';
+        previewEl.value = previewText || 'Selecciona o registra al menos 1 pedido en estado «Por pedir» para generar el mensaje del proveedor.';
     }
 
     const copyBtn = document.getElementById('uniform-copy-supplier-btn');
@@ -498,7 +614,7 @@ function renderUniformBatchBanner() {
     if (waBtn) waBtn.disabled = count === 0;
     if (makeBtn) {
         makeBtn.disabled = count === 0;
-        makeBtn.textContent = count > 0 ? `Pasar ${count} a confección` : 'Pasar a confección';
+        makeBtn.textContent = count > 0 ? `Pasar ${count} a taller` : 'Pasar a taller';
     }
 }
 
@@ -510,18 +626,21 @@ function renderUniformOrders() {
     const orders = getFilteredUniformOrders();
     const isManual = uniformBatchSelectedIds.size > 0;
     const clearSelectionHtml = isManual
-        ? ` <button type="button" class="uniform-clear-batch-btn" data-uniform-clear-batch>Limpiar selección de lote (${uniformBatchSelectedIds.size})</button>`
+        ? ` <button type="button" class="uniform-clear-batch-btn" data-uniform-clear-batch>Limpiar selección (${uniformBatchSelectedIds.size})</button>`
         : '';
-    count.innerHTML = `${orders.length} ${orders.length === 1 ? 'pedido visible' : 'pedidos visibles'}${clearSelectionHtml}`;
+    count.innerHTML = `${orders.length} ${orders.length === 1 ? 'pedido' : 'pedidos'}${clearSelectionHtml}`;
 
     renderUniformBatchBanner();
 
-    if (!uniformOrders.length) {
-        list.innerHTML = `<div class="uniform-state"><span>${adminIcon('shirt')}</span><strong>Aún no hay pedidos</strong><p>Usa el formulario para registrar el primer uniforme.</p></div>`;
-        return;
-    }
+    const panelMeta = UNIFORM_PANEL_META[uniformActivePanel] || UNIFORM_PANEL_META.all;
+    const hasCustomSearch = Boolean(uniformFilters.query.trim() || uniformFilters.sede || uniformFilters.color !== 'all');
+
     if (!orders.length) {
-        list.innerHTML = '<div class="uniform-state"><strong>No hay resultados</strong><p>Prueba con otro nombre, DNI, sede o filtro.</p></div>';
+        if (hasCustomSearch) {
+            list.innerHTML = '<div class="uniform-state"><strong>No hay resultados con esos filtros</strong><p>Prueba borrando la búsqueda o cambiando de sede/color.</p></div>';
+        } else {
+            list.innerHTML = `<div class="uniform-state"><span>${adminIcon('shirt')}</span><strong>${escapeAdminHtml(panelMeta.emptyTitle)}</strong><p>${escapeAdminHtml(panelMeta.emptyDesc)}</p></div>`;
+        }
         return;
     }
 
@@ -538,7 +657,11 @@ function renderUniformOrders() {
         const isChecked = isPending && uniformBatchSelectedIds.has(String(order.id));
         const batchMeta = order.supplier_batch_at ? ` · Lote ${uniformDate(order.supplier_batch_at)}` : '';
 
-        return `<article class="uniform-order-card ${isChecked ? 'is-batch-selected' : ''}" data-uniform-order-card="${escapeAdminHtml(order.id)}">
+        const stageActionHtml = status.nextStatus
+            ? `<button class="uniform-advance-action is-next-${escapeAdminHtml(status.nextStatus)}" type="button" data-uniform-set-status="${escapeAdminHtml(status.nextStatus)}" data-order-id="${escapeAdminHtml(order.id)}">${adminIcon('check')} ${escapeAdminHtml(status.nextLabel)}</button>`
+            : '';
+
+        return `<article class="uniform-order-card is-status-${escapeAdminHtml(order.status)} ${isChecked ? 'is-batch-selected' : ''}" data-uniform-order-card="${escapeAdminHtml(order.id)}">
           <header class="uniform-order-head">
             <div class="uniform-order-person">
               ${isPending ? `<label class="uniform-batch-check" title="Incluir en el lote del proveedor">
@@ -569,13 +692,9 @@ function renderUniformOrders() {
             <div><span>Monto</span><strong class="uniform-order-amount">${escapeAdminHtml(uniformMoney(order.amount))}</strong><small>${order.is_paid ? (order.paid_at ? `Pagado ${escapeAdminHtml(uniformDate(order.paid_at))}` : 'Pago confirmado') : 'Pendiente de cobro'}</small></div>
           </div>
           ${notes}
-          <div class="uniform-order-workflow">
-            <span>Estado del pedido</span>
-            <div>
-              ${Object.entries(UNIFORM_STATUS_META).map(([value, item]) => `<button type="button" data-uniform-set-status="${value}" data-order-id="${escapeAdminHtml(order.id)}" class="${order.status === value ? 'is-active' : ''}" aria-pressed="${order.status === value}">${escapeAdminHtml(item.short)}</button>`).join('')}
-            </div>
-          </div>
+
           <footer class="uniform-order-actions">
+            ${stageActionHtml}
             <button class="uniform-payment-action ${order.is_paid ? 'is-paid' : ''}" type="button" data-uniform-toggle-paid="${escapeAdminHtml(order.id)}">${adminIcon(order.is_paid ? 'check' : 'cash')} ${order.is_paid ? 'Pagado' : 'Marcar pagado'}</button>
             <button class="uniform-edit-action" type="button" data-uniform-edit="${escapeAdminHtml(order.id)}">${adminIcon('edit')} Editar</button>
             <button class="uniform-profile-action" type="button" data-uniform-profile="${escapeAdminHtml(order.student_id)}">${adminIcon('user')} Ver perfil</button>
@@ -617,6 +736,18 @@ async function loadUniformes() {
             setUniformMigrationNotice('');
         }
 
+        if (!uniformPanelManuallyChosen && uniformOrders.length > 0) {
+            const hasPending = uniformOrders.some(order => order.status === 'pendiente');
+            const hasMaking = uniformOrders.some(order => order.status === 'en_confeccion');
+            if (!hasPending) {
+                setUniformActivePanel(hasMaking ? 'en_confeccion' : 'all', { render: false });
+            } else {
+                setUniformActivePanel('pendiente', { render: false });
+            }
+        } else {
+            setUniformActivePanel(uniformActivePanel, { render: false });
+        }
+
         renderUniformMetrics();
         renderUniformOrders();
     } catch (error) {
@@ -633,8 +764,7 @@ function startUniformEdit(orderId) {
     uniformEditingOrder = order;
     uniformAmountManuallyEdited = true;
     document.getElementById('uniform-order-id').value = order.id;
-    document.getElementById('uniform-form-title').textContent = 'Editar pedido';
-    document.getElementById('uniform-cancel-edit').hidden = false;
+    document.getElementById('uniform-form-title').textContent = 'Editar pedido de uniforme';
     document.getElementById('uniform-save-button').innerHTML = `${adminIcon('save')} Guardar cambios`;
 
     const bothColorBtn = document.querySelector('[data-uniform-color="ambos"]');
@@ -646,6 +776,7 @@ function startUniformEdit(orderId) {
     selectUniformType(order.uniform_type, false);
     selectUniformColor(order.color_variant, false);
     selectUniformSize(extractUniformSize(order));
+    selectUniformModalStatus(order.status || 'pendiente');
     document.getElementById('uniform-dorsal-name').value = order.dorsal_name || '';
     document.getElementById('uniform-dorsal-number').value = order.dorsal_number ?? '';
     document.getElementById('uniform-amount').value = Number(order.amount || 0).toFixed(2);
@@ -653,9 +784,8 @@ function startUniformEdit(orderId) {
     document.getElementById('uniform-notes').value = order.size ? (order.notes || '') : stripUniformSizeFromNotes(order.notes || '');
     updateUniformPaidUi();
     selectUniformStudent(order.student_id, true);
-    setUniformMobileView('form', { scroll: true });
     setUniformFormError();
-    document.getElementById('uniform-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    openUniformModal({ focusSearch: false });
 }
 
 async function saveUniformWithSizeFallback(editingId, rowsOrPayload, size, rawNotes) {
@@ -699,6 +829,7 @@ async function saveUniformOrder(event) {
     const dorsalNumberRaw = document.getElementById('uniform-dorsal-number').value;
     const dorsalNumber = dorsalNumberRaw === '' ? null : Number(dorsalNumberRaw);
     const rawNotes = document.getElementById('uniform-notes').value.trim() || null;
+    const editStatus = document.getElementById('uniform-edit-status')?.value || 'pendiente';
 
     if (!uniformSelectedStudent) {
         setUniformFormError('Busca al alumno y presiona “Elegir” antes de guardar.');
@@ -753,7 +884,7 @@ async function saveUniformOrder(event) {
     } else {
         const singleColor = color === 'rojo_azul' ? 'rojo_azul' : 'salmon_granate';
         writePayload = editingId
-            ? { ...basePayload, color_variant: singleColor, amount }
+            ? { ...basePayload, color_variant: singleColor, amount, status: editStatus }
             : { ...basePayload, color_variant: singleColor, amount, status: 'pendiente' };
     }
 
@@ -776,9 +907,12 @@ async function saveUniformOrder(event) {
             showToast('Pedido de uniforme registrado.');
         }
 
-        resetUniformForm();
+        const targetPanel = editingId
+            ? (uniformActivePanel === 'all' || uniformActivePanel === 'unpaid' ? uniformActivePanel : editStatus)
+            : 'pendiente';
+        closeUniformModal({ reset: true });
+        setUniformActivePanel(targetPanel, { render: false, userInitiated: true });
         await loadUniformes();
-        setUniformMobileView('list', { scroll: true });
     } catch (error) {
         console.error('Error guardando uniforme:', error);
         setUniformFormError(uniformErrorMessage(error));
@@ -865,28 +999,29 @@ function toggleSupplierPreview() {
 async function markBatchAsMaking() {
     const batchOrders = getUniformBatchOrders();
     if (!batchOrders.length) {
-        showToast('No hay pedidos pendientes seleccionados para pasar a confección.', 'error');
+        showToast('No hay pedidos «Por pedir» para pasar a taller.', 'error');
+        return;
+    }
+    const ids = batchOrders.map(order => order.id);
+    const noteExtra = ids.length < UNIFORM_BATCH_MIN
+        ? `\n(Aviso: llevas ${ids.length}, el mínimo sugerido es ${UNIFORM_BATCH_MIN}).`
+        : '';
+    if (!confirm(`¿Pasar ${ids.length} ${ids.length === 1 ? 'pedido' : 'pedidos'} a «En taller»?${noteExtra}`)) {
         return;
     }
 
-    const confirmText = batchOrders.length < UNIFORM_BATCH_MIN
-        ? `Solo hay ${batchOrders.length} ${batchOrders.length === 1 ? 'pedido' : 'prendas'} en el lote (el mínimo recomendado es ${UNIFORM_BATCH_MIN}). ¿Pasar de todos modos a "En taller"?`
-        : `¿Confirmas pasar ${batchOrders.length} pedidos del lote a estado "En taller"?`;
-    if (!window.confirm(confirmText)) return;
-
-    const ids = batchOrders.map(order => order.id);
+    const nowIso = new Date().toISOString();
     const btn = document.getElementById('uniform-mark-making-btn');
     if (btn) btn.disabled = true;
 
     try {
-        const nowIso = new Date().toISOString();
+        let usedFallback = false;
         let response = await window.supabaseClient
             .from('uniform_orders')
             .update({ status: 'en_confeccion', supplier_batch_at: nowIso })
             .in('id', ids)
             .select();
 
-        let usedFallback = false;
         if (response.error && isMissingUniformColumnError(response.error, 'supplier_batch_at')) {
             usedFallback = true;
             response = await window.supabaseClient
@@ -928,20 +1063,13 @@ function openUniformStudentProfile(studentId) {
     showToast('La ficha del alumno no está disponible.', 'error');
 }
 
-function setUniformFilter(kind, value) {
-    uniformFilters[kind] = value;
-    const config = {
-        color: { selector: '[data-uniform-color-filter]', dataKey: 'uniformColorFilter' },
-        status: { selector: '[data-uniform-status-filter]', dataKey: 'uniformStatusFilter' },
-        payment: { selector: '[data-uniform-payment-filter]', dataKey: 'uniformPaymentFilter' }
-    }[kind];
-    if (config) {
-        document.querySelectorAll(config.selector).forEach(button => {
-            const selected = button.dataset[config.dataKey] === value;
-            button.classList.toggle('is-active', selected);
-            button.setAttribute('aria-pressed', String(selected));
-        });
-    }
+function setUniformColorFilter(value) {
+    uniformFilters.color = value;
+    document.querySelectorAll('[data-uniform-color-filter]').forEach(button => {
+        const selected = button.dataset.uniformColorFilter === value;
+        button.classList.toggle('is-active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
     renderUniformOrders();
 }
 
@@ -949,6 +1077,7 @@ function initUniformesUi() {
     if (uniformUiInitialized || !document.getElementById('uniform-form')) return;
     uniformUiInitialized = true;
 
+    const modal = document.getElementById('uniform-modal');
     const form = document.getElementById('uniform-form');
     const studentSearch = document.getElementById('uniform-student-search');
     const orderList = document.getElementById('uniform-orders-list');
@@ -957,6 +1086,20 @@ function initUniformesUi() {
     form.addEventListener('submit', saveUniformOrder);
     amountInput?.addEventListener('input', () => {
         uniformAmountManuallyEdited = true;
+    });
+
+    document.getElementById('uniform-new-button')?.addEventListener('click', () => {
+        resetUniformForm();
+        openUniformModal({ focusSearch: true });
+    });
+    document.getElementById('uniform-modal-close')?.addEventListener('click', () => closeUniformModal());
+    document.getElementById('uniform-modal-cancel')?.addEventListener('click', () => closeUniformModal());
+    modal?.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeUniformModal();
+    });
+    modal?.addEventListener('click', (event) => {
+        if (event.target === modal) closeUniformModal();
     });
 
     studentSearch.addEventListener('focus', () => {
@@ -979,20 +1122,21 @@ function initUniformesUi() {
     document.querySelectorAll('[data-uniform-size]').forEach(button => button.addEventListener('click', () => selectUniformSize(button.dataset.uniformSize)));
     document.getElementById('uniform-size')?.addEventListener('change', event => selectUniformSize(event.target.value));
     document.querySelectorAll('[data-uniform-color]').forEach(button => button.addEventListener('click', () => selectUniformColor(button.dataset.uniformColor, true)));
+    document.querySelectorAll('[data-uniform-modal-status]').forEach(button => button.addEventListener('click', () => selectUniformModalStatus(button.dataset.uniformModalStatus)));
+    document.getElementById('uniform-edit-status')?.addEventListener('change', event => selectUniformModalStatus(event.target.value));
     document.getElementById('uniform-is-paid').addEventListener('change', updateUniformPaidUi);
-    document.getElementById('uniform-cancel-edit').addEventListener('click', () => resetUniformForm());
-    document.getElementById('uniform-new-button').addEventListener('click', () => {
-        setUniformMobileView('form', { scroll: true });
-        resetUniformForm({ focus: true });
-    });
-    document.getElementById('uniform-refresh').addEventListener('click', loadUniformes);
 
+    document.getElementById('uniform-refresh')?.addEventListener('click', loadUniformes);
     document.getElementById('uniform-copy-supplier-btn')?.addEventListener('click', copySupplierMessage);
     document.getElementById('uniform-wa-supplier-btn')?.addEventListener('click', sendSupplierWhatsApp);
     document.getElementById('uniform-toggle-preview-btn')?.addEventListener('click', toggleSupplierPreview);
     document.getElementById('uniform-mark-making-btn')?.addEventListener('click', markBatchAsMaking);
 
-    document.getElementById('uniform-order-search').addEventListener('input', event => {
+    document.querySelectorAll('[data-uniform-panel]').forEach(button => {
+        button.addEventListener('click', () => setUniformActivePanel(button.dataset.uniformPanel, { render: true, userInitiated: true }));
+    });
+
+    document.getElementById('uniform-order-search')?.addEventListener('input', event => {
         uniformFilters.query = event.target.value;
         renderUniformOrders();
     });
@@ -1000,15 +1144,9 @@ function initUniformesUi() {
         uniformFilters.sede = event.target.value;
         renderUniformOrders();
     });
-    document.querySelectorAll('[data-uniform-color-filter]').forEach(button => button.addEventListener('click', () => setUniformFilter('color', button.dataset.uniformColorFilter)));
-    document.querySelectorAll('[data-uniform-status-filter]').forEach(button => button.addEventListener('click', () => setUniformFilter('status', button.dataset.uniformStatusFilter)));
-    document.querySelectorAll('[data-uniform-payment-filter]').forEach(button => button.addEventListener('click', () => setUniformFilter('payment', button.dataset.uniformPaymentFilter)));
-    document.querySelectorAll('[data-uniform-mobile-view]').forEach(button => button.addEventListener('click', () => {
-        setUniformMobileView(button.dataset.uniformMobileView);
-        if (button.dataset.uniformMobileView === 'form' && !uniformEditingOrder) {
-            window.setTimeout(() => document.getElementById('uniform-student-search')?.focus(), 80);
-        }
-    }));
+    document.querySelectorAll('[data-uniform-color-filter]').forEach(button => {
+        button.addEventListener('click', () => setUniformColorFilter(button.dataset.uniformColorFilter));
+    });
 
     document.getElementById('uniform-results-count')?.addEventListener('click', event => {
         if (event.target.closest('[data-uniform-clear-batch]')) {
@@ -1059,14 +1197,8 @@ function initUniformesUi() {
         }
     });
 
-    document.addEventListener('click', event => {
-        if (!event.target.closest('.uniform-form-card') && !uniformSelectedStudent) {
-            document.getElementById('uniform-student-results').innerHTML = '';
-        }
-    });
-
     resetUniformForm();
-    setUniformMobileView('list');
+    setUniformActivePanel('pendiente', { render: false });
 }
 
 window.loadUniformes = loadUniformes;

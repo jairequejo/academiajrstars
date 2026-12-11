@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../css/theme.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin.css?v=20261210a">
-  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261210a">
+  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261210d">
   <link rel="stylesheet" href="../css/inscripcion.css?v=20261210a">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261210a">
   <meta name="theme-color" content="#E30D13">
@@ -575,20 +575,42 @@
             <div>
               <span class="uniform-eyebrow">Pedidos de la academia</span>
               <h1 id="uniform-title">Uniformes</h1>
-              <p>Registra cada pedido, controla la confección y confirma la entrega y el pago.</p>
+              <p>Crea el pedido desde el botón amarillo y controla cada etapa en paneles separados.</p>
             </div>
-            <button class="uniform-new-button" id="uniform-new-button" type="button">
-              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#plus"></use></svg>
-              Nuevo pedido
-            </button>
+            <div class="uniform-hero-actions">
+              <button class="uniform-new-button" id="uniform-new-button" type="button">
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#plus"></use></svg>
+                Nuevo pedido
+              </button>
+              <button class="uniform-refresh-button" id="uniform-refresh" type="button" aria-label="Actualizar pedidos" title="Actualizar pedidos">
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#refresh"></use></svg>
+                <span>Actualizar</span>
+              </button>
+            </div>
           </header>
 
-          <div class="uniform-metrics" aria-label="Resumen de pedidos de uniformes">
-            <article><span>Por iniciar</span><strong id="uniform-metric-pending">0</strong></article>
-            <article class="is-making"><span>En confección</span><strong id="uniform-metric-making">0</strong></article>
-            <article class="is-delivered"><span>Entregados</span><strong id="uniform-metric-delivered">0</strong></article>
-            <article class="is-unpaid"><span>Sin pagar</span><strong id="uniform-metric-unpaid">0</strong></article>
-          </div>
+          <nav class="uniform-stage-tabs" id="uniform-stage-tabs" role="tablist" aria-label="Paneles de pedidos de uniformes">
+            <button class="uniform-stage-tab is-active" type="button" role="tab" aria-selected="true" data-uniform-panel="pendiente">
+              <span>Por pedir</span>
+              <strong id="uniform-metric-pending">0</strong>
+            </button>
+            <button class="uniform-stage-tab is-making" type="button" role="tab" aria-selected="false" data-uniform-panel="en_confeccion">
+              <span>En taller</span>
+              <strong id="uniform-metric-making">0</strong>
+            </button>
+            <button class="uniform-stage-tab is-delivered" type="button" role="tab" aria-selected="false" data-uniform-panel="entregado">
+              <span>Entregados</span>
+              <strong id="uniform-metric-delivered">0</strong>
+            </button>
+            <button class="uniform-stage-tab is-unpaid" type="button" role="tab" aria-selected="false" data-uniform-panel="unpaid">
+              <span>Sin pagar</span>
+              <strong id="uniform-metric-unpaid">0</strong>
+            </button>
+            <button class="uniform-stage-tab is-all" type="button" role="tab" aria-selected="false" data-uniform-panel="all">
+              <span>Todos</span>
+              <strong id="uniform-metric-all">0</strong>
+            </button>
+          </nav>
 
           <section class="uniform-batch-banner" id="uniform-batch-banner" aria-labelledby="uniform-batch-title">
             <div class="uniform-batch-top">
@@ -605,7 +627,7 @@
               <button type="button" class="btn btn-outline" id="uniform-copy-supplier-btn">Copiar pedido</button>
               <button type="button" class="btn uniform-batch-wa-btn" id="uniform-wa-supplier-btn">Enviar por WhatsApp</button>
               <button type="button" class="btn btn-outline" id="uniform-toggle-preview-btn" aria-expanded="false" aria-controls="uniform-supplier-preview-box">Ver mensaje</button>
-              <button type="button" class="btn btn-gold" id="uniform-mark-making-btn">Pasar a confección</button>
+              <button type="button" class="btn btn-gold" id="uniform-mark-making-btn">Pasar a taller</button>
             </div>
             <div class="uniform-supplier-preview-box" id="uniform-supplier-preview-box" hidden>
               <label for="uniform-supplier-preview">Mensaje listo para el proveedor</label>
@@ -613,159 +635,36 @@
             </div>
           </section>
 
-          <nav class="uniform-mobile-tabs" aria-label="Vistas de uniformes">
-            <button class="is-active" type="button" data-uniform-mobile-view="list" aria-pressed="true">
-              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg>
-              Ver pedidos
-            </button>
-            <button type="button" data-uniform-mobile-view="form" aria-pressed="false">
-              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#plus"></use></svg>
-              Registrar
-            </button>
-          </nav>
-
-          <div class="uniform-layout">
-            <form class="uniform-form-card" id="uniform-form" novalidate>
-              <input id="uniform-order-id" type="hidden">
-              <input id="uniform-student-id" type="hidden">
-
-              <div class="uniform-card-heading">
-                <span class="uniform-step-number">1</span>
-                <div><h2 id="uniform-form-title">Nuevo pedido</h2><p>Primero busca y selecciona al alumno.</p></div>
-              </div>
-
-              <label class="uniform-field uniform-field--wide" for="uniform-student-search">
-                <span>Alumno matriculado</span>
-                <div class="uniform-search-box">
-                  <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
-                  <input id="uniform-student-search" type="search" placeholder="Nombre, código o DNI" autocomplete="off" aria-controls="uniform-student-results">
-                </div>
-              </label>
-              <div class="uniform-student-results" id="uniform-student-results" aria-live="polite"></div>
-              <div class="uniform-selected-student" id="uniform-selected-student" hidden>
-                <span class="uniform-selected-check"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#check"></use></svg></span>
-                <div><strong id="uniform-selected-name"></strong><small id="uniform-selected-meta"></small></div>
-                <button type="button" id="uniform-change-student">Cambiar</button>
-              </div>
-
-              <div class="uniform-section-title"><span class="uniform-step-number">2</span><div><h3>¿Qué prendas necesita?</h3><p>El precio sugerido se puede modificar.</p></div></div>
-              <div class="uniform-type-grid" role="radiogroup" aria-label="Tipo de uniforme">
-                <button class="uniform-type-option is-selected" type="button" data-uniform-type="completo" data-price="60" role="radio" aria-checked="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg><strong>Completo</strong><span>Polo + short + medias</span><b>S/ 60</b></button>
-                <button class="uniform-type-option" type="button" data-uniform-type="polo" data-price="40" role="radio" aria-checked="false"><strong>Polo</strong><span>Solo camiseta</span><b>S/ 40</b></button>
-                <button class="uniform-type-option" type="button" data-uniform-type="short" data-price="20" role="radio" aria-checked="false"><strong>Short</strong><span>Solo pantalón corto</span><b>S/ 20</b></button>
-                <button class="uniform-type-option" type="button" data-uniform-type="medias" data-price="10" role="radio" aria-checked="false"><strong>Medias</strong><span>Solo calcetines</span><b>S/ 10</b></button>
-              </div>
-              <input id="uniform-type" type="hidden" value="completo">
-
-              <div class="uniform-fields-row">
-                <label class="uniform-field" for="uniform-dorsal-name"><span>Nombre en el dorsal</span><input id="uniform-dorsal-name" type="text" maxlength="30" placeholder="Ej. YAIR"><small id="uniform-dorsal-name-help">Se imprimirá en el polo.</small></label>
-                <label class="uniform-field" for="uniform-dorsal-number"><span>Número del dorsal</span><input id="uniform-dorsal-number" type="number" min="0" max="99" inputmode="numeric" placeholder="10"><small id="uniform-dorsal-number-help">Número entre 0 y 99.</small></label>
-                <label class="uniform-field uniform-price-field" for="uniform-amount"><span>Precio acordado</span><div><b>S/</b><input id="uniform-amount" type="number" min="0" step="0.50" value="60.00" inputmode="decimal"></div><small>Puedes editar el precio.</small></label>
-              </div>
-
-              <div class="uniform-size-block">
-                <span class="uniform-size-label">Talla del uniforme</span>
-                <select class="inscripcion-sr-control" id="uniform-size" tabindex="-1" aria-label="Talla del uniforme">
-                  <option value="">Sin talla</option>
-                  <option value="6">6</option>
-                  <option value="8">8</option>
-                  <option value="10">10</option>
-                  <option value="12">12</option>
-                  <option value="14">14</option>
-                  <option value="16">16</option>
-                  <option value="S">S</option>
-                  <option value="M">M</option>
-                  <option value="L">L</option>
-                  <option value="XL">XL</option>
-                </select>
-                <div class="uniform-size-grid" role="radiogroup" aria-label="Talla del uniforme">
-                  <button type="button" class="uniform-size-chip" data-uniform-size="6" role="radio" aria-checked="false">6</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="8" role="radio" aria-checked="false">8</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="10" role="radio" aria-checked="false">10</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="12" role="radio" aria-checked="false">12</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="14" role="radio" aria-checked="false">14</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="16" role="radio" aria-checked="false">16</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="S" role="radio" aria-checked="false">S</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="M" role="radio" aria-checked="false">M</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="L" role="radio" aria-checked="false">L</button>
-                  <button type="button" class="uniform-size-chip" data-uniform-size="XL" role="radio" aria-checked="false">XL</button>
-                </div>
-              </div>
-
-              <div class="uniform-section-title"><span class="uniform-step-number">3</span><div><h3>Elige los colores</h3><p>Toca la combinación solicitada.</p></div></div>
-              <div class="uniform-color-grid" role="radiogroup" aria-label="Colores del uniforme">
-                <button class="uniform-color-option is-selected" type="button" data-uniform-color="salmon_granate" role="radio" aria-checked="true"><span class="uniform-color-swatch is-salmon"></span><strong>Salmón y granate</strong><small>Modelo salmón</small></button>
-                <button class="uniform-color-option" type="button" data-uniform-color="rojo_azul" role="radio" aria-checked="false"><span class="uniform-color-swatch is-red-blue"></span><strong>Rojo y azul</strong><small>Modelo clásico</small></button>
-                <button class="uniform-color-option" type="button" data-uniform-color="ambos" role="radio" aria-checked="false"><span class="uniform-color-swatch is-both"></span><strong>Ambos (Salmón + Rojo)</strong><small>2 juegos · doble precio</small></button>
-              </div>
-              <input id="uniform-color" type="hidden" value="salmon_granate">
-
-              <div class="uniform-section-title"><span class="uniform-step-number">4</span><div><h3>Confirma el pago</h3><p>Puedes cambiarlo después desde el pedido.</p></div></div>
-              <label class="uniform-paid-toggle" for="uniform-is-paid">
-                <input id="uniform-is-paid" type="checkbox">
-                <span class="uniform-paid-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg></span>
-                <span><strong id="uniform-paid-label">Pendiente de pago</strong><small id="uniform-paid-help">Todavía no se recibió el dinero.</small></span>
-                <b aria-hidden="true"></b>
-              </label>
-
-              <label class="uniform-field uniform-field--wide" for="uniform-notes"><span>Observación <em>(opcional)</em></span><textarea id="uniform-notes" rows="2" maxlength="300" placeholder="Ej. Entregar antes del campeonato"></textarea></label>
-
-              <div class="uniform-form-actions">
-                <button class="uniform-cancel-button" id="uniform-cancel-edit" type="button" hidden>Cancelar edición</button>
-                <button class="uniform-save-button" id="uniform-save-button" type="submit">
-                  <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#save"></use></svg>
-                  Guardar pedido
-                </button>
-              </div>
-              <p class="uniform-form-error" id="uniform-form-error" role="alert" hidden></p>
-            </form>
-
-            <section class="uniform-orders-panel" aria-labelledby="uniform-orders-title">
-              <div class="uniform-orders-heading">
-                <div><span>Seguimiento</span><h2 id="uniform-orders-title">Pedidos registrados</h2></div>
-                <button id="uniform-refresh" type="button" aria-label="Actualizar pedidos"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#refresh"></use></svg></button>
-              </div>
-              <div class="uniform-list-search">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
-                <input id="uniform-order-search" type="search" placeholder="Alumno, DNI o dorsal" autocomplete="off">
-              </div>
-              <div class="uniform-filter-block">
-                <label for="uniform-filter-sede">Sede</label>
-                <select class="select-jr select-sm" id="uniform-filter-sede" data-admin-sede data-sede-placeholder="Todas las sedes">
-                  <option value="">Todas las sedes</option>
-                </select>
-              </div>
-              <div class="uniform-filter-block">
-                <span>Color</span>
-                <div class="uniform-filter-row" role="group" aria-label="Filtrar por color">
-                  <button class="is-active" type="button" data-uniform-color-filter="all">Todos</button>
-                  <button type="button" data-uniform-color-filter="salmon_granate">Salmón y granate</button>
-                  <button type="button" data-uniform-color-filter="rojo_azul">Rojo y azul</button>
-                </div>
-              </div>
-              <div class="uniform-filter-block">
-                <span>Estado</span>
-                <div class="uniform-filter-row" role="group" aria-label="Filtrar por estado">
-                  <button class="is-active" type="button" data-uniform-status-filter="all">Todos</button>
-                  <button type="button" data-uniform-status-filter="pendiente">Pendientes</button>
-                  <button type="button" data-uniform-status-filter="en_confeccion">En confección</button>
-                  <button type="button" data-uniform-status-filter="entregado">Entregados</button>
-                </div>
-              </div>
-              <div class="uniform-filter-block">
-                <span>Pago</span>
-                <div class="uniform-filter-row" role="group" aria-label="Filtrar por pago">
-                  <button class="is-active" type="button" data-uniform-payment-filter="all">Todos</button>
-                  <button type="button" data-uniform-payment-filter="unpaid">Sin pagar</button>
-                  <button type="button" data-uniform-payment-filter="paid">Pagados</button>
-                </div>
+          <section class="uniform-orders-panel" aria-labelledby="uniform-orders-title">
+            <div class="uniform-orders-heading">
+              <div>
+                <span id="uniform-panel-eyebrow">Seguimiento</span>
+                <h2 id="uniform-orders-title">Pedidos por pedir al proveedor</h2>
               </div>
               <p class="uniform-results-count" id="uniform-results-count" role="status"></p>
-              <div class="uniform-orders-list" id="uniform-orders-list" aria-live="polite">
-                <div class="uniform-state">Abre esta sección para cargar los pedidos.</div>
+            </div>
+
+            <div class="uniform-toolbar">
+              <div class="uniform-list-search">
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
+                <input id="uniform-order-search" type="search" placeholder="Buscar alumno, DNI, talla o dorsal" autocomplete="off">
               </div>
-            </section>
-          </div>
+
+              <select class="select-jr select-sm" id="uniform-filter-sede" aria-label="Filtrar por sede" data-admin-sede data-sede-placeholder="Todas las sedes">
+                <option value="">Todas las sedes</option>
+              </select>
+
+              <div class="uniform-filter-row" role="group" aria-label="Filtrar por color">
+                <button class="is-active" type="button" data-uniform-color-filter="all" aria-pressed="true">Todos los colores</button>
+                <button type="button" data-uniform-color-filter="salmon_granate" aria-pressed="false">Salmón y granate</button>
+                <button type="button" data-uniform-color-filter="rojo_azul" aria-pressed="false">Rojo y azul</button>
+              </div>
+            </div>
+
+            <div class="uniform-orders-list" id="uniform-orders-list" aria-live="polite">
+              <div class="uniform-state">Abre esta sección para cargar los pedidos.</div>
+            </div>
+          </section>
         </section>
       </div>
 
@@ -1361,6 +1260,141 @@
       <footer class="alumno-dialog-footer">
         <button type="button" class="btn btn-outline" id="estado-confirm-cancel" autofocus>Cancelar</button>
         <button type="submit" class="btn btn-danger-soft" id="estado-confirm-submit" disabled>Sí, desactivar alumno</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="uniform-modal" class="alumno-dialog uniform-modal" aria-labelledby="uniform-form-title">
+    <form class="uniform-form-card" id="uniform-form" novalidate>
+      <input id="uniform-order-id" type="hidden">
+      <input id="uniform-student-id" type="hidden">
+      <input id="uniform-type" type="hidden" value="completo">
+      <input id="uniform-color" type="hidden" value="salmon_granate">
+
+      <header class="alumno-dialog-header uniform-modal-header">
+        <div>
+          <p class="ficha-eyebrow">JR Stars · Uniformes</p>
+          <h2 id="uniform-form-title">Nuevo pedido de uniforme</h2>
+        </div>
+        <button type="button" class="alumno-dialog-close" id="uniform-modal-close" aria-label="Cerrar pedido">
+          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+        </button>
+      </header>
+
+      <div class="alumno-dialog-content uniform-modal-body">
+        <div class="uniform-section-title uniform-section-title--first">
+          <span class="uniform-step-number">1</span>
+          <div><h3>¿Para qué alumno es?</h3><p>Busca por nombre, código o DNI y toca Elegir.</p></div>
+        </div>
+
+        <label class="uniform-field" for="uniform-student-search">
+          <span>Alumno matriculado</span>
+          <div class="uniform-search-box">
+            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
+            <input id="uniform-student-search" type="search" placeholder="Nombre, código o DNI" autocomplete="off" aria-controls="uniform-student-results">
+          </div>
+        </label>
+        <div class="uniform-student-results" id="uniform-student-results" aria-live="polite"></div>
+        <div class="uniform-selected-student" id="uniform-selected-student" hidden>
+          <span class="uniform-selected-check"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#check"></use></svg></span>
+          <div><strong id="uniform-selected-name"></strong><small id="uniform-selected-meta"></small></div>
+          <button type="button" id="uniform-change-student">Cambiar</button>
+        </div>
+
+        <div class="uniform-section-title">
+          <span class="uniform-step-number">2</span>
+          <div><h3>Modelo y talla</h3><p>Elige el color del uniforme y la talla del jugador.</p></div>
+        </div>
+
+        <div class="uniform-color-grid" role="radiogroup" aria-label="Colores del uniforme">
+          <button class="uniform-color-option is-selected" type="button" data-uniform-color="salmon_granate" role="radio" aria-checked="true"><span class="uniform-color-swatch is-salmon"></span><strong>Salmón y granate</strong><small>Modelo salmón</small></button>
+          <button class="uniform-color-option" type="button" data-uniform-color="rojo_azul" role="radio" aria-checked="false"><span class="uniform-color-swatch is-red-blue"></span><strong>Rojo y azul</strong><small>Modelo clásico</small></button>
+          <button class="uniform-color-option" type="button" data-uniform-color="ambos" role="radio" aria-checked="false"><span class="uniform-color-swatch is-both"></span><strong>Ambos (Salmón + Rojo)</strong><small>Crea 2 pedidos · doble precio</small></button>
+        </div>
+
+        <div class="uniform-size-block">
+          <span class="uniform-size-label">Talla del uniforme</span>
+          <select class="inscripcion-sr-control" id="uniform-size" tabindex="-1" aria-label="Talla del uniforme">
+            <option value="">Sin talla</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+            <option value="10">10</option>
+            <option value="12">12</option>
+            <option value="14">14</option>
+            <option value="16">16</option>
+            <option value="S">S</option>
+            <option value="M">M</option>
+            <option value="L">L</option>
+            <option value="XL">XL</option>
+          </select>
+          <div class="uniform-size-grid" role="radiogroup" aria-label="Talla del uniforme">
+            <button type="button" class="uniform-size-chip" data-uniform-size="6" role="radio" aria-checked="false">6</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="8" role="radio" aria-checked="false">8</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="10" role="radio" aria-checked="false">10</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="12" role="radio" aria-checked="false">12</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="14" role="radio" aria-checked="false">14</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="16" role="radio" aria-checked="false">16</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="S" role="radio" aria-checked="false">S</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="M" role="radio" aria-checked="false">M</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="L" role="radio" aria-checked="false">L</button>
+            <button type="button" class="uniform-size-chip" data-uniform-size="XL" role="radio" aria-checked="false">XL</button>
+          </div>
+        </div>
+
+        <div class="uniform-section-title">
+          <span class="uniform-step-number">3</span>
+          <div><h3>Prendas, dorsal y precio</h3><p>El precio sugerido se puede editar si hay descuento.</p></div>
+        </div>
+
+        <div class="uniform-type-grid" role="radiogroup" aria-label="Tipo de uniforme">
+          <button class="uniform-type-option is-selected" type="button" data-uniform-type="completo" data-price="60" role="radio" aria-checked="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg><strong>Completo</strong><span>Polo + short + medias</span><b>S/ 60</b></button>
+          <button class="uniform-type-option" type="button" data-uniform-type="polo" data-price="40" role="radio" aria-checked="false"><strong>Polo</strong><span>Solo camiseta</span><b>S/ 40</b></button>
+          <button class="uniform-type-option" type="button" data-uniform-type="short" data-price="20" role="radio" aria-checked="false"><strong>Short</strong><span>Solo pantalón corto</span><b>S/ 20</b></button>
+          <button class="uniform-type-option" type="button" data-uniform-type="medias" data-price="10" role="radio" aria-checked="false"><strong>Medias</strong><span>Solo calcetines</span><b>S/ 10</b></button>
+        </div>
+
+        <div class="uniform-fields-row">
+          <label class="uniform-field" for="uniform-dorsal-name"><span>Nombre en el dorsal</span><input id="uniform-dorsal-name" type="text" maxlength="30" placeholder="Ej. YAIR"><small id="uniform-dorsal-name-help">Se imprimirá en el polo.</small></label>
+          <label class="uniform-field" for="uniform-dorsal-number"><span>Número del dorsal</span><input id="uniform-dorsal-number" type="number" min="0" max="99" inputmode="numeric" placeholder="10"><small id="uniform-dorsal-number-help">Número entre 0 y 99.</small></label>
+          <label class="uniform-field uniform-price-field" for="uniform-amount"><span>Precio acordado</span><div><b>S/</b><input id="uniform-amount" type="number" min="0" step="0.50" value="60.00" inputmode="decimal"></div><small>Puedes editar el precio.</small></label>
+        </div>
+
+        <div class="uniform-section-title">
+          <span class="uniform-step-number">4</span>
+          <div><h3>Pago y detalles</h3><p>También puedes marcar el pago más adelante.</p></div>
+        </div>
+
+        <label class="uniform-paid-toggle" for="uniform-is-paid">
+          <input id="uniform-is-paid" type="checkbox">
+          <span class="uniform-paid-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg></span>
+          <span><strong id="uniform-paid-label">Pendiente de pago</strong><small id="uniform-paid-help">Todavía no se recibió el dinero.</small></span>
+          <b aria-hidden="true"></b>
+        </label>
+
+        <div class="uniform-edit-status-wrap" id="uniform-edit-status-wrap" hidden>
+          <span class="uniform-size-label">Etapa del pedido</span>
+          <select class="inscripcion-sr-control" id="uniform-edit-status" tabindex="-1" aria-label="Etapa del pedido">
+            <option value="pendiente">Por pedir</option>
+            <option value="en_confeccion">En taller</option>
+            <option value="entregado">Entregado</option>
+          </select>
+          <div class="uniform-modal-status-grid" role="radiogroup" aria-label="Etapa del pedido">
+            <button type="button" class="uniform-modal-status-btn is-selected" data-uniform-modal-status="pendiente" role="radio" aria-checked="true">Por pedir</button>
+            <button type="button" class="uniform-modal-status-btn" data-uniform-modal-status="en_confeccion" role="radio" aria-checked="false">En taller</button>
+            <button type="button" class="uniform-modal-status-btn" data-uniform-modal-status="entregado" role="radio" aria-checked="false">Entregado</button>
+          </div>
+        </div>
+
+        <label class="uniform-field uniform-field--wide" for="uniform-notes"><span>Observación <em>(opcional)</em></span><textarea id="uniform-notes" rows="2" maxlength="300" placeholder="Ej. Entregar antes del campeonato"></textarea></label>
+        <p class="uniform-form-error" id="uniform-form-error" role="alert" hidden></p>
+      </div>
+
+      <footer class="alumno-dialog-footer uniform-modal-footer">
+        <button class="uniform-cancel-button" id="uniform-modal-cancel" type="button">Cancelar</button>
+        <button class="uniform-save-button" id="uniform-save-button" type="submit">
+          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#save"></use></svg>
+          Guardar pedido
+        </button>
       </footer>
     </form>
   </dialog>
@@ -2098,7 +2132,7 @@
   <script src="../js/inscripcion.js?v=20261210c"></script>
   <script src="../js/admin-configuracion.js?v=20261210a"></script>
   <script src="../js/admin-cobranzas.js?v=20261210c"></script>
-  <script src="../js/admin-uniformes.js?v=20261210c"></script>
+  <script src="../js/admin-uniformes.js?v=20261210d"></script>
 </body>
 
 </html>
