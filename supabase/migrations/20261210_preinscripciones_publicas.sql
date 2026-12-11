@@ -189,7 +189,10 @@ declare
   v_notes text := nullif(left(btrim(coalesce(p_data->>'notes', '')), 400), '');
   v_sede text := nullif(btrim(coalesce(p_data->>'sede', '')), '');
   v_group_id_raw text := nullif(btrim(coalesce(p_data->>'training_group_id', '')), '');
-  v_group public.training_groups;
+  v_group_id uuid;
+  v_group_day_pattern text;
+  v_group_turno text;
+  v_group_code text;
   v_group_sede text;
   v_horario text := nullif(btrim(coalesce(p_data->>'horario', '')), '');
   v_turno text := nullif(btrim(coalesce(p_data->>'turno', '')), '');
@@ -261,7 +264,8 @@ begin
   end if;
 
   if v_group_id_raw ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
-    select g.*, s.nombre into v_group, v_group_sede
+    select g.id, g.day_pattern, g.turno, g.code, s.nombre
+    into v_group_id, v_group_day_pattern, v_group_turno, v_group_code, v_group_sede
     from public.training_groups g
     join public.sedes s on s.id = g.sede_id
     where g.id = v_group_id_raw::uuid
@@ -269,9 +273,9 @@ begin
       and s.is_active is true;
     if found then
       v_sede := coalesce(v_sede, v_group_sede);
-      v_horario := coalesce(v_group.day_pattern, v_horario);
-      v_turno := coalesce(v_group.turno, v_turno);
-      v_grupo := coalesce(v_group.code, v_grupo);
+      v_horario := coalesce(v_group_day_pattern, v_horario);
+      v_turno := coalesce(v_group_turno, v_turno);
+      v_grupo := coalesce(v_group_code, v_grupo);
     end if;
   end if;
 
@@ -292,7 +296,7 @@ begin
   values (
     v_code, 'pendiente', v_first, v_last, v_full, v_dni, v_birth, v_cat,
     v_parent, v_phone, v_phone_alt, v_notes,
-    v_sede, v_horario, v_turno, v_grupo, v_group.id, v_promo,
+    v_sede, v_horario, v_turno, v_grupo, v_group_id, v_promo,
     v_uni_wants, v_uni_type, v_uni_color, v_uni_size, v_uni_dorsal_name, v_uni_dorsal_num,
     true, (v_voucher_img is not null), now()
   )
