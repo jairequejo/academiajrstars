@@ -41,6 +41,8 @@
   const content = form.querySelector('.inscripcion-content');
 
   const draftBanner = document.getElementById('inscripcion-draft-banner');
+  const prefillBanner = document.getElementById('inscripcion-prefill-banner');
+  const prefillText = document.getElementById('inscripcion-prefill-text');
   const clearDraftBtn = document.getElementById('inscripcion-clear-draft');
   const closeConfirm = document.getElementById('inscripcion-close-confirm');
   const confirmStayBtn = document.getElementById('inscripcion-confirm-stay');
@@ -984,6 +986,8 @@
 
   function applyDefaultValues({ keepPhoto = false } = {}) {
     closeDobPanel();
+    window._activePreinscripcionId = null;
+    if (prefillBanner) prefillBanner.hidden = true;
     if (!keepPhoto) window.inscripcionFoto?.reset();
     form.reset();
     uniformePagoManual = false;
@@ -1190,6 +1194,8 @@
   function openInscripcionDialog(triggerEl) {
     if (triggerEl) lastLauncher = triggerEl;
     if (dialog.open) return;
+    window._activePreinscripcionId = null;
+    if (prefillBanner) prefillBanner.hidden = true;
     populateBirthSelectors();
     showFormView();
     restoreDraftIfPresent();
@@ -1211,6 +1217,95 @@
     });
     renderStep();
   }
+
+  function openInscripcionWithPrefill(pre) {
+    if (!pre || dialog.open) return;
+    populateBirthSelectors();
+    showFormView();
+    applyDefaultValues({ keepPhoto: false });
+    window._activePreinscripcionId = pre.id || null;
+    if (draftBanner) draftBanner.hidden = true;
+    if (prefillBanner) {
+      if (prefillText) {
+        prefillText.textContent = `Solicitud ${pre.codigo || ''} cargada. Verifica con el DNI y confirma el pago en el paso 5.`;
+      }
+      prefillBanner.hidden = false;
+    }
+
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val !== undefined && val !== null) el.value = String(val);
+    };
+    setVal('a-nombres', pre.first_names || '');
+    setVal('a-apellidos', pre.last_names || '');
+    setVal('a-dni', pre.dni || '');
+    setVal('a-fecha-nacimiento', pre.fecha_nacimiento ? String(pre.fecha_nacimiento).slice(0, 10) : '');
+    setVal('a-apoderado', pre.parent_name || '');
+    setVal('a-telefono', pre.parent_phone || '');
+    setVal('a-telefono-alternativo', pre.parent_phone_secondary || '');
+    setVal('a-observacion', pre.notes || '');
+
+    syncBirthSelectorsFromInput({ preserveCategoria: Boolean(pre.categoria) });
+    if (pre.categoria) setVal('a-categoria', pre.categoria);
+
+    const uniWants = pre.uniform_wants ? 'si' : 'no';
+    setVal('a-uniforme-quiere', uniWants);
+    setVal('a-uniforme-color', pre.uniform_color || 'salmon_granate');
+    setVal('a-uniforme-talla', pre.uniform_size || '');
+    setVal('a-uniforme-tipo', pre.uniform_type || 'completo');
+    setVal('a-uniforme-nombre', pre.uniform_dorsal_name || '');
+    setVal('a-uniforme-numero', pre.uniform_dorsal_number != null ? String(pre.uniform_dorsal_number) : '');
+
+    step = 0;
+    maxReachedStep = panels.length - 1;
+    dialog.showModal();
+    document.body.classList.add('inscripcion-open');
+    syncMobileViewport();
+
+    Promise.allSettled([
+      window.inscripcionCatalogo?.load?.(),
+      window.adminSedes?.load?.(true)
+    ]).then(() => {
+      if (pre.sede) {
+        if (window.adminSedes?.setValue) window.adminSedes.setValue('a-sede', pre.sede);
+        else setVal('a-sede', pre.sede);
+        document.getElementById('a-sede')?.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (pre.horario) {
+        setVal('a-horario', pre.horario);
+        document.getElementById('a-horario')?.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (pre.turno) {
+        setVal('a-turno', pre.turno);
+        document.getElementById('a-turno')?.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (pre.grupo) {
+        setVal('a-grupo', pre.grupo);
+        document.getElementById('a-grupo')?.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (pre.promotion_id) {
+        const promoEl = document.getElementById('a-promocion');
+        if (promoEl && [...promoEl.options].some(o => o.value === pre.promotion_id)) {
+          promoEl.value = pre.promotion_id;
+          promoEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      syncUniformColorForPromotion();
+      if (!window.inscripcionCatalogo?.getPromotion?.()) {
+        syncUniformSuggestedPrice();
+      }
+      syncAllChoiceCards();
+      updateCategoriaUi();
+      updateUniformeUI();
+      syncQuickAmountButtons();
+      updateTotalSummary({ syncPaid: true });
+      syncPromoDorsalValues();
+      updatePromoDorsalBoxVisibility();
+      summary();
+      renderStep(false);
+    });
+  }
+  window.openInscripcionWithPrefill = openInscripcionWithPrefill;
 
   function attemptCloseDialog(event) {
     if (saving) {
@@ -1694,6 +1789,11 @@
         const result = window._lastInscripcionResult || {};
         result.photoDataUrl = window.inscripcionFoto?.getPhotoDataUrl?.() || '';
         const photoResult = await window.inscripcionFoto?.save(result.studentId);
+        if (window._activePreinscripcionId) {
+          await window.completeApprovedPreinscripcion?.(window._activePreinscripcionId, result.studentId);
+          window._activePreinscripcionId = null;
+        }
+        if (prefillBanner) prefillBanner.hidden = true;
         clearDraftStorage();
         applyDefaultValues({ keepPhoto: true });
         step = 0;

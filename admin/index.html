@@ -8,9 +8,9 @@
   <title>JR Stars — Admin Panel</title>
   <link rel="stylesheet" href="../css/theme.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261210a">
-  <link rel="stylesheet" href="../css/admin.css?v=20261210a">
+  <link rel="stylesheet" href="../css/admin.css?v=20261210e">
   <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261210d">
-  <link rel="stylesheet" href="../css/inscripcion.css?v=20261210a">
+  <link rel="stylesheet" href="../css/inscripcion.css?v=20261210e">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261210a">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
@@ -79,6 +79,11 @@
       <button type="button" class="sidebar-item" id="nav-alumnos" onclick="goTo('alumnos', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#users"></use></svg></span>
         <span>Alumnos</span>
+      </button>
+      <button type="button" class="sidebar-item" id="nav-preinscripciones" onclick="goTo('preinscripciones', event)">
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#clipboard"></use></svg></span>
+        <span>Solicitudes</span>
+        <span class="nav-badge" id="nav-preinscripciones-badge" hidden>0</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-cobranzas" onclick="goTo('cobranzas', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#cash"></use></svg></span>
@@ -163,6 +168,11 @@
                 <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#users"></use></svg></span>
                 <strong>Alumnos</strong>
                 <span>Ver lista, buscar y editar fichas</span>
+              </button>
+              <button type="button" class="inicio-quick-card" onclick="goTo('preinscripciones', event)">
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#clipboard"></use></svg></span>
+                <strong>Solicitudes</strong>
+                <span>Revisar DNI y aprobar matrículas web</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('cobranzas', event)">
                 <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#cash"></use></svg></span>
@@ -504,6 +514,45 @@
         </div>
 
         <div id="alumnos-list"></div>
+      </div>
+
+      <!-- ── SOLICITUDES DE PRE-INSCRIPCIÓN ── -->
+      <div class="page" id="page-preinscripciones">
+        <section class="pre-admin-shell" aria-labelledby="pre-admin-title">
+          <header class="cobranzas-hero pre-admin-hero">
+            <div>
+              <span class="cobranzas-eyebrow">Formulario web para padres</span>
+              <h1 id="pre-admin-title">Pre-inscripciones</h1>
+              <p>Comparte el link con las familias, valida el DNI en 5 segundos y matricula con 1 clic.</p>
+            </div>
+            <div class="pre-admin-hero-actions">
+              <button type="button" class="btn btn-gold" id="pre-copy-link-btn">Copiar link para padres</button>
+              <button type="button" class="btn btn-outline pre-wa-share-btn" id="pre-wa-link-btn">Enviar link por WhatsApp</button>
+              <button type="button" class="btn btn-outline" id="pre-refresh-btn">Actualizar</button>
+            </div>
+          </header>
+
+          <div class="cobranzas-tabs pre-admin-tabs" role="tablist" aria-label="Estado de solicitudes">
+            <button type="button" class="cobranzas-tab is-active" role="tab" aria-selected="true" data-pre-tab="pendiente">
+              <span>Por revisar</span>
+              <strong id="pre-count-pendiente">0</strong>
+            </button>
+            <button type="button" class="cobranzas-tab" role="tab" aria-selected="false" data-pre-tab="aprobada">
+              <span>Matriculados</span>
+              <strong id="pre-count-aprobada">0</strong>
+            </button>
+            <button type="button" class="cobranzas-tab" role="tab" aria-selected="false" data-pre-tab="rechazada">
+              <span>Rechazadas</span>
+              <strong id="pre-count-rechazada">0</strong>
+            </button>
+          </div>
+
+          <div class="pre-admin-toolbar">
+            <input type="search" class="input-jr" id="pre-search" placeholder="Buscar por código PRE-, nombre, DNI, apoderado o celular">
+          </div>
+
+          <div id="pre-list" class="pre-admin-list" aria-live="polite"></div>
+        </section>
       </div>
 
       <!-- ── CAJA / BATIDOS ── -->
@@ -1399,6 +1448,43 @@
     </form>
   </dialog>
 
+  <dialog id="preinscripcion-review-modal" class="alumno-dialog pre-review-modal" aria-labelledby="pre-review-title">
+    <header class="alumno-dialog-header">
+      <div>
+        <p class="ficha-eyebrow">JR Stars · Verificación de Solicitud</p>
+        <h2 id="pre-review-title">Revisar pre-inscripción</h2>
+      </div>
+      <button type="button" class="alumno-dialog-close" id="pre-review-close" aria-label="Cerrar revisión">
+        <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+      </button>
+    </header>
+    <div class="alumno-dialog-content">
+      <div class="pre-review-grid">
+        <div class="pre-review-media-col">
+          <span class="pre-review-col-label">Foto frontal del DNI (solo verificación)</span>
+          <p id="pre-review-dni-empty" class="pre-review-empty">Cargando foto del DNI…</p>
+          <img id="pre-review-dni-img" class="pre-review-img" alt="Foto del DNI del jugador" hidden>
+          <div id="pre-review-voucher-wrap" class="pre-review-voucher" hidden>
+            <span class="pre-review-col-label">Comprobante Yape / Plin adjunto</span>
+            <img id="pre-review-voucher-img" class="pre-review-img" alt="Comprobante de pago Yape o Plin">
+          </div>
+          <p class="pre-review-privacy-note">Al aprobar o rechazar, la imagen se elimina automáticamente de la base de datos.</p>
+        </div>
+        <div class="pre-review-data-col">
+          <span class="pre-review-col-label">Datos enviados por el apoderado</span>
+          <div id="pre-review-data" class="pre-review-data"></div>
+          <label class="form-label" for="pre-review-notes" style="margin-top:.85rem;display:block">Nota interna / motivo (opcional si rechazas)</label>
+          <input class="input-jr" id="pre-review-notes" type="text" maxlength="250" placeholder="Ej. DNI verificado / foto borrosa">
+        </div>
+      </div>
+    </div>
+    <footer class="alumno-dialog-footer pre-review-footer">
+      <button type="button" class="btn btn-outline pre-reject-btn" id="pre-review-reject">Rechazar</button>
+      <a class="btn btn-outline" id="pre-review-wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp al padre</a>
+      <button type="button" class="btn btn-red" id="pre-review-approve">Aprobar y pasar a Matrícula</button>
+    </footer>
+  </dialog>
+
   <dialog class="inscripcion-dialog" id="inscripcion-dialog" aria-labelledby="inscripcion-title" aria-describedby="inscripcion-subtitle">
     <div class="inscripcion-header">
       <div>
@@ -1407,6 +1493,10 @@
         <p class="inscripcion-subtitle" id="inscripcion-subtitle">Solo el nombre es obligatorio; lo demás puedes completarlo después.</p>
       </div>
       <button class="inscripcion-close" id="inscripcion-cerrar" type="button" aria-label="Cerrar registro"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#close"></use></svg></button>
+    </div>
+
+    <div class="inscripcion-draft-banner" id="inscripcion-prefill-banner" role="status" hidden>
+      <p id="inscripcion-prefill-text">Datos precargados desde pre-inscripción.</p>
     </div>
 
     <div class="inscripcion-draft-banner" id="inscripcion-draft-banner" role="status" hidden>
@@ -2125,14 +2215,15 @@
   <script src="../js/admin-sedes.js?v=20261210a"></script>
   <script src="../js/admin-select.js?v=20261210a"></script>
   <script src="../js/admin-excel.js?v=20261210a"></script>
-  <script src="../js/admin.js?v=20261210c"></script>
+  <script src="../js/admin.js?v=20261210e"></script>
   <script src="../js/alumno-ficha.js?v=20261210a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261210c"></script>
-  <script src="../js/inscripcion.js?v=20261210c"></script>
+  <script src="../js/inscripcion.js?v=20261210e"></script>
   <script src="../js/admin-configuracion.js?v=20261210a"></script>
   <script src="../js/admin-cobranzas.js?v=20261210c"></script>
   <script src="../js/admin-uniformes.js?v=20261210d"></script>
+  <script src="../js/admin-preinscripciones.js?v=20261210e"></script>
 </body>
 
 </html>

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#091D45">
+  <title>Pre-inscripción de Jugadores | Academia JR Stars Cajamarca</title>
+  <meta name="description" content="Envía los datos de tu hijo y la foto de verificación del DNI para agilizar su matrícula en JR Stars Cajamarca.">
+  <link rel="icon" href="../img/escudo-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../img/favicons/apple-touch-icon.png" sizes="180x180">
+  <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/preinscripcion.css?v=20261210e">
+  <script src="../js/lib/supabase-2.115.0.js"></script>
+  <script src="../js/supabaseClient.js"></script>
+</head>
+<body>
+  <a class="pre-skip" href="#pre-contenido">Saltar al formulario</a>
+
+  <header class="pre-header">
+    <a class="pre-brand" href="../">
+      <img src="../img/escudo-ui.webp" alt="Escudo JR Stars" width="42" height="52" decoding="async">
+      <span class="pre-brand-copy">
+        <strong>JR STARS</strong>
+        <small>Academia de fútbol</small>
+      </span>
+    </a>
+    <nav class="pre-nav" aria-label="Enlaces públicos">
+      <a href="../">Inicio</a>
+      <a href="../portal/">Portal</a>
+      <a class="pre-header-wa" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20tengo%20una%20consulta%20sobre%20la%20pre-inscripci%C3%B3n%20en%20JR%20Stars." target="_blank" rel="noopener noreferrer">Escríbenos</a>
+    </nav>
+  </header>
+
+  <main id="pre-contenido">
+    <section class="pre-hero">
+      <div class="pre-hero-inner">
+        <span class="pre-hero-tag">PRE-INSCRIPCIÓN EN LÍNEA · CAJAMARCA</span>
+        <h1>ENVÍA LOS DATOS DE TU <span>CAMPEÓN.</span></h1>
+        <p class="pre-hero-lead">Completa este formulario en 2 minutos antes de ir a cancha o confirmar tu pago. Nuestro equipo revisará los datos con la foto del DNI y finalizará la matrícula al instante.</p>
+        <ol class="pre-hero-steps">
+          <li><strong>1</strong><span>Llena datos del niño y apoderado</span></li>
+          <li><strong>2</strong><span>Sube foto frontal del DNI para validar</span></li>
+          <li><strong>3</strong><span>JR Stars confirma sede, grupo y boleta</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="pre-wrap">
+      <form class="pre-form" id="pre-form" novalidate>
+        <input type="hidden" id="pre-sede" value="">
+        <input type="hidden" id="pre-grupo" value="">
+        <input type="hidden" id="pre-grupo-id" value="">
+        <input type="hidden" id="pre-horario" value="">
+        <input type="hidden" id="pre-turno" value="">
+        <input type="hidden" id="pre-uni-quiere" value="no">
+        <input type="hidden" id="pre-uni-color" value="salmon_granate">
+        <input type="hidden" id="pre-uni-type" value="completo">
+        <input type="hidden" id="pre-uni-size" value="">
+
+        <!-- 01. DATOS DEL JUGADOR -->
+        <article class="pre-card">
+          <header class="pre-card-head">
+            <span class="pre-step-num">01</span>
+            <div>
+              <h2>Datos del jugador</h2>
+              <p>Escribe los nombres tal como figuran en su DNI.</p>
+            </div>
+          </header>
+
+          <div class="pre-grid-2">
+            <label class="pre-field" for="pre-nombres">
+              <span>Nombres <b>*</b></span>
+              <input id="pre-nombres" name="first_names" type="text" maxlength="80" placeholder="Ej. Mateo Sebastián" autocomplete="given-name" required>
+            </label>
+            <label class="pre-field" for="pre-apellidos">
+              <span>Apellidos <b>*</b></span>
+              <input id="pre-apellidos" name="last_names" type="text" maxlength="80" placeholder="Ej. Quispe Silva" autocomplete="family-name" required>
+            </label>
+          </div>
+
+          <div class="pre-grid-2">
+            <label class="pre-field" for="pre-dni">
+              <span>Número de DNI del niño <em>(8 dígitos)</em></span>
+              <input id="pre-dni" name="dni" type="text" inputmode="numeric" maxlength="8" placeholder="Ej. 78451236" autocomplete="off">
+            </label>
+
+            <div class="pre-field">
+              <span>Fecha de nacimiento <b>*</b></span>
+              <div class="pre-dob-row">
+                <select id="pre-nac-dia" aria-label="Día de nacimiento" required>
+                  <option value="">Día</option>
+                </select>
+                <select id="pre-nac-mes" aria-label="Mes de nacimiento" required>
+                  <option value="">Mes</option>
+                  <option value="01">Ene</option>
+                  <option value="02">Feb</option>
+                  <option value="03">Mar</option>
+                  <option value="04">Abr</option>
+                  <option value="05">May</option>
+                  <option value="06">Jun</option>
+                  <option value="07">Jul</option>
+                  <option value="08">Ago</option>
+                  <option value="09">Sep</option>
+                  <option value="10">Oct</option>
+                  <option value="11">Nov</option>
+                  <option value="12">Dic</option>
+                </select>
+                <select id="pre-nac-anio" aria-label="Año de nacimiento" required>
+                  <option value="">Año</option>
+                </select>
+              </div>
+              <small class="pre-edad-badge" id="pre-edad-badge">Selecciona día, mes y año para ubicar su categoría.</small>
+            </div>
+          </div>
+        </article>
+
+        <!-- 02. FOTO DEL DNI -->
+        <article class="pre-card pre-card--highlight">
+          <header class="pre-card-head">
+            <span class="pre-step-num">02</span>
+            <div>
+              <h2>Foto frontal del DNI del niño <b>*</b></h2>
+              <p>Solo sirve para confirmar su nombre, DNI y edad real. <strong>Se elimina automáticamente</strong> al completar la matrícula.</p>
+            </div>
+          </header>
+
+          <div class="pre-upload-actions">
+            <button type="button" class="pre-upload-btn is-primary" id="pre-dni-cam-btn">Tomar foto del DNI</button>
+            <button type="button" class="pre-upload-btn" id="pre-dni-file-btn">Subir de galería</button>
+            <input type="file" id="pre-dni-cam-input" accept="image/*" capture="environment" hidden>
+            <input type="file" id="pre-dni-file-input" accept="image/*" hidden>
+          </div>
+
+          <div class="pre-media-preview" id="pre-dni-preview-wrap" hidden>
+            <img id="pre-dni-preview" alt="Vista previa del DNI del jugador">
+            <div class="pre-media-meta">
+              <strong id="pre-dni-meta">Foto lista y optimizada</strong>
+              <button type="button" class="pre-link-btn" id="pre-dni-clear">Cambiar foto</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 03. PADRE O APODERADO -->
+        <article class="pre-card">
+          <header class="pre-card-head">
+            <span class="pre-step-num">03</span>
+            <div>
+              <h2>Padre, madre o apoderado</h2>
+              <p>A este WhatsApp enviaremos la confirmación y boleta de matrícula.</p>
+            </div>
+          </header>
+
+          <div class="pre-grid-2">
+            <label class="pre-field" for="pre-apoderado">
+              <span>Nombre del apoderado <b>*</b></span>
+              <input id="pre-apoderado" name="parent_name" type="text" maxlength="90" placeholder="Ej. Ana Silva" required>
+            </label>
+            <label class="pre-field" for="pre-telefono">
+              <span>Celular / WhatsApp <b>*</b></span>
+              <input id="pre-telefono" name="parent_phone" type="tel" inputmode="tel" maxlength="15" placeholder="Ej. 987654321" required>
+            </label>
+          </div>
+
+          <div class="pre-grid-2">
+            <label class="pre-field" for="pre-telefono-alt">
+              <span>Segundo celular <em>(opcional)</em></span>
+              <input id="pre-telefono-alt" name="parent_phone_secondary" type="tel" inputmode="tel" maxlength="15" placeholder="Ej. 912345678">
+            </label>
+            <label class="pre-field" for="pre-observacion">
+              <span>Observación médica o nota <em>(opcional)</em></span>
+              <input id="pre-observacion" name="notes" type="text" maxlength="300" placeholder="Ej. Alergias, primera vez jugando, etc.">
+            </label>
+          </div>
+        </article>
+
+        <!-- 04. SEDE, HORARIO, UNIFORME Y VOUCHER -->
+        <article class="pre-card">
+          <header class="pre-card-head">
+            <span class="pre-step-num">04</span>
+            <div>
+              <h2>Sede, horario y uniforme</h2>
+              <p>Indica tu preferencia de entrenamiento y si deseas reservar uniforme.</p>
+            </div>
+          </header>
+
+          <div class="pre-subsection">
+            <span class="pre-label">1. Elige la sede</span>
+            <div class="pre-choice-grid pre-choice-grid--2" id="pre-sede-grid" role="radiogroup" aria-label="Sede de entrenamiento"></div>
+          </div>
+
+          <div class="pre-subsection">
+            <span class="pre-label">2. Elige grupo y horario</span>
+            <div class="pre-choice-grid" id="pre-grupos-grid" role="radiogroup" aria-label="Grupo y horario"></div>
+            <p class="pre-hint" id="pre-grupo-nota" hidden></p>
+          </div>
+
+          <div class="pre-subsection" id="pre-promo-wrap" hidden>
+            <label class="pre-field" for="pre-promocion">
+              <span>Plan de inscripción <em>(opcional)</em></span>
+              <select id="pre-promocion">
+                <option value="">Mensualidad regular (matrícula + mes)</option>
+              </select>
+            </label>
+            <p class="pre-hint" id="pre-promocion-detalle"></p>
+          </div>
+
+          <div class="pre-subsection">
+            <span class="pre-label">3. ¿Desea reservar uniforme oficial?</span>
+            <div class="pre-choice-grid pre-choice-grid--2" role="radiogroup" aria-label="Desea uniforme">
+              <button type="button" class="pre-choice is-selected" data-pre-uni-quiere="no" aria-checked="true">
+                <strong>No por ahora</strong>
+                <span>Solo datos de matrícula</span>
+              </button>
+              <button type="button" class="pre-choice" data-pre-uni-quiere="si" aria-checked="false">
+                <strong>Sí, agregar uniforme</strong>
+                <span>Elige modelo, talla y dorsal</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pre-uniform-box" id="pre-uniform-box" hidden>
+            <div class="pre-subsection">
+              <span class="pre-label">Modelo / Color</span>
+              <div class="pre-choice-grid pre-choice-grid--3" role="radiogroup" aria-label="Color del uniforme">
+                <button type="button" class="pre-choice is-selected" data-pre-uni-color="salmon_granate" aria-checked="true">
+                  <strong>Salmón y granate</strong>
+                  <span>Modelo alterno</span>
+                </button>
+                <button type="button" class="pre-choice" data-pre-uni-color="rojo_azul" aria-checked="false">
+                  <strong>Rojo y azul</strong>
+                  <span>Modelo clásico</span>
+                </button>
+                <button type="button" class="pre-choice" data-pre-uni-color="ambos" aria-checked="false">
+                  <strong>Ambos juegos</strong>
+                  <span>Salmón + Rojo</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pre-subsection">
+              <span class="pre-label">Talla del uniforme</span>
+              <div class="pre-size-grid" role="radiogroup" aria-label="Talla del uniforme">
+                <button type="button" class="pre-size-chip" data-pre-uni-size="6">6</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="8">8</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="10">10</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="12">12</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="14">14</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="16">16</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="S">S</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="M">M</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="L">L</button>
+                <button type="button" class="pre-size-chip" data-pre-uni-size="XL">XL</button>
+              </div>
+            </div>
+
+            <div class="pre-subsection">
+              <span class="pre-label">Prendas</span>
+              <div class="pre-choice-grid pre-choice-grid--4" role="radiogroup" aria-label="Tipo de uniforme">
+                <button type="button" class="pre-choice is-selected" data-pre-uni-type="completo" aria-checked="true">
+                  <strong>Completo · S/ 60</strong>
+                  <span>Polo + short + medias</span>
+                </button>
+                <button type="button" class="pre-choice" data-pre-uni-type="polo" aria-checked="false">
+                  <strong>Solo polo · S/ 40</strong>
+                  <span>Camiseta</span>
+                </button>
+                <button type="button" class="pre-choice" data-pre-uni-type="short" aria-checked="false">
+                  <strong>Solo short · S/ 20</strong>
+                  <span>Pantalón corto</span>
+                </button>
+                <button type="button" class="pre-choice" data-pre-uni-type="medias" aria-checked="false">
+                  <strong>Medias · S/ 10</strong>
+                  <span>Calcetines</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pre-grid-2">
+              <label class="pre-field" for="pre-uni-nombre">
+                <span>Nombre en el polo</span>
+                <input id="pre-uni-nombre" type="text" maxlength="20" placeholder="Ej. MATEO">
+              </label>
+              <label class="pre-field" for="pre-uni-numero">
+                <span>Número (dorsal 0–99)</span>
+                <input id="pre-uni-numero" type="number" min="0" max="99" inputmode="numeric" placeholder="Ej. 10">
+              </label>
+            </div>
+          </div>
+
+          <div class="pre-subsection pre-voucher-section">
+            <span class="pre-label">4. ¿Ya realizaste un pago por Yape o Plin? <em>(opcional)</em></span>
+            <p class="pre-hint">Si todavía no pagas o pagarás en cancha, deja esto en blanco.</p>
+            <div class="pre-upload-actions">
+              <button type="button" class="pre-upload-btn" id="pre-voucher-btn">Adjuntar captura de Yape / Plin</button>
+              <input type="file" id="pre-voucher-input" accept="image/*" hidden>
+            </div>
+            <div class="pre-media-preview" id="pre-voucher-preview-wrap" hidden>
+              <img id="pre-voucher-preview" alt="Vista previa del comprobante de pago">
+              <div class="pre-media-meta">
+                <strong id="pre-voucher-meta">Comprobante listo</strong>
+                <button type="button" class="pre-link-btn" id="pre-voucher-clear">Quitar comprobante</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CONSENTIMIENTO Y ENVÍO -->
+        <section class="pre-submit-box">
+          <label class="pre-consent-label" for="pre-consent">
+            <input type="checkbox" id="pre-consent" required>
+            <span>Autorizo como padre o apoderado el envío de estos datos y la foto del DNI únicamente para validar la identidad y completar la matrícula de mi hijo en <strong>Academia JR Stars</strong>.</span>
+          </label>
+
+          <p class="pre-error" id="pre-error" role="alert" hidden></p>
+
+          <button type="submit" class="pre-submit-btn" id="pre-submit">Enviar pre-inscripción</button>
+        </section>
+      </form>
+
+      <!-- CONFIRMACIÓN -->
+      <section class="pre-success" id="pre-success" hidden aria-labelledby="pre-success-title">
+        <div class="pre-success-card">
+          <div class="pre-success-badge" id="pre-success-code">PRE-000000</div>
+          <h2 id="pre-success-title">¡Pre-inscripción recibida!</h2>
+          <p class="pre-success-lead">Ya guardamos los datos y la foto del DNI de forma segura. En cuanto nuestro equipo los verifique, te enviaremos tu boleta y acceso al Portal del Jugador.</p>
+          <dl class="pre-success-summary" id="pre-success-summary"></dl>
+          <div class="pre-success-actions">
+            <a class="pre-wa-btn" id="pre-success-wa" href="#" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp a JR Stars</a>
+            <button type="button" class="pre-secondary-btn" id="pre-success-new">Enviar otro jugador</button>
+            <a class="pre-home-link" href="../">Volver a la página principal</a>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="pre-footer">
+    <p>Academia de Fútbol JR Stars · Cajamarca, Perú · WhatsApp +51 955 515 693</p>
+  </footer>
+
+  <script src="../js/preinscripcion.js?v=20261210e"></script>
+</body>
+</html>
