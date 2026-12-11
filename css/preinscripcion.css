@@ -105,7 +105,10 @@ button, input, select { font: inherit; }
 }
 .pre-welcome-bg {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 64%;
   z-index: -1;
   pointer-events: none;
 }
@@ -115,15 +118,17 @@ button, input, select { font: inherit; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 68% 20%;
+  object-position: center 22%;
+  opacity: .62;
+  filter: saturate(.82) contrast(1.06);
 }
 .pre-welcome-bg::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(6, 19, 45, .97) 0%, rgba(9, 29, 69, .92) 44%, rgba(9, 29, 69, .68) 72%, rgba(6, 19, 45, .52) 100%),
-    linear-gradient(180deg, rgba(6, 19, 45, .45) 0%, rgba(6, 19, 45, .84) 100%);
+    linear-gradient(90deg, var(--midnight) 0%, rgba(6, 19, 45, .55) 26%, rgba(6, 19, 45, .14) 64%, rgba(6, 19, 45, .42) 100%),
+    linear-gradient(180deg, rgba(6, 19, 45, .38) 0%, transparent 26%, rgba(6, 19, 45, .72) 100%);
 }
 
 .pre-welcome-inner { max-width: 560px; width: 100%; }
@@ -440,12 +445,20 @@ body.pre-mode-welcome .pre-footer {
   .pre-nav > a:not(.pre-header-wa) { display: none; }
   .pre-welcome {
     align-items: flex-end;
-    padding: 4.5rem 1.15rem 1.75rem;
+    padding: clamp(4.5rem, 16vh, 6.5rem) 1.15rem 1.75rem;
   }
-  .pre-welcome-bg img { object-position: 60% 14%; }
+  .pre-welcome-bg {
+    inset: 0;
+    width: 100%;
+  }
+  .pre-welcome-bg img {
+    opacity: .48;
+    object-position: center 14%;
+    filter: saturate(.82) contrast(1.05);
+  }
   .pre-welcome-bg::after {
     background:
-      linear-gradient(180deg, rgba(6, 19, 45, .52) 0%, rgba(6, 19, 45, .88) 46%, #06132d 86%);
+      linear-gradient(180deg, rgba(6, 19, 45, .18) 0%, rgba(6, 19, 45, .66) 36%, rgba(6, 19, 45, .94) 68%, #06132d 90%);
   }
   .pre-start-btn,
   .pre-reset-draft-btn { width: 100%; }

@@ -840,92 +840,6 @@ em {
   color: #dce5f4;
 }
 
-.team-editorial {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: clamp(1.75rem, 4.5vw, 4rem);
-  align-items: center;
-  margin-top: clamp(2.75rem, 5.5vw, 4.25rem);
-  padding-top: clamp(2.25rem, 4.5vw, 3.5rem);
-  border-top: 1px solid var(--line);
-}
-
-.team-editorial-media {
-  margin: 0;
-  position: relative;
-}
-
-.team-editorial-media img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-}
-
-.team-editorial-copy h3 {
-  margin: 0;
-  font: clamp(2.4rem, 4.4vw, 3.6rem)/0.96 var(--display);
-  color: var(--deep);
-}
-
-.team-editorial-copy h3 em {
-  color: var(--blue);
-}
-
-.team-editorial-lead {
-  margin: 1rem 0 0;
-  color: var(--muted);
-  font-size: 1.04rem;
-  line-height: 1.6;
-  max-width: 42ch;
-}
-
-.team-editorial-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.4rem;
-  margin-top: 1.4rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--deep);
-}
-
-.team-editorial-meta span + span {
-  position: relative;
-  padding-left: 1.4rem;
-}
-
-.team-editorial-meta span + span::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--gold);
-  transform: translateY(-50%);
-}
-
-.team-editorial-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 1.15rem;
-  font-weight: 800;
-  font-size: 0.95rem;
-  color: var(--blue);
-  transition: color 0.18s ease;
-}
-
-.team-editorial-link:hover {
-  color: var(--deep);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 /* ── Section 2: Etapas ── */
 .stages-section {
   background: var(--soft);
@@ -1335,10 +1249,9 @@ em {
 
   .promise-top,
   .visit-section,
-  .faq-section,
-  .team-editorial {
+  .faq-section {
     grid-template-columns: 1fr;
-    gap: 1.75rem;
+    gap: 2.5rem;
   }
 
   .promise-grid {
@@ -1449,12 +1362,6 @@ em {
 
   .promise-card {
     padding: 1.5rem;
-  }
-
-  .team-editorial {
-    margin-top: 2rem;
-    padding-top: 1.75rem;
-    gap: 1.35rem;
   }
 
   .stages-grid {
