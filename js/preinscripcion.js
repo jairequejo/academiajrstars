@@ -1,7 +1,16 @@
-// Formulario público de pre-inscripción con foto DNI comprimida y envío seguro a Supabase.
+// Formulario público de pre-inscripción en 4 pasos con borrador seguro, foto DNI comprimida y envío a Supabase.
 (() => {
   const form = document.getElementById('pre-form');
   if (!form) return;
+
+  const DRAFT_KEY = 'jr_preinscripcion_draft_v1';
+  const TOTAL_STEPS = 4;
+  const STEP_META = {
+    1: { title: 'Datos del jugador', nextLabel: 'Continuar a Apoderado →' },
+    2: { title: 'Padre o apoderado', nextLabel: 'Continuar a Horario →' },
+    3: { title: 'Sede, horario y uniforme', nextLabel: 'Continuar a Foto del DNI →' },
+    4: { title: 'Foto del DNI y envío', nextLabel: '' }
+  };
 
   const FALLBACK_SEDES = [
     { nombre: 'La Molina', alias: 'El Bosque' },
@@ -22,18 +31,22 @@
   ];
 
   const UNI_RULES = {
-    completo: { usesName: true, usesNumber: true, requiresSize: true },
-    polo: { usesName: true, usesNumber: true, requiresSize: true },
-    short: { usesName: false, usesNumber: true, requiresSize: true },
-    medias: { usesName: false, usesNumber: false, requiresSize: false }
+    completo: { usesName: true, usesNumber: true, requiresSize: true, label: 'Completo' },
+    polo: { usesName: true, usesNumber: true, requiresSize: true, label: 'Solo polo' },
+    short: { usesName: false, usesNumber: true, requiresSize: true, label: 'Solo short' },
+    medias: { usesName: false, usesNumber: false, requiresSize: false, label: 'Medias' }
   };
 
   let sedes = [...FALLBACK_SEDES];
   let groups = [...FALLBACK_GROUPS];
   let promotions = [];
+  let pendingPromoId = '';
   let dniPhotoDataUrl = '';
   let voucherPhotoDataUrl = '';
   let saving = false;
+  let currentStep = 1;
+  let maxUnlockedStep = 1;
+  let wizardActive = false;
 
   const el = (id) => document.getElementById(id);
 
@@ -69,11 +82,34 @@
     }
   }
 
+  // Ajusta el máximo de días válidos según el mes y año elegidos.
+  function syncDayOptions() {
+    const daySel = el('pre-nac-dia');
+    const monthVal = Number(el('pre-nac-mes')?.value || 0);
+    const yearVal = Number(el('pre-nac-anio')?.value || 2020);
+    if (!daySel) return;
+    const maxDays = monthVal ? new Date(yearVal, monthVal, 0).getDate() : 31;
+    const prev = daySel.value;
+    daySel.replaceChildren(new Option('Día', ''));
+    for (let d = 1; d <= maxDays; d++) {
+      const v = String(d).padStart(2, '0');
+      daySel.add(new Option(String(d), v));
+    }
+    if (prev && Number(prev) <= maxDays) daySel.value = prev;
+  }
+
   function getBirthIso() {
     const d = el('pre-nac-dia')?.value;
     const m = el('pre-nac-mes')?.value;
     const y = el('pre-nac-anio')?.value;
     if (!d || !m || !y) return '';
+    const year = Number(y);
+    const month = Number(m);
+    const day = Number(d);
+    const check = new Date(year, month - 1, day);
+    if (check.getFullYear() !== year || check.getMonth() + 1 !== month || check.getDate() !== day) {
+      return '';
+    }
     return `${y}-${m}-${d}`;
   }
 
@@ -145,6 +181,8 @@
         el('pre-voucher-preview').src = compressed;
         el('pre-voucher-meta').textContent = `Comprobante listo (${kb} KB)`;
         el('pre-voucher-preview-wrap').hidden = false;
+        const det = el('pre-voucher-details');
+        if (det) det.open = true;
       }
     } catch (err) {
       setError(err?.message || 'No pudimos procesar la imagen seleccionada.');
@@ -154,7 +192,8 @@
   function renderSedes() {
     const grid = el('pre-sede-grid');
     if (!grid) return;
-    const current = el('pre-sede').value || sedes[0]?.nombre || 'La Molina';
+    const saved = el('pre-sede').value;
+    const current = sedes.some(s => s.nombre === saved) ? saved : (sedes[0]?.nombre || 'La Molina');
     el('pre-sede').value = current;
 
     grid.innerHTML = sedes.map(s => {
@@ -176,6 +215,16 @@
     const sede = el('pre-sede').value;
     const available = groups.filter(g => g.sede_nombre === sede);
     const currentCode = el('pre-grupo').value;
+
+    // Si hay grupo elegido con fallback local sin UUID, actualizar su UUID cuando cargue el catálogo.
+    if (currentCode) {
+      const matched = available.find(g => g.code === currentCode);
+      if (matched) {
+        if (matched.id) el('pre-grupo-id').value = matched.id;
+        el('pre-horario').value = matched.day_pattern || el('pre-horario').value;
+        el('pre-turno').value = matched.turno || el('pre-turno').value;
+      }
+    }
 
     const cards = [
       `<button type="button" class="pre-choice ${!currentCode ? 'is-selected' : ''}" data-pre-grupo="" data-pre-grupo-id="" data-pre-horario="" data-pre-turno="" aria-checked="${!currentCode}">
@@ -213,14 +262,29 @@
       wrap.hidden = true;
       return;
     }
+    const desired = pendingPromoId || select.value || '';
     wrap.hidden = false;
     select.replaceChildren(new Option('Mensualidad regular (matrícula + mes)', ''));
     promotions.forEach(p => {
       select.add(new Option(`${p.label} — S/ ${Number(p.amount).toFixed(0)}`, p.id));
     });
+    if (desired && promotions.some(p => p.id === desired)) {
+      select.value = desired;
+      updatePromoDetail(desired);
+    }
+    pendingPromoId = '';
   }
 
-  function updateUniformSection() {
+  function updatePromoDetail(promoId) {
+    const promo = promotions.find(p => p.id === promoId);
+    const det = el('pre-promocion-detalle');
+    if (!det) return;
+    det.textContent = promo
+      ? `${promo.label} (S/ ${Number(promo.amount).toFixed(2)}). Puedes elegir abajo talla y dorsal para el uniforme incluido.`
+      : '';
+  }
+
+  function syncUniformControls() {
     const wants = el('pre-uni-quiere').value === 'si';
     const box = el('pre-uniform-box');
     if (box) box.hidden = !wants;
@@ -231,7 +295,25 @@
       btn.setAttribute('aria-checked', String(sel));
     });
 
+    const color = el('pre-uni-color').value || 'salmon_granate';
+    document.querySelectorAll('[data-pre-uni-color]').forEach(btn => {
+      const sel = btn.dataset.preUniColor === color;
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-checked', String(sel));
+    });
+
+    const size = el('pre-uni-size').value || '';
+    document.querySelectorAll('[data-pre-uni-size]').forEach(btn => {
+      btn.classList.toggle('is-selected', btn.dataset.preUniSize === size);
+    });
+
     const type = el('pre-uni-type').value || 'completo';
+    document.querySelectorAll('[data-pre-uni-type]').forEach(btn => {
+      const sel = btn.dataset.preUniType === type;
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-checked', String(sel));
+    });
+
     const rules = UNI_RULES[type] || UNI_RULES.completo;
     el('pre-uni-nombre').disabled = !rules.usesName;
     el('pre-uni-numero').disabled = !rules.usesNumber;
@@ -240,6 +322,363 @@
     if (wants && rules.usesName && firstName && !el('pre-uni-nombre').value.trim()) {
       el('pre-uni-nombre').value = firstName;
     }
+  }
+
+  function validateStep(step) {
+    setError('');
+    if (step === 1) {
+      const firstNames = el('pre-nombres').value.trim();
+      const lastNames = el('pre-apellidos').value.trim();
+      const dni = el('pre-dni').value.replace(/\D/g, '').trim();
+      const birthIso = getBirthIso();
+      if (!firstNames) {
+        setError('Escribe los nombres del jugador.');
+        el('pre-nombres')?.focus();
+        return false;
+      }
+      if (!lastNames) {
+        setError('Escribe los apellidos del jugador.');
+        el('pre-apellidos')?.focus();
+        return false;
+      }
+      if (!birthIso) {
+        setError('Selecciona la fecha de nacimiento completa del jugador.');
+        if (!el('pre-nac-dia')?.value) el('pre-nac-dia')?.focus();
+        else if (!el('pre-nac-mes')?.value) el('pre-nac-mes')?.focus();
+        else el('pre-nac-anio')?.focus();
+        return false;
+      }
+      if (dni && dni.length !== 8) {
+        setError('El DNI del niño debe tener exactamente 8 dígitos.');
+        el('pre-dni')?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    if (step === 2) {
+      const parentName = el('pre-apoderado').value.trim();
+      const parentPhone = el('pre-telefono').value.trim();
+      const phoneDigits = parentPhone.replace(/\D/g, '');
+      if (!parentName) {
+        setError('Escribe el nombre del padre, madre o apoderado.');
+        el('pre-apoderado')?.focus();
+        return false;
+      }
+      if (phoneDigits.length < 9) {
+        setError('Ingresa un número de WhatsApp válido (mínimo 9 dígitos).');
+        el('pre-telefono')?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    if (step === 3) {
+      const wantsUniform = el('pre-uni-quiere').value === 'si';
+      if (!wantsUniform) return true;
+      const uniType = el('pre-uni-type').value || 'completo';
+      const uniSize = el('pre-uni-size').value || '';
+      const uniName = el('pre-uni-nombre').value.trim().toUpperCase();
+      const uniNumRaw = el('pre-uni-numero').value.trim();
+      const uniNum = uniNumRaw === '' ? null : Number(uniNumRaw);
+      const rules = UNI_RULES[uniType] || UNI_RULES.completo;
+
+      if (rules.requiresSize && !uniSize) {
+        setError('Selecciona la talla del uniforme antes de continuar.');
+        return false;
+      }
+      if (rules.usesName && !uniName) {
+        setError('Indica el nombre que irá en el polo.');
+        el('pre-uni-nombre')?.focus();
+        return false;
+      }
+      if (rules.usesNumber && (!Number.isInteger(uniNum) || uniNum < 0 || uniNum > 99)) {
+        setError('Escribe un número de dorsal válido entre 0 y 99.');
+        el('pre-uni-numero')?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    if (step === 4) {
+      if (!dniPhotoDataUrl) {
+        setError('Adjunta la foto frontal del DNI del niño para poder verificar sus datos.');
+        el('pre-dni-cam-btn')?.focus();
+        return false;
+      }
+      if (!el('pre-consent')?.checked) {
+        setError('Marca la casilla de autorización del apoderado para enviar la solicitud.');
+        el('pre-consent')?.focus();
+        return false;
+      }
+      return true;
+    }
+
+    return true;
+  }
+
+  function renderReviewSummary() {
+    const box = el('pre-review-box');
+    if (!box) return;
+    const firstNames = el('pre-nombres').value.trim();
+    const lastNames = el('pre-apellidos').value.trim();
+    const dni = el('pre-dni').value.replace(/\D/g, '').trim();
+    const birthIso = getBirthIso();
+    const [yy, mm, dd] = birthIso ? birthIso.split('-') : ['', '', ''];
+    const birthLabel = birthIso ? `${dd}/${mm}/${yy} (Cat. ${yy})` : 'Sin fecha';
+
+    const parentName = el('pre-apoderado').value.trim();
+    const parentPhone = el('pre-telefono').value.trim();
+
+    const sedeVal = el('pre-sede').value || 'La Molina';
+    const sedeObj = sedes.find(s => s.nombre === sedeVal);
+    const sedeLabel = sedeObj?.alias ? `${sedeObj.nombre} (${sedeObj.alias})` : sedeVal;
+    const grupoCode = el('pre-grupo').value || '';
+    const scheduleLabel = grupoCode ? `${sedeLabel} · Grupo ${grupoCode}` : `${sedeLabel} · Por definir en cancha`;
+
+    const wantsUniform = el('pre-uni-quiere').value === 'si';
+    const uniType = el('pre-uni-type').value || 'completo';
+    const uniColor = el('pre-uni-color').value || 'salmon_granate';
+    const uniSize = el('pre-uni-size').value || '';
+    const uniName = el('pre-uni-nombre').value.trim().toUpperCase();
+    const uniNum = el('pre-uni-numero').value.trim();
+    const rules = UNI_RULES[uniType] || UNI_RULES.completo;
+    const colorLabel = uniColor === 'ambos' ? 'Ambos' : uniColor === 'rojo_azul' ? 'Rojo y azul' : 'Salmón y granate';
+    const uniformParts = [rules.label || uniType, colorLabel];
+    if (rules.requiresSize && uniSize) uniformParts.push(`Talla ${uniSize}`);
+    if (rules.usesName && uniName) uniformParts.push(uniName);
+    if (rules.usesNumber && uniNum !== '') uniformParts.push(`#${uniNum}`);
+    const uniformLabel = wantsUniform ? uniformParts.join(' · ') : 'Sin uniforme';
+
+    const rows = [
+      { label: 'Jugador', value: `${firstNames} ${lastNames} · ${dni ? `DNI ${dni}` : 'DNI pendiente'} · ${birthLabel}`, step: 1 },
+      { label: 'Apoderado', value: `${parentName} · WhatsApp ${parentPhone}`, step: 2 },
+      { label: 'Sede y horario', value: `${scheduleLabel} · ${uniformLabel}`, step: 3 }
+    ];
+
+    box.innerHTML = `
+      <p class="pre-review-title">Resumen de tu solicitud</p>
+      <div class="pre-review-list">
+        ${rows.map(r => `
+          <div class="pre-review-row">
+            <div class="pre-review-row-info">
+              <span>${escapeHtml(r.label)}</span>
+              <strong>${escapeHtml(r.value)}</strong>
+            </div>
+            <button type="button" class="pre-review-edit" data-pre-edit-step="${r.step}">Editar</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function updateWelcomeButtons() {
+    const startBtn = el('pre-start-btn');
+    const resetBtn = el('pre-reset-draft-btn');
+    let hasDraft = false;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        hasDraft = Boolean(parsed && (parsed.first_names || parsed.parent_name));
+      }
+    } catch {
+      hasDraft = false;
+    }
+    if (startBtn) {
+      startBtn.innerHTML = hasDraft
+        ? 'Continuar pre-inscripción <span aria-hidden="true">→</span>'
+        : 'Empezar pre-inscripción <span aria-hidden="true">→</span>';
+    }
+    if (resetBtn) resetBtn.hidden = !hasDraft;
+  }
+
+  // Guarda únicamente campos de texto/selección; nunca guarda fotos de DNI ni vouchers.
+  function saveDraft() {
+    const draft = {
+      step: currentStep,
+      maxUnlockedStep,
+      first_names: el('pre-nombres')?.value || '',
+      last_names: el('pre-apellidos')?.value || '',
+      dni: el('pre-dni')?.value || '',
+      nac_dia: el('pre-nac-dia')?.value || '',
+      nac_mes: el('pre-nac-mes')?.value || '',
+      nac_anio: el('pre-nac-anio')?.value || '',
+      parent_name: el('pre-apoderado')?.value || '',
+      parent_phone: el('pre-telefono')?.value || '',
+      parent_phone_secondary: el('pre-telefono-alt')?.value || '',
+      notes: el('pre-observacion')?.value || '',
+      sede: el('pre-sede')?.value || '',
+      grupo: el('pre-grupo')?.value || '',
+      grupo_id: el('pre-grupo-id')?.value || '',
+      horario: el('pre-horario')?.value || '',
+      turno: el('pre-turno')?.value || '',
+      promotion_id: el('pre-promocion')?.value || pendingPromoId || '',
+      uni_quiere: el('pre-uni-quiere')?.value || 'no',
+      uni_color: el('pre-uni-color')?.value || 'salmon_granate',
+      uni_type: el('pre-uni-type')?.value || 'completo',
+      uni_size: el('pre-uni-size')?.value || '',
+      uni_nombre: el('pre-uni-nombre')?.value || '',
+      uni_numero: el('pre-uni-numero')?.value || ''
+    };
+    try {
+      if (!draft.first_names && !draft.parent_name && !draft.last_names) return;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      updateWelcomeButtons();
+    } catch {
+      /* Ignorar cuotas de almacenamiento */
+    }
+  }
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* Ignorar */
+    }
+    updateWelcomeButtons();
+  }
+
+  function restoreDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+
+      if (d.first_names) el('pre-nombres').value = d.first_names;
+      if (d.last_names) el('pre-apellidos').value = d.last_names;
+      if (d.dni) el('pre-dni').value = d.dni;
+      if (d.nac_anio) el('pre-nac-anio').value = d.nac_anio;
+      if (d.nac_mes) el('pre-nac-mes').value = d.nac_mes;
+      syncDayOptions();
+      if (d.nac_dia) el('pre-nac-dia').value = d.nac_dia;
+      updateBirthInfo();
+
+      if (d.parent_name) el('pre-apoderado').value = d.parent_name;
+      if (d.parent_phone) el('pre-telefono').value = d.parent_phone;
+      if (d.parent_phone_secondary) el('pre-telefono-alt').value = d.parent_phone_secondary;
+      if (d.notes) el('pre-observacion').value = d.notes;
+      if (d.parent_phone_secondary || d.notes) {
+        const extra = el('pre-apoderado-extra');
+        if (extra) extra.open = true;
+      }
+
+      if (d.sede) el('pre-sede').value = d.sede;
+      if (d.grupo) el('pre-grupo').value = d.grupo;
+      if (d.grupo_id) el('pre-grupo-id').value = d.grupo_id;
+      if (d.horario) el('pre-horario').value = d.horario;
+      if (d.turno) el('pre-turno').value = d.turno;
+      if (d.promotion_id) pendingPromoId = d.promotion_id;
+
+      if (d.uni_quiere) el('pre-uni-quiere').value = d.uni_quiere;
+      if (d.uni_color) el('pre-uni-color').value = d.uni_color;
+      if (d.uni_type) el('pre-uni-type').value = d.uni_type;
+      if (d.uni_size) el('pre-uni-size').value = d.uni_size;
+      if (d.uni_nombre) el('pre-uni-nombre').value = d.uni_nombre;
+      if (d.uni_numero !== undefined && d.uni_numero !== null) el('pre-uni-numero').value = d.uni_numero;
+
+      const unlocked = Math.min(TOTAL_STEPS, Math.max(1, Number(d.maxUnlockedStep) || 1));
+      const savedStep = Math.min(unlocked, Math.max(1, Number(d.step) || 1));
+      maxUnlockedStep = unlocked;
+      currentStep = savedStep;
+      updateWelcomeButtons();
+    } catch {
+      clearDraft();
+    }
+  }
+
+  function resetAllFields() {
+    clearDraft();
+    form.reset();
+    dniPhotoDataUrl = '';
+    voucherPhotoDataUrl = '';
+    pendingPromoId = '';
+    currentStep = 1;
+    maxUnlockedStep = 1;
+    el('pre-dni-preview-wrap').hidden = true;
+    el('pre-voucher-preview-wrap').hidden = true;
+    const extra = el('pre-apoderado-extra');
+    if (extra) extra.open = false;
+    const voucherDet = el('pre-voucher-details');
+    if (voucherDet) voucherDet.open = false;
+    el('pre-sede').value = sedes[0]?.nombre || 'La Molina';
+    el('pre-grupo').value = '';
+    el('pre-grupo-id').value = '';
+    el('pre-horario').value = '';
+    el('pre-turno').value = '';
+    el('pre-uni-quiere').value = 'no';
+    el('pre-uni-color').value = 'salmon_granate';
+    el('pre-uni-type').value = 'completo';
+    el('pre-uni-size').value = '';
+    syncDayOptions();
+    updateBirthInfo();
+    renderSedes();
+    renderPromotions();
+    syncUniformControls();
+    updateWelcomeButtons();
+  }
+
+  function goToStep(step, { scroll = true } = {}) {
+    const target = Math.min(TOTAL_STEPS, Math.max(1, Number(step) || 1));
+    currentStep = target;
+    if (target > maxUnlockedStep) maxUnlockedStep = target;
+    setError('');
+
+    document.querySelectorAll('.pre-step-pane').forEach(pane => {
+      const paneStep = Number(pane.dataset.preStep);
+      pane.hidden = paneStep !== target;
+    });
+
+    const meta = STEP_META[target] || STEP_META[1];
+    el('pre-progress-step').textContent = `Paso ${target} de ${TOTAL_STEPS}`;
+    el('pre-progress-title').textContent = meta.title;
+    el('pre-progress-fill').style.width = `${(target / TOTAL_STEPS) * 100}%`;
+
+    document.querySelectorAll('[data-pre-goto]').forEach(pill => {
+      const pStep = Number(pill.dataset.preGoto);
+      pill.classList.toggle('is-active', pStep === target);
+      pill.classList.toggle('is-done', pStep < target);
+      pill.disabled = pStep > maxUnlockedStep;
+      pill.setAttribute('aria-selected', String(pStep === target));
+    });
+
+    const prevBtn = el('pre-prev-btn');
+    const nextBtn = el('pre-next-btn');
+    const submitBtn = el('pre-submit');
+
+    if (prevBtn) prevBtn.textContent = target === 1 ? '← Inicio' : '← Atrás';
+    if (nextBtn) {
+      nextBtn.hidden = target === TOTAL_STEPS;
+      if (meta.nextLabel) nextBtn.textContent = meta.nextLabel;
+    }
+    if (submitBtn) submitBtn.hidden = target !== TOTAL_STEPS;
+
+    if (target === TOTAL_STEPS) {
+      renderReviewSummary();
+    }
+
+    if (wizardActive) saveDraft();
+    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openWizard(step = currentStep) {
+    wizardActive = true;
+    el('pre-welcome').hidden = true;
+    el('pre-success').hidden = true;
+    el('pre-wizard').hidden = false;
+    form.hidden = false;
+    goToStep(step, { scroll: true });
+  }
+
+  function showWelcome() {
+    wizardActive = false;
+    setError('');
+    el('pre-wizard').hidden = true;
+    el('pre-success').hidden = true;
+    el('pre-welcome').hidden = false;
+    updateWelcomeButtons();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function loadCatalogo() {
@@ -258,7 +697,10 @@
   }
 
   function showSuccess(code, summaryData) {
-    form.hidden = true;
+    wizardActive = false;
+    clearDraft();
+    el('pre-wizard').hidden = true;
+    el('pre-welcome').hidden = true;
     el('pre-success').hidden = false;
     el('pre-success-code').textContent = code || 'PRE-ENVIADO';
 
@@ -285,7 +727,13 @@
   async function submitForm(event) {
     event.preventDefault();
     if (saving) return;
-    setError('');
+
+    for (let s = 1; s <= TOTAL_STEPS; s++) {
+      if (!validateStep(s)) {
+        if (s !== currentStep) goToStep(s, { scroll: true });
+        return;
+      }
+    }
 
     const firstNames = el('pre-nombres').value.trim();
     const lastNames = el('pre-apellidos').value.trim();
@@ -293,15 +741,6 @@
     const birthIso = getBirthIso();
     const parentName = el('pre-apoderado').value.trim();
     const parentPhone = el('pre-telefono').value.trim();
-    const phoneDigits = parentPhone.replace(/\D/g, '');
-    const consent = el('pre-consent').checked;
-
-    if (!firstNames || !lastNames) return setError('Escribe los nombres y apellidos completos del jugador.');
-    if (dni && dni.length !== 8) return setError('El DNI del niño debe tener exactamente 8 dígitos.');
-    if (!birthIso) return setError('Selecciona la fecha de nacimiento completa del jugador.');
-    if (!dniPhotoDataUrl) return setError('Adjunta la foto frontal del DNI del niño para poder verificar sus datos.');
-    if (!parentName) return setError('Escribe el nombre del padre, madre o apoderado.');
-    if (phoneDigits.length < 9) return setError('Ingresa un número de WhatsApp válido (mínimo 9 dígitos).');
 
     const wantsUniform = el('pre-uni-quiere').value === 'si';
     const uniType = el('pre-uni-type').value || 'completo';
@@ -311,15 +750,6 @@
     const uniNumRaw = el('pre-uni-numero').value.trim();
     const uniNum = uniNumRaw === '' ? null : Number(uniNumRaw);
     const rules = UNI_RULES[uniType] || UNI_RULES.completo;
-
-    if (wantsUniform) {
-      if (rules.requiresSize && !uniSize) return setError('Selecciona la talla del uniforme antes de enviar.');
-      if (rules.usesName && !uniName) return setError('Indica el nombre que irá en el polo.');
-      if (rules.usesNumber && (!Number.isInteger(uniNum) || uniNum < 0 || uniNum > 99)) {
-        return setError('Escribe un número de dorsal válido entre 0 y 99.');
-      }
-    }
-    if (!consent) return setError('Marca la casilla de autorización del apoderado para enviar la solicitud.');
 
     const payload = {
       first_names: firstNames,
@@ -371,7 +801,7 @@
         sedeLabel,
         grupo: payload.grupo,
         uniformLabel: wantsUniform
-          ? `${uniType} · Talla ${uniSize || '-'} · ${uniColor === 'ambos' ? 'Ambos modelos' : uniColor === 'rojo_azul' ? 'Rojo y azul' : 'Salmón y granate'}`
+          ? `${rules.label || uniType} · Talla ${uniSize || '-'} · ${uniColor === 'ambos' ? 'Ambos modelos' : uniColor === 'rojo_azul' ? 'Rojo y azul' : 'Salmón y granate'}`
           : 'Sin uniforme'
       });
     } catch (err) {
@@ -383,14 +813,62 @@
     }
   }
 
-  // Eventos iniciales
+  // Inicialización
   populateDobSelectors();
+  restoreDraft();
   renderSedes();
-  updateUniformSection();
+  syncUniformControls();
 
-  ['pre-nac-dia', 'pre-nac-mes', 'pre-nac-anio'].forEach(id => {
-    el(id)?.addEventListener('change', updateBirthInfo);
+  el('pre-start-btn')?.addEventListener('click', () => openWizard(currentStep));
+  el('pre-reset-draft-btn')?.addEventListener('click', () => {
+    resetAllFields();
+    openWizard(1);
   });
+
+  el('pre-prev-btn')?.addEventListener('click', () => {
+    if (currentStep <= 1) showWelcome();
+    else goToStep(currentStep - 1, { scroll: true });
+  });
+
+  el('pre-next-btn')?.addEventListener('click', () => {
+    if (!validateStep(currentStep)) return;
+    if (currentStep < TOTAL_STEPS) goToStep(currentStep + 1, { scroll: true });
+  });
+
+  document.querySelectorAll('[data-pre-goto]').forEach(pill => {
+    pill.addEventListener('click', () => {
+      const target = Number(pill.dataset.preGoto);
+      if (!target || target > maxUnlockedStep || target === currentStep) return;
+      if (target > currentStep) {
+        for (let s = currentStep; s < target; s++) {
+          if (!validateStep(s)) return;
+        }
+      }
+      goToStep(target, { scroll: true });
+    });
+  });
+
+  el('pre-review-box')?.addEventListener('click', e => {
+    const editBtn = e.target.closest('[data-pre-edit-step]');
+    if (!editBtn) return;
+    const step = Number(editBtn.dataset.preEditStep);
+    if (step) goToStep(step, { scroll: true });
+  });
+
+  ['pre-nac-mes', 'pre-nac-anio'].forEach(id => {
+    el(id)?.addEventListener('change', () => {
+      syncDayOptions();
+      updateBirthInfo();
+      saveDraft();
+    });
+  });
+  el('pre-nac-dia')?.addEventListener('change', () => {
+    updateBirthInfo();
+    saveDraft();
+  });
+
+  form.addEventListener('input', () => saveDraft());
+  form.addEventListener('change', () => saveDraft());
 
   el('pre-dni-cam-btn')?.addEventListener('click', () => el('pre-dni-cam-input')?.click());
   el('pre-dni-file-btn')?.addEventListener('click', () => el('pre-dni-file-input')?.click());
@@ -420,6 +898,7 @@
     el('pre-horario').value = '';
     el('pre-turno').value = '';
     renderSedes();
+    saveDraft();
   });
 
   el('pre-grupos-grid')?.addEventListener('click', e => {
@@ -430,79 +909,57 @@
     el('pre-horario').value = btn.dataset.preHorario || '';
     el('pre-turno').value = btn.dataset.preTurno || '';
     renderGroups();
+    saveDraft();
   });
 
   el('pre-promocion')?.addEventListener('change', e => {
     const promo = promotions.find(p => p.id === e.target.value);
-    const det = el('pre-promocion-detalle');
-    if (det) {
-      det.textContent = promo
-        ? `${promo.label} (S/ ${Number(promo.amount).toFixed(2)}). Puedes elegir abajo talla y dorsal para el uniforme incluido.`
-        : '';
-    }
+    updatePromoDetail(e.target.value);
     if (promo?.uniform_variants?.length) {
       el('pre-uni-quiere').value = 'si';
       if (promo.uniform_variants.length >= 2) el('pre-uni-color').value = 'ambos';
       else if (promo.uniform_variants[0] === 'rojo_azul') el('pre-uni-color').value = 'rojo_azul';
-      document.querySelectorAll('[data-pre-uni-color]').forEach(b => {
-        const s = b.dataset.preUniColor === el('pre-uni-color').value;
-        b.classList.toggle('is-selected', s);
-        b.setAttribute('aria-checked', String(s));
-      });
-      updateUniformSection();
+      else el('pre-uni-color').value = 'salmon_granate';
+      syncUniformControls();
     }
+    saveDraft();
   });
 
   document.querySelectorAll('[data-pre-uni-quiere]').forEach(btn => {
     btn.addEventListener('click', () => {
       el('pre-uni-quiere').value = btn.dataset.preUniQuiere;
-      updateUniformSection();
+      syncUniformControls();
+      saveDraft();
     });
   });
 
   document.querySelectorAll('[data-pre-uni-color]').forEach(btn => {
     btn.addEventListener('click', () => {
       el('pre-uni-color').value = btn.dataset.preUniColor;
-      document.querySelectorAll('[data-pre-uni-color]').forEach(b => {
-        const s = b === btn;
-        b.classList.toggle('is-selected', s);
-        b.setAttribute('aria-checked', String(s));
-      });
+      syncUniformControls();
+      saveDraft();
     });
   });
 
   document.querySelectorAll('[data-pre-uni-size]').forEach(btn => {
     btn.addEventListener('click', () => {
       el('pre-uni-size').value = btn.dataset.preUniSize;
-      document.querySelectorAll('[data-pre-uni-size]').forEach(b => b.classList.toggle('is-selected', b === btn));
+      syncUniformControls();
+      saveDraft();
     });
   });
 
   document.querySelectorAll('[data-pre-uni-type]').forEach(btn => {
     btn.addEventListener('click', () => {
       el('pre-uni-type').value = btn.dataset.preUniType;
-      document.querySelectorAll('[data-pre-uni-type]').forEach(b => {
-        const s = b === btn;
-        b.classList.toggle('is-selected', s);
-        b.setAttribute('aria-checked', String(s));
-      });
-      updateUniformSection();
+      syncUniformControls();
+      saveDraft();
     });
   });
 
   el('pre-success-new')?.addEventListener('click', () => {
-    form.reset();
-    dniPhotoDataUrl = '';
-    voucherPhotoDataUrl = '';
-    el('pre-dni-preview-wrap').hidden = true;
-    el('pre-voucher-preview-wrap').hidden = true;
-    el('pre-uni-quiere').value = 'no';
-    el('pre-uni-size').value = '';
-    document.querySelectorAll('[data-pre-uni-size]').forEach(b => b.classList.remove('is-selected'));
-    updateBirthInfo();
-    updateUniformSection();
-    el('pre-success').hidden = true;
-    form.hidden = false;
+    resetAllFields();
+    openWizard(1);
   });
 
   form.addEventListener('submit', submitForm);
