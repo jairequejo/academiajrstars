@@ -2328,19 +2328,57 @@ function syncCachedStudentCredits(id, newBalance) {
   if (balEl) balEl.textContent = String(newBalance);
 }
 
+async function ajustarCreditoAtomico(studentId, delta, movementType, concept) {
+  try {
+    const { data, error } = await window.supabaseClient.rpc('admin_ajustar_credito', {
+      p_student_id: studentId,
+      p_delta: delta,
+      p_movement_type: movementType,
+      p_concept: concept,
+    });
+    if (!error && data && typeof data.balance === 'number') {
+      return { ok: true, balance: Number(data.balance), full_name: data.full_name || '' };
+    }
+    const msg = String(error?.message || '');
+    const code = String(error?.code || '');
+    const rpcMissing = code === '42883' || code === 'PGRST202' || /could not find the function|function .* does not exist/i.test(msg);
+    if (!rpcMissing && error) {
+      return { ok: false, errorMessage: msg || 'No se pudo actualizar los créditos.' };
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    if (!/could not find the function|does not exist/i.test(msg)) {
+      console.warn('Error llamando admin_ajustar_credito:', err);
+    }
+  }
+  return { fallback: true };
+}
+
 async function recargar(id) {
   const cantidad = Math.max(1, parseInt(document.getElementById(`cr-${id}`)?.value, 10) || 4);
   const concept = (document.getElementById(`cr-concept-${id}`)?.value || '').trim() || 'Recarga en caja';
-  const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
-  if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
 
-  const nuevo = (alumno.batido_credits || 0) + cantidad;
-  const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
-  if (error) { showToast('Error al recargar', 'error'); return; }
+  const atomic = await ajustarCreditoAtomico(id, cantidad, 'recarga', concept);
+  if (atomic.errorMessage) {
+    showToast(atomic.errorMessage, 'error');
+    return;
+  }
 
-  await recordCreditMovement(id, cantidad, 'recarga', concept, nuevo);
+  let nuevo = atomic.balance;
+  let fullName = atomic.full_name || '';
+
+  if (atomic.fallback) {
+    const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
+    if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
+    fullName = alumno.full_name || '';
+    nuevo = (alumno.batido_credits || 0) + cantidad;
+    const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
+    if (error) { showToast('Error al recargar', 'error'); return; }
+    await recordCreditMovement(id, cantidad, 'recarga', concept, nuevo);
+  }
+
   syncCachedStudentCredits(id, nuevo);
-  showToast(`${alumno.full_name}: +${cantidad} cr. (Saldo: ${nuevo})`);
+  showToast(`${fullName || 'Alumno'}: +${cantidad} cr. (Saldo: ${nuevo})`);
   loadHistorialCreditos(id);
   if (todosPagosData.length) {
     updateCajaMetrics(todosPagosData);
@@ -2354,22 +2392,32 @@ async function descontarCredito(id) {
   const detail = (document.getElementById(`cons-concept-${id}`)?.value || '').trim();
   const concept = [preset || 'Consumo en caja', detail].filter(Boolean).join(' · ');
 
-  const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
-  if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
-
-  const actual = Number(alumno.batido_credits || 0);
-  if (actual < cantidad) {
-    showToast(`Saldo insuficiente (${actual} cr. disponibles).`, 'error');
+  const atomic = await ajustarCreditoAtomico(id, -cantidad, 'canje', concept);
+  if (atomic.errorMessage) {
+    showToast(atomic.errorMessage, 'error');
     return;
   }
 
-  const nuevo = actual - cantidad;
-  const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
-  if (error) { showToast('No se pudo descontar el consumo.', 'error'); return; }
+  let nuevo = atomic.balance;
+  let fullName = atomic.full_name || '';
 
-  await recordCreditMovement(id, -cantidad, 'canje', concept, nuevo);
+  if (atomic.fallback) {
+    const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
+    if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
+    fullName = alumno.full_name || '';
+    const actual = Number(alumno.batido_credits || 0);
+    if (actual < cantidad) {
+      showToast(`Saldo insuficiente (${actual} cr. disponibles).`, 'error');
+      return;
+    }
+    nuevo = actual - cantidad;
+    const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
+    if (error) { showToast('No se pudo descontar el consumo.', 'error'); return; }
+    await recordCreditMovement(id, -cantidad, 'canje', concept, nuevo);
+  }
+
   syncCachedStudentCredits(id, nuevo);
-  showToast(`${alumno.full_name}: −${cantidad} cr. por ${concept}`);
+  showToast(`${fullName || 'Alumno'}: −${cantidad} cr. por ${concept}`);
   const detailInput = document.getElementById(`cons-concept-${id}`);
   if (detailInput) detailInput.value = '';
   loadHistorialCreditos(id);
