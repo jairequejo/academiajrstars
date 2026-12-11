@@ -907,75 +907,77 @@ em {
   font-weight: 500;
 }
 
-/* ── Section 2.5: Sedes y Horarios ── */
+/* ── Section 2.5: Sedes y Horarios (Selector Interactivo) ── */
 .venues-section {
   background: #ffffff;
 }
 
-.venues-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-  margin-top: 2.25rem;
-  align-items: start;
-}
-
-.venue-panel {
+.schedule-picker {
+  margin-top: 1.75rem;
   background: var(--soft);
-  border: 1px solid #e2e8f0;
-  border-top: 4px solid var(--deep);
-  border-radius: 14px;
-  padding: 1.65rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
 }
 
-.venue-panel--alt {
-  border-top-color: var(--gold);
+.venue-tabs {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: #e6ecf5;
+  border-radius: 12px;
+  width: min(100%, 420px);
 }
 
-.venue-head {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.venue-kicker {
-  display: block;
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--blue);
-}
-
-.venue-panel h3 {
-  margin: 0.35rem 0 0.3rem;
-  font: 2.1rem/0.96 var(--display);
-  color: var(--deep);
-  letter-spacing: 0.02em;
-}
-
-.venue-sub {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-.schedule-list {
-  margin: 0;
-}
-
-.schedule-row {
+.venue-tab {
   display: grid;
-  gap: 0.25rem;
-  padding: 0.9rem 0;
+  gap: 2px;
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.venue-tab strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: inherit;
+  line-height: 1.2;
+}
+
+.venue-tab small {
+  font-size: 0.74rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.venue-tab.is-active {
+  background: #ffffff;
+  color: var(--deep);
+  box-shadow: 0 2px 8px rgba(9, 29, 69, 0.1);
+}
+
+.venue-panel-body {
+  margin-top: 1.15rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.slot-group {
+  display: grid;
+  grid-template-columns: 195px 1fr;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
 }
 
-.schedule-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.schedule-row dt {
+.slot-day {
   font-size: 0.82rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -983,69 +985,121 @@ em {
   color: var(--deep);
 }
 
-.schedule-row dd {
-  margin: 0;
-  display: grid;
-  gap: 0.15rem;
+.slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.schedule-row dd strong {
-  font-size: 0.96rem;
-  font-weight: 700;
+.slot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 42px;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
   color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
-.schedule-row dd span {
+.slot-chip:hover {
+  border-color: var(--deep);
+}
+
+.slot-code {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.slot-chip.is-selected {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: #ffffff;
+}
+
+.slot-chip.is-selected .slot-code {
+  color: var(--gold);
+}
+
+.venue-sat-line {
+  margin: 0.25rem 0 0;
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--muted);
 }
 
-.venue-note {
-  margin: 1rem 0 0;
-  padding-top: 0.9rem;
+.picker-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--line);
-  font-size: 0.86rem;
-  line-height: 1.55;
-  color: var(--muted);
 }
 
-.club-highlights {
+#picker-selected-text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--deep);
+}
+
+.picker-wa-btn {
+  padding: 0.7rem 1.25rem;
+  min-height: 46px;
+  font-size: 0.9rem;
+}
+
+.quick-links-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-  margin-top: 2.25rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--line);
+  gap: 0.85rem;
+  margin-top: 1.25rem;
 }
 
-.club-highlight h3 {
-  margin: 0 0 0.4rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--deep);
-}
-
-.club-highlight p {
-  margin: 0 0 0.65rem;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--muted);
-}
-
-.club-highlight a {
-  display: inline-flex;
+.quick-link-item {
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.88rem;
-  font-weight: 800;
-  color: var(--blue);
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #ffffff;
+  transition: border-color 0.18s ease;
 }
 
-.club-highlight a:hover {
+.quick-link-item:hover {
+  border-color: var(--blue);
+}
+
+.quick-link-item strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 800;
   color: var(--deep);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  line-height: 1.2;
+}
+
+.quick-link-item span:not(.quick-link-arrow) {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.quick-link-arrow {
+  color: var(--blue);
+  font-weight: 800;
+  flex-shrink: 0;
 }
 
 /* ── Section 3: Primera Visita + Jota Saludo ── */
@@ -1422,12 +1476,20 @@ em {
   }
 
   .promise-top,
-  .venues-grid,
-  .club-highlights,
+  .quick-links-strip,
   .visit-section,
   .faq-section {
     grid-template-columns: 1fr;
     gap: 1.75rem;
+  }
+
+  .quick-links-strip {
+    gap: 0.65rem;
+  }
+
+  .slot-group {
+    grid-template-columns: 1fr;
+    gap: 0.45rem;
   }
 
   .promise-grid {
@@ -1540,8 +1602,12 @@ em {
     padding: 1.5rem;
   }
 
-  .venue-panel {
-    padding: 1.2rem;
+  .venue-tabs {
+    width: 100%;
+  }
+
+  .picker-wa-btn {
+    width: 100%;
   }
 
   .stages-grid {
