@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261210e';
+const ADMIN_VERSION = '20261211a';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -26,6 +26,7 @@ const ADMIN_SHELL = [
   './icons/red-white/pwa-admin-192.png',
   './icons/red-white/pwa-admin-512.png',
   './icons/red-white/pwa-admin-maskable-512.png',
+  '../css/tailwind.css',
   '../css/theme.css?v=20261210a',
   '../css/admin.css?v=20261210e',
   '../css/admin_original.css?v=20261210a',
@@ -44,7 +45,7 @@ const ADMIN_SHELL = [
   '../js/inscripcion-foto.js?v=20261210a',
   '../js/inscripcion-boleta.js?v=20261210c',
   '../js/alumno-ficha.js?v=20261210a',
-  '../js/admin-configuracion.js?v=20261210a',
+  '../js/admin-configuracion.js?v=20261211a',
   '../js/admin-cobranzas.js?v=20261210c',
   '../js/admin-uniformes.js?v=20261210d',
   '../js/admin-preinscripciones.js?v=20261210e',

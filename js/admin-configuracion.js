@@ -13,6 +13,7 @@ const ADMIN_FONT_SCALES = [
 const ADMIN_NAV_CATALOG = {
     stats: { label: 'Inicio', shortLabel: 'Inicio', icon: 'chart' },
     alumnos: { label: 'Alumnos', shortLabel: 'Alumnos', icon: 'users' },
+    preinscripciones: { label: 'Solicitudes', shortLabel: 'Solicitudes', icon: 'clipboard' },
     cobranzas: { label: 'Cobranzas', shortLabel: 'Cobros', icon: 'cash' },
     batidos: { label: 'Caja y pagos', shortLabel: 'Caja', icon: 'wallet' },
     calendario: { label: 'Asistencia', shortLabel: 'Asistencia', icon: 'calendar' },
@@ -24,7 +25,7 @@ const ADMIN_NAV_CATALOG = {
     configuracion: { label: 'Configuración', shortLabel: 'Ajustes', icon: 'settings' }
 };
 
-const ADMIN_DEFAULT_MESSAGE_TEMPLATE = `Hola {apoderado} 👋 Te saluda la Academia JR Stars.
+const ADMIN_DEFAULT_MESSAGE_TEMPLATE = `Hola {apoderado}, te saluda la Academia JR Stars.
 
 Te recordamos que la mensualidad de {alumno}, por S/ {monto}, {vencimiento}. Puedes pagar por Yape al 955 515 693 o en efectivo en la cancha.
 
@@ -66,7 +67,7 @@ function getAdminBottomNavSelection() {
 }
 
 function bottomNavIcon(icon) {
-    return `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20260915#${icon}"></use></svg>`;
+    return `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#${icon}"></use></svg>`;
 }
 
 function renderAdminBottomNav() {
