@@ -632,8 +632,10 @@
 
     const meta = STEP_META[target] || STEP_META[1];
     el('pre-progress-step').textContent = `Paso ${target} de ${TOTAL_STEPS}`;
-    el('pre-progress-title').textContent = meta.title;
-    el('pre-progress-fill').style.width = `${(target / TOTAL_STEPS) * 100}%`;
+    const progressTitle = el('pre-progress-title');
+    if (progressTitle) progressTitle.textContent = meta.title;
+    const progressFill = el('pre-progress-fill');
+    if (progressFill) progressFill.style.width = `${(target / TOTAL_STEPS) * 100}%`;
 
     document.querySelectorAll('[data-pre-goto]').forEach(pill => {
       const pStep = Number(pill.dataset.preGoto);
@@ -643,11 +645,14 @@
       pill.setAttribute('aria-selected', String(pStep === target));
     });
 
+    const backText = target === 1 ? '← Inicio' : '← Atrás';
     const prevBtn = el('pre-prev-btn');
+    const topBackBtn = el('pre-top-back');
     const nextBtn = el('pre-next-btn');
     const submitBtn = el('pre-submit');
 
-    if (prevBtn) prevBtn.textContent = target === 1 ? '← Inicio' : '← Atrás';
+    if (prevBtn) prevBtn.textContent = backText;
+    if (topBackBtn) topBackBtn.textContent = backText;
     if (nextBtn) {
       nextBtn.hidden = target === TOTAL_STEPS;
       if (meta.nextLabel) nextBtn.textContent = meta.nextLabel;
@@ -829,10 +834,12 @@
     openWizard(1);
   });
 
-  el('pre-prev-btn')?.addEventListener('click', () => {
+  const handleBack = () => {
     if (currentStep <= 1) showWelcome();
     else goToStep(currentStep - 1, { scroll: true });
-  });
+  };
+  el('pre-prev-btn')?.addEventListener('click', handleBack);
+  el('pre-top-back')?.addEventListener('click', handleBack);
 
   el('pre-next-btn')?.addEventListener('click', () => {
     if (!validateStep(currentStep)) return;
