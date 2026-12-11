@@ -847,7 +847,7 @@ function sendSupplierWhatsApp() {
         showToast('No hay pedidos pendientes en el lote para enviar.', 'error');
         return;
     }
-    const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
     showToast('Abriendo WhatsApp con el pedido del proveedor…');
 }

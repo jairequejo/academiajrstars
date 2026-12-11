@@ -1105,12 +1105,12 @@ async function crearAlumno() {
       portalLink.searchParams.set(dni ? 'dni' : 'code', dni || codigo_qr);
       const portalUrl = portalLink.href;
 
-      const whatsappText = `Hola, te compartimos la boleta de matrícula de ${nombre}. ⚽\nPortal del Jugador: ${portalUrl}\n¡Bienvenidos a JR Stars!`;
+      const whatsappText = `Hola, te compartimos la boleta de matrícula de *${nombre}* en *JR Stars*.\n*Portal del Jugador:* ${portalUrl}\n¡Bienvenidos a JR Stars!`;
 
       let whatsappUrl = '';
       if (phoneDigits) {
           const phoneParam = (phoneDigits.length === 9) ? '51' + phoneDigits : phoneDigits;
-          whatsappUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(whatsappText)}`;
+          whatsappUrl = `https://api.whatsapp.com/send?phone=${phoneParam}&text=${encodeURIComponent(whatsappText)}`;
       }
       window._lastInscripcionResult = {
           studentId: nuevo_alumno.id,
@@ -1560,12 +1560,12 @@ async function notificarDesdeCaja(id) {
     shouldLogHistory = true;
     msg = `Hola ${a.parent_name || 'apoderado'}. Te recordamos que la mensualidad de ${monthName} de ${a.full_name} está pendiente (ciclo del 1 al 15).`;
   } else if (totalDebt > 0) {
-    msg = `Hola ${a.parent_name || 'apoderado'} 👋. Confirmamos que la mensualidad de ${monthName} de ${a.full_name} ya figura al día. Te recordamos únicamente el saldo pendiente de S/ ${totalDebt.toFixed(2)}.`;
+    msg = `Hola ${a.parent_name || 'apoderado'}. Confirmamos que la mensualidad de *${monthName}* de *${a.full_name}* ya figura al día. Te recordamos únicamente el saldo pendiente de *S/ ${totalDebt.toFixed(2)}*.`;
   } else {
-    msg = `Hola ${a.parent_name || 'apoderado'} 👋. Confirmamos que la mensualidad de ${monthName} de ${a.full_name} ya figura PAGADA ✅.`;
+    msg = `Hola ${a.parent_name || 'apoderado'}. Confirmamos que la mensualidad de *${monthName}* de *${a.full_name}* ya figura *PAGADA*.`;
   }
 
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   showToast('Abriendo WhatsApp…');
   if (shouldLogHistory) {
     try {
@@ -2246,17 +2246,17 @@ async function pagarMensualidad(id) {
             return m.charAt(0).toUpperCase() + m.slice(1);
         });
         
-        let msg = `Hola! ⚽ Confirmamos el pago de mensualidad en la academia *JR Stars*.\n\n`;
-        msg += `👦 *Alumno:* ${res_alumno.full_name}\n`;
-        msg += `📅 *Meses cubiertos:* ${monthNames.join(', ')}\n`;
-        msg += `💰 *Monto cobrado:* S/ ${currentTotal.toFixed(2)}\n`;
+        let msg = `¡Hola! Confirmamos el pago de mensualidad en la academia *JR Stars*.\n\n`;
+        msg += `• *Alumno:* ${res_alumno.full_name}\n`;
+        msg += `• *Meses cubiertos:* ${monthNames.join(', ')}\n`;
+        msg += `• *Monto cobrado:* S/ ${currentTotal.toFixed(2)}\n`;
         
         let fvStr = formatterStr.format(finalDate);
         fvStr = fvStr.charAt(0).toUpperCase() + fvStr.slice(1);
-        msg += `✅ *Próximo vencimiento:* ${fvStr}\n\n`;
-        msg += `¡Gracias por ser parte de la familia JR Stars! 🌟`;
+        msg += `• *Próximo vencimiento:* ${fvStr}\n\n`;
+        msg += `¡Gracias por ser parte de la familia JR Stars!`;
         
-        const whatsappLink = `https://wa.me/${phoneParam}?text=${encodeURIComponent(msg)}`;
+        const whatsappLink = `https://api.whatsapp.com/send?phone=${phoneParam}&text=${encodeURIComponent(msg)}`;
         
         document.getElementById(modalId).innerHTML = `
           <div style="padding:40px 20px; text-align:center;">
@@ -3153,7 +3153,7 @@ function renderEntrenadores() {
       : 'Sin pagos registrados aún';
 
     const waUrl = phone
-      ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hola profesor ${e.nombre || ''}, te escribimos de JR Stars.`)}`
+      ? `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(`Hola profesor ${e.nombre || ''}, te escribimos de JR Stars.`)}`
       : '';
 
     return `

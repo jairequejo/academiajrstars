@@ -482,17 +482,17 @@ function getSmartWhatsAppPlan(student, openDebts = null, options = {}) {
         }
 
         const headerLine = paidThisMonth
-            ? `Hola ${parentName} 👋. Te confirmamos que la mensualidad de *${monthName}* de *${studentName}* ya figura *AL DÍA* ✅${validUntilLabel ? ` (vigente hasta el ${validUntilLabel})` : ''}.`
-            : `Hola ${parentName} 👋. Te saludamos de *JR Stars* respecto a *${studentName}*.`;
+            ? `Hola ${parentName}. Te confirmamos que la mensualidad de *${monthName}* de *${studentName}* ya figura *AL DÍA*${validUntilLabel ? ` (vigente hasta el ${validUntilLabel})` : ''}.`
+            : `Hola ${parentName}. Te saludamos de *JR Stars* respecto a *${studentName}*.`;
 
         const msg = [
             headerLine,
             '',
             `Te escribimos únicamente para recordarte el *saldo pendiente* registrado:`,
             ...conceptLines,
-            `💰 *Total saldo pendiente: S/ ${totalDebt.toFixed(2)}*`,
+            `• *Total saldo pendiente: S/ ${totalDebt.toFixed(2)}*`,
             '',
-            `Puedes abonarlo por Yape, Plin o efectivo en cancha. ¡Gracias por tu apoyo! ⚽`
+            `Puedes abonarlo por Yape, Plin o efectivo en cancha. ¡Gracias por tu apoyo!`
         ].join('\n');
 
         return {
@@ -507,12 +507,12 @@ function getSmartWhatsAppPlan(student, openDebts = null, options = {}) {
 
     // Caso 3: YA pagó el mes actual y NO tiene deudas
     const lines = [
-        `Hola ${parentName} 👋. Te confirmamos que la mensualidad de *${monthName}* de *${studentName}* ya figura *PAGADA* ✅${validUntilLabel ? ` (vigente hasta el *${validUntilLabel}*)` : ''}.`
+        `Hola ${parentName}. Te confirmamos que la mensualidad de *${monthName}* de *${studentName}* ya figura *PAGADA*${validUntilLabel ? ` (vigente hasta el *${validUntilLabel}*)` : ''}.`
     ];
     if (credits > 0) {
-        lines.push(`🥤 Créditos de batidos disponibles: *${credits}*`);
+        lines.push(`• Créditos de batidos disponibles: *${credits}*`);
     }
-    lines.push('', '¡Nos vemos en los entrenamientos! 🌟⚽');
+    lines.push('', '¡Nos vemos en los entrenamientos!');
 
     return {
         mode: 'confirm_paid',
@@ -565,7 +565,7 @@ async function sendSmartStudentWhatsApp(student, openDebts = null, options = {})
     }
 
     const plan = getSmartWhatsAppPlan(student, debts, options);
-    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(plan.message)}`;
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(plan.message)}`;
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     showToast('Abriendo WhatsApp…');
 
@@ -1403,7 +1403,7 @@ async function sendCobranzaWhatsApp(studentId, resend = false) {
 
     const due = student._due || getCobranzaDueMeta(student.valid_until);
     const message = buildCobranzaWhatsAppMessage(student, due);
-    const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
 
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     showToast('Abriendo WhatsApp…');
@@ -2092,7 +2092,7 @@ function descargarCobranzasVcf() {
 async function copiarAvisoGeneralDifusion() {
     const now = cobranzasReferenceNow || new Date();
     const monthName = new Intl.DateTimeFormat('es-PE', { month: 'long' }).format(now);
-    const text = `Hola, familia JR Stars ⚽. Les recordamos con cariño que el pago de la mensualidad de ${monthName} se realiza del 1 al 15 de cada mes (Yape / Plin / efectivo en cancha). ¡Gracias por seguir apoyando a nuestros campeones! 🌟`;
+    const text = `Hola, familia JR Stars. Les recordamos con cariño que el pago de la mensualidad de ${monthName} se realiza del 1 al 15 de cada mes (Yape / Plin / efectivo en cancha). ¡Gracias por seguir apoyando a nuestros campeones!`;
     try {
         if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(text);
@@ -2221,7 +2221,7 @@ function enviarCobranzasBulkActual() {
     const editedMsg = preview && 'value' in preview ? preview.value.trim() : '';
     const message = editedMsg || buildCobranzaWhatsAppMessage(student, due);
 
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
     registrarCobranzaNotificacion(student, message);
 
     student._last_notified_at = new Date().toISOString();

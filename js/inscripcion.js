@@ -1143,7 +1143,7 @@
         successWaEl.hidden = false;
         successNoPhoneEl.hidden = true;
         if (boletaHintEl) {
-          boletaHintEl.textContent = 'En móvil usa el botón verde para enviar la imagen; si WhatsApp no pega el texto, ya queda copiado junto con el link del portal.';
+          boletaHintEl.textContent = 'El botón azul copia la imagen al portapapeles y abre el chat listo para pegar (Ctrl+V). En celular también puedes usar el botón verde.';
           boletaHintEl.hidden = false;
         }
       } else {
@@ -1174,9 +1174,7 @@
         }
         const waLabel = successWaEl?.querySelector('span');
         if (waLabel) {
-          waLabel.textContent = canShare
-            ? 'Abrir chat del apoderado (solo texto + portal)'
-            : 'Copiar imagen y abrir WhatsApp';
+          waLabel.textContent = 'Abrir chat del apoderado (copia imagen + texto)';
         }
       }).catch((err) => {
         console.warn('No se pudo generar vista previa de boleta:', err);
@@ -1571,21 +1569,30 @@
   });
 
   // Pantalla de éxito: acciones
-  successWaEl?.addEventListener('click', (event) => {
+  successWaEl?.addEventListener('click', async (event) => {
     event.preventDefault();
-    const canShare = window.inscripcionBoleta?.canShareFile?.();
-    const preparation = canShare ? Promise.resolve(false) : window.inscripcionBoleta?.prepareForWhatsApp();
-    window.open(successWaEl.href, '_blank', 'noopener');
-    preparation?.then((copied) => {
-      if (boletaHintEl) {
-        boletaHintEl.textContent = canShare
-          ? 'Chat abierto con el resumen y el portal. Si quieres enviar la imagen PNG, usa el botón verde de compartir.'
-          : copied
-            ? 'Imagen copiada. Pégala en el chat del apoderado (Ctrl+V) y envía el mensaje con su portal.'
-            : 'Boleta descargada. Adjunta el PNG en el chat del apoderado y envía el mensaje con su portal.';
-        boletaHintEl.hidden = false;
-      }
-    });
+    const href = successWaEl.href;
+    if (!href || href === '#') return;
+    let copied = false;
+    try {
+      copied = Boolean(await window.inscripcionBoleta?.copyImage?.());
+    } catch {}
+    if (!copied) {
+      window.inscripcionBoleta?.download?.();
+    }
+    const popup = window.open(href, '_blank', 'noopener,noreferrer');
+    if (!popup) window.location.assign(href);
+    window.showToast?.(
+      copied
+        ? 'Imagen copiada. En WhatsApp presiona Ctrl+V (o Pegar) y envía.'
+        : 'No se pudo copiar al portapapeles: descargamos el PNG para adjuntarlo.'
+    );
+    if (boletaHintEl) {
+      boletaHintEl.textContent = copied
+        ? 'Imagen copiada al portapapeles. En WhatsApp presiona Ctrl+V (o Pegar) y envía.'
+        : 'Boleta descargada. Adjunta el PNG en el chat del apoderado y envía el mensaje con su portal.';
+      boletaHintEl.hidden = false;
+    }
   });
   boletaDownloadBtn?.addEventListener('click', () => {
     window.inscripcionBoleta?.download();

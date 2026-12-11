@@ -201,24 +201,24 @@
     const { totalEsperado, pagadoHoy, saldoPendiente } = computePaymentSummary(result);
     const metodo = result.metodo || 'Efectivo';
     const lines = [
-      `Hola, te compartimos la boleta de matrícula de *${result.nombre || 'Alumno'}* en JR Stars. ⚽`
+      `Hola, te compartimos la boleta de matrícula de *${result.nombre || 'Alumno'}* en *JR Stars*.`
     ];
     if (uniInfo.wanted) {
-      lines.push(`👕 *Uniforme:* ${uniInfo.shortText}`);
+      lines.push(`*Uniforme:* ${uniInfo.shortText}`);
     }
     if (saldoPendiente > 0) {
       const nota = String(result.deudaNota || '').trim();
       lines.push(
-        '💰 *Detalle de pago:*',
+        '*Detalle de pago:*',
         `• Total: S/ ${totalEsperado.toFixed(2)}`,
         `• Pagado hoy (${metodo}): S/ ${pagadoHoy.toFixed(2)}`,
         `• *Saldo pendiente: S/ ${saldoPendiente.toFixed(2)}*` + (nota ? ` (${nota})` : '')
       );
     } else if (pagadoHoy > 0) {
-      lines.push(`💰 *Pagado hoy (${metodo}):* S/ ${pagadoHoy.toFixed(2)}`);
+      lines.push(`*Pagado hoy (${metodo}):* S/ ${pagadoHoy.toFixed(2)}`);
     }
     if (result.portalUrl) {
-      lines.push(`🔗 Portal del Jugador: ${result.portalUrl}`);
+      lines.push(`*Portal del Jugador:* ${result.portalUrl}`);
     }
     lines.push('¡Bienvenidos a JR Stars!');
     return lines.join('\n');
