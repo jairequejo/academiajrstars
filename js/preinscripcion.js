@@ -664,6 +664,7 @@
 
   function openWizard(step = currentStep) {
     wizardActive = true;
+    document.body.classList.remove('pre-mode-welcome');
     el('pre-welcome').hidden = true;
     el('pre-success').hidden = true;
     el('pre-wizard').hidden = false;
@@ -674,6 +675,7 @@
   function showWelcome() {
     wizardActive = false;
     setError('');
+    document.body.classList.add('pre-mode-welcome');
     el('pre-wizard').hidden = true;
     el('pre-success').hidden = true;
     el('pre-welcome').hidden = false;
@@ -699,6 +701,7 @@
   function showSuccess(code, summaryData) {
     wizardActive = false;
     clearDraft();
+    document.body.classList.remove('pre-mode-welcome');
     el('pre-wizard').hidden = true;
     el('pre-welcome').hidden = true;
     el('pre-success').hidden = false;
@@ -814,6 +817,7 @@
   }
 
   // Inicialización
+  document.body.classList.add('pre-mode-welcome');
   populateDobSelectors();
   restoreDraft();
   renderSedes();

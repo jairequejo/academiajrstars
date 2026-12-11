@@ -5,17 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#091D45">
-  <title>Pre-inscripción de Jugadores | Academia JR Stars Cajamarca</title>
-  <meta name="description" content="Envía los datos de tu hijo y la foto de verificación del DNI para agilizar su matrícula en JR Stars Cajamarca.">
-  <link rel="icon" href="../img/escudo-192.png" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="../img/favicons/apple-touch-icon.png" sizes="180x180">
+  <meta name="geo.region" content="PE-CAJ">
+  <meta name="geo.placename" content="Cajamarca">
+  <title>Pre-inscripción en línea | Academia de Fútbol JR Stars Cajamarca</title>
+  <meta name="description" content="Registra los datos de tu hijo en 4 pasos cortos (2 minutos) antes de ir a cancha. Validamos su DNI y confirmamos sede, grupo y boleta por WhatsApp.">
+  <link rel="canonical" href="https://academiajrstars.com/inscripcion/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:site_name" content="Academia JR Stars Cajamarca">
+  <meta property="og:url" content="https://academiajrstars.com/inscripcion/">
+  <meta property="og:title" content="Pre-inscripción en línea | Academia de Fútbol JR Stars Cajamarca">
+  <meta property="og:description" content="Registra los datos de tu hijo en 4 pasos cortos (2 minutos) antes de ir a cancha. Validamos su DNI y confirmamos sede, grupo y boleta por WhatsApp.">
+  <meta property="og:image" content="https://academiajrstars.com/img/og-inscripcion-1200x630.jpg?v=20261211">
+  <meta property="og:image:secure_url" content="https://academiajrstars.com/img/og-inscripcion-1200x630.jpg?v=20261211">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pre-inscripción en línea en la Academia de Fútbol JR Stars Cajamarca">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Pre-inscripción en línea | Academia de Fútbol JR Stars Cajamarca">
+  <meta name="twitter:description" content="Registra los datos de tu hijo en 4 pasos cortos (2 minutos) antes de ir a cancha. Validamos su DNI y confirmamos su cupo por WhatsApp.">
+  <meta name="twitter:image" content="https://academiajrstars.com/img/og-inscripcion-1200x630.jpg?v=20261211">
+  <meta name="twitter:image:alt" content="Pre-inscripción en línea en la Academia de Fútbol JR Stars Cajamarca">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/img/favicons/jr-stars-48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="/img/escudo-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/img/favicons/apple-touch-icon.png" sizes="180x180">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../css/preinscripcion.css?v=20261211a">
+  <link rel="stylesheet" href="../css/preinscripcion.css?v=20261211b">
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
 </head>
-<body>
+<body class="pre-mode-welcome">
   <a class="pre-skip" href="#pre-contenido">Saltar al formulario</a>
 
   <header class="pre-header">
@@ -29,7 +52,7 @@
     <nav class="pre-nav" aria-label="Enlaces públicos">
       <a href="../">Inicio</a>
       <a href="../portal/">Portal</a>
-      <a class="pre-header-wa" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20tengo%20una%20consulta%20sobre%20la%20pre-inscripci%C3%B3n%20en%20JR%20Stars." target="_blank" rel="noopener noreferrer">Escríbenos</a>
+      <a class="pre-header-wa" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20tengo%20una%20consulta%20sobre%20la%20pre-inscripci%C3%B3n%20en%20JR%20Stars." target="_blank" rel="noopener noreferrer">WhatsApp</a>
     </nav>
   </header>
 
@@ -39,17 +62,17 @@
       <div class="pre-hero-inner">
         <span class="pre-hero-tag">PRE-INSCRIPCIÓN EN LÍNEA · CAJAMARCA</span>
         <h1>ENVÍA LOS DATOS DE TU <span>CAMPEÓN.</span></h1>
-        <p class="pre-hero-lead">Completa 4 pasos cortos antes de ir a cancha. Validamos con el DNI del jugador y confirmamos sede, grupo y boleta por WhatsApp.</p>
+        <p class="pre-hero-lead">Completa 4 pasos cortos antes de ir a cancha. Validamos con el DNI y confirmamos su cupo por WhatsApp.</p>
         <ol class="pre-hero-steps">
           <li><strong>1</strong><span>Completa los datos del niño y del apoderado</span></li>
           <li><strong>2</strong><span>Elige sede, horario y uniforme (opcional)</span></li>
           <li><strong>3</strong><span>Sube la foto frontal del DNI y envía</span></li>
         </ol>
-        <p class="pre-welcome-tip">Ten el DNI de tu hijo a la mano · Toma menos de 2 minutos · La foto se elimina automáticamente al confirmar la matrícula.</p>
         <div class="pre-welcome-actions">
           <button type="button" class="pre-start-btn" id="pre-start-btn">Empezar pre-inscripción <span aria-hidden="true">→</span></button>
           <button type="button" class="pre-reset-draft-btn" id="pre-reset-draft-btn" hidden>Empezar desde cero</button>
         </div>
+        <p class="pre-welcome-tip">Ten el DNI a la mano · Toma menos de 2 min · La foto se borra automáticamente al matricular.</p>
       </div>
     </section>
 
@@ -372,6 +395,6 @@
     <p>Academia de Fútbol JR Stars · Cajamarca, Perú · WhatsApp +51 955 515 693</p>
   </footer>
 
-  <script src="../js/preinscripcion.js?v=20261211a"></script>
+  <script src="../js/preinscripcion.js?v=20261211b"></script>
 </body>
 </html>

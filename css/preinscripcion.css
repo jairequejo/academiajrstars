@@ -33,6 +33,7 @@ html { font-size: 16px; scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--soft);
@@ -41,7 +42,11 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
-main { flex: 1 0 auto; }
+body.pre-mode-welcome {
+  background: linear-gradient(160deg, var(--deep) 0%, var(--midnight) 100%);
+  color: #fff;
+}
+main { flex: 1 0 auto; display: flex; flex-direction: column; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; }
 [hidden] { display: none !important; }
@@ -77,22 +82,24 @@ button, input, select { font: inherit; }
 }
 .pre-nav > a:not(.pre-header-wa):hover { color: var(--gold); }
 .pre-header-wa {
-  display: inline-flex; align-items: center; min-height: 40px; padding: .45rem 1rem;
-  border-radius: 999px; background: var(--red); color: #fff; font-size: .84rem; font-weight: 800;
+  display: inline-flex; align-items: center; min-height: 38px; padding: .42rem .95rem;
+  border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .26);
+  color: #fff; font-size: .82rem; font-weight: 800;
 }
-.pre-header-wa:hover { background: var(--red-dark); }
+.pre-header-wa:hover { background: rgba(255, 255, 255, .16); }
 
 /* Portada de bienvenida oscura marino + dorado (sin texto rojo sobre fondo azul) */
 .pre-hero {
-  background: radial-gradient(circle at 86% 18%, rgba(245, 166, 35, .16), transparent 34%),
+  background: radial-gradient(circle at 86% 14%, rgba(245, 166, 35, .16), transparent 36%),
               linear-gradient(135deg, var(--deep) 0%, var(--midnight) 100%);
   color: #fff;
-  padding: clamp(2rem, 5vw, 3.4rem) max(1.25rem, calc((100% - 1080px) / 2));
+  padding: clamp(1.75rem, 4.5vw, 3.2rem) max(1.25rem, calc((100% - 1080px) / 2));
 }
 .pre-welcome {
-  min-height: calc(100dvh - 68px);
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
+  background: radial-gradient(circle at 86% 14%, rgba(245, 166, 35, .15), transparent 36%), transparent;
 }
 .pre-hero-inner { max-width: 780px; width: 100%; }
 .pre-hero-tag {
@@ -123,21 +130,18 @@ button, input, select { font: inherit; }
 .pre-hero-steps span { color: #f8fafc; font-size: .84rem; font-weight: 650; line-height: 1.3; }
 
 .pre-welcome-tip {
-  margin: 1rem 0 0;
-  padding: .75rem 1rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, .06);
-  border: 1px solid rgba(245, 166, 35, .35);
-  color: #f1f5f9;
-  font-size: .86rem;
-  font-weight: 550;
+  margin: .95rem 0 0;
+  color: #cbd5e1;
+  font-size: .84rem;
+  font-weight: 500;
+  line-height: 1.45;
 }
 .pre-welcome-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .75rem;
-  margin-top: 1.35rem;
+  margin-top: 1.3rem;
 }
 .pre-start-btn {
   display: inline-flex;
@@ -532,14 +536,46 @@ button, input, select { font: inherit; }
 .pre-home-link { display: inline-block; margin-top: .35rem; color: var(--deep); font-weight: 700; font-size: .9rem; }
 
 .pre-footer {
-  padding: 1.5rem 1rem 2.2rem; text-align: center; color: var(--muted); font-size: .84rem; font-weight: 600;
+  padding: 1.35rem 1rem 2rem; text-align: center; color: var(--muted); font-size: .84rem; font-weight: 600;
+}
+body.pre-mode-welcome .pre-footer {
+  color: rgba(203, 213, 225, .78);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  padding: 1rem 1rem calc(1.1rem + env(safe-area-inset-bottom));
+  font-size: .78rem;
 }
 
 @media (max-width: 720px) {
   .pre-nav > a:not(.pre-header-wa) { display: none; }
-  .pre-welcome { min-height: auto; padding-top: 1.6rem; padding-bottom: 2.2rem; }
+  .pre-welcome {
+    align-items: flex-start;
+    padding: 1.25rem 1.05rem 1.5rem;
+  }
+  .pre-hero h1 { font-size: clamp(2.15rem, 10.5vw, 2.75rem); margin: .65rem 0 .45rem; }
+  .pre-hero-lead { font-size: .92rem; line-height: 1.5; }
+  .pre-hero-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-top: 1rem;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .13);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .pre-hero-steps li {
+    padding: .65rem .85rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    border-top: 1px solid rgba(255, 255, 255, .09);
+  }
+  .pre-hero-steps li:first-child { border-top: 0; }
+  .pre-hero-steps strong { flex: 0 0 26px; width: 26px; height: 26px; font-size: .78rem; }
+  .pre-hero-steps span { font-size: .84rem; }
+  .pre-welcome-actions { margin-top: 1.05rem; }
   .pre-start-btn,
   .pre-reset-draft-btn { width: 100%; }
+  .pre-welcome-tip { text-align: center; font-size: .78rem; margin-top: .75rem; }
   .pre-progress {
     position: static;
     padding: .8rem .9rem;
@@ -548,7 +584,6 @@ button, input, select { font: inherit; }
     font-size: .72rem;
     padding: .42rem .25rem;
   }
-  .pre-hero-steps,
   .pre-grid-2,
   .pre-choice-grid,
   .pre-choice-grid--3,
