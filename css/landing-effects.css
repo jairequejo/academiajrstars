@@ -840,6 +840,89 @@ em {
   color: #dce5f4;
 }
 
+.academy-highlights {
+  margin-top: 1.5rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(1.1rem, 2.5vw, 1.5rem);
+  display: grid;
+  gap: 1rem;
+}
+
+.highlights-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.highlights-pills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  color: var(--deep);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.highlights-pills li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+
+.portal-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.portal-callout h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+  color: var(--deep);
+}
+
+.portal-callout p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  max-width: 58ch;
+}
+
+.portal-callout-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.6rem 1.15rem;
+  border-radius: 10px;
+  background: var(--deep);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.18s ease;
+}
+
+.portal-callout-link:hover {
+  background: var(--blue);
+}
+
 /* ── Section 2: Etapas ── */
 .stages-section {
   background: var(--soft);
@@ -966,6 +1049,16 @@ em {
   margin-top: 1.15rem;
   display: grid;
   gap: 0.65rem;
+}
+
+.venue-address-line {
+  margin: 0 0 0.25rem;
+  font-size: 0.88rem;
+  color: var(--deep);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
 }
 
 .slot-group {
@@ -1587,6 +1680,15 @@ em {
 
   .promise-card {
     padding: 1.5rem;
+  }
+
+  .portal-callout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .portal-callout-link {
+    width: 100%;
   }
 
   .venue-tabs {
