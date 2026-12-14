@@ -2293,12 +2293,21 @@ body:not([data-admin-page="stats"]) .topbar {
 .notif-item-meta { display: block; margin-top: 0.18rem; color: #475569; font-size: 0.8rem; font-weight: 600; }
 .notif-item-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .notif-item-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   min-height: 40px;
   padding: 0.4rem 0.85rem !important;
   font-size: 0.82rem !important;
   border-radius: 999px !important;
+  text-decoration: none;
 }
+.notif-cal-btn { background: #153a79 !important; border-color: #153a79 !important; color: #ffffff !important; }
+.notif-cal-btn:hover { background: #0f2b5c !important; border-color: #0f2b5c !important; }
 .notif-wa-btn { background: #128c4b !important; border-color: #128c4b !important; color: #ffffff !important; }
+@media (max-width: 520px) {
+  .notif-item-actions { width: 100%; }
+}
 .notif-empty {
   margin: 0;
   padding: 1.4rem 1rem;

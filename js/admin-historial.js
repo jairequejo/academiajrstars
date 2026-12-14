@@ -153,7 +153,7 @@
           <button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>`;
       } else if (item.type === 'pago') {
         actionsHtml = `
-          ${item.hasPhone ? `<button type="button" class="btn btn-outline historial-wa-btn" data-historial-pago-wa="${idx}">${adminIcon('message')} Reenviar recibo WA</button>` : ''}
+          ${item.studentId ? `<button type="button" class="btn btn-gold" data-historial-boleta="${esc(item.studentId)}" data-historial-payment-id="${esc(item.payment?.id || '')}">${adminIcon('message')} Reenviar boleta</button>` : ''}
           ${item.studentId ? `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>` : ''}`;
       } else if (item.type === 'uniforme') {
         actionsHtml = `
@@ -297,25 +297,7 @@
   }
   window.loadHistorial = loadHistorial;
 
-  function openPaymentWaFromHistorial(item) {
-    const st = item?.student || {};
-    const p = item?.payment || {};
-    const waNum = phoneForWa(st.parent_phone);
-    if (!waNum) {
-      showToast('Este alumno no tiene celular registrado.', 'error');
-      return;
-    }
-    const msg = [
-      `Hola ${st.parent_name || 'apoderado'}, te enviamos la confirmación de pago en *JR Stars*:`,
-      `• *Alumno:* ${st.full_name || 'Alumno'}`,
-      `• *Monto pagado (${p.metodo_pago || 'Efectivo'}):* ${money(p.monto)}`,
-      `• *Vigencia hasta:* ${formatShortDate(p.fecha_vencimiento)}`,
-      '¡Gracias por ser parte de JR Stars!'
-    ].join('\n');
-    window.open(`https://api.whatsapp.com/send?phone=${waNum}&text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-  }
-
-  function buildBoletaResultFromDb(student, code, payments, uniforms, debts, photoDataUrl, snapshot) {
+  function buildBoletaResultFromDb(student, code, payments, uniforms, debts, photoDataUrl, snapshot, selectedPayment = null) {
     const portalLink = new URL('../portal/', window.location.href);
     portalLink.searchParams.set(student.dni ? 'dni' : 'code', student.dni || code || student.id);
     const portalUrl = portalLink.href;
@@ -324,10 +306,11 @@
     const initialUniforms = uniforms.filter(u => !u.created_at || Math.abs(new Date(u.created_at).getTime() - createdMs) <= 86400000);
     const uniSource = initialUniforms.length ? initialUniforms : [];
     const firstPay = payments[0] || null;
+    const isLaterPayment = Boolean(selectedPayment && firstPay && String(selectedPayment.id) !== String(firstPay.id));
     const firstDebt = debts[0] || null;
 
     let result;
-    if (snapshot) {
+    if (snapshot && !isLaterPayment) {
       result = {
         ...snapshot,
         studentId: student.id,
@@ -350,6 +333,55 @@
         grupo: student.grupo || '',
         photoDataUrl: photoDataUrl || ''
       };
+    } else if (isLaterPayment) {
+      const paidAmount = Number(selectedPayment.monto || 0);
+      const trainingGroup = window.inscripcionCatalogo?.findGroup?.(student.sede, student.grupo, student.horario) || null;
+      const vencIso = selectedPayment.fecha_vencimiento || student.valid_until || '';
+      const vencDate = vencIso && /^\d{4}-\d{2}-\d{2}$/.test(String(vencIso).slice(0, 10))
+        ? new Date(`${String(vencIso).slice(0, 10)}T12:00:00`)
+        : new Date();
+      const mesSig = new Date(vencDate.getFullYear(), vencDate.getMonth() + 1, 1);
+      let mesSiguiente = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(mesSig);
+      mesSiguiente = mesSiguiente.charAt(0).toUpperCase() + mesSiguiente.slice(1);
+
+      result = {
+        studentId: student.id,
+        codigoQr: code || student.id,
+        promotion: null,
+        trainingGroup,
+        portalUrl,
+        nombre: student.full_name || 'Alumno',
+        firstNames: student.first_names || '',
+        lastNames: student.last_names || '',
+        dni: student.dni || '',
+        fechaNacimiento: student.fecha_nacimiento || null,
+        apoderado: student.parent_name || '',
+        telefono: student.parent_phone || '',
+        telefonoAlternativo: student.parent_phone_secondary || '',
+        observacion: student.notes || '',
+        sede: student.sede || '',
+        sedeAlias: window.adminSedes?.getAlias?.(student.sede) || '',
+        categoria: student.categoria || '',
+        horario: student.horario || '',
+        turno: student.turno || '',
+        grupo: student.grupo || '',
+        uniforme: { quiere: false },
+        pagoMat: 0,
+        pagoPrimerMes: paidAmount,
+        pagoUni: 0,
+        pagoMesRegular: student.tarifa_mensual != null ? Number(student.tarifa_mensual) : 80,
+        totalEsperado: paidAmount,
+        pagadoHoy: paidAmount,
+        saldoPendiente: 0,
+        deudaNota: '',
+        totalPagado: paidAmount,
+        metodo: selectedPayment.metodo_pago || 'Efectivo',
+        fechaInicio: selectedPayment.fecha_inicio || String(selectedPayment.created_at || '').slice(0, 10),
+        fechaVencimiento: vencIso,
+        mesSiguiente,
+        createdAt: selectedPayment.created_at || new Date().toISOString(),
+        photoDataUrl: photoDataUrl || ''
+      };
     } else {
       const promo = student.enrollment_plan && typeof student.enrollment_plan === 'object' ? student.enrollment_plan : null;
       const pagoMat = Number(student.enrollment_amount || 0);
@@ -358,7 +390,8 @@
       const uniColor = colors.length >= 2 ? 'ambos' : (colors[0] || 'salmon_granate');
       const firstUni = uniSource[0] || null;
 
-      const paidNow = firstPay ? Number(firstPay.monto || 0) : (firstDebt ? Number(firstDebt.paid_amount || 0) : 0);
+      const activePay = selectedPayment || firstPay;
+      const paidNow = activePay ? Number(activePay.monto || 0) : (firstDebt ? Number(firstDebt.paid_amount || 0) : 0);
       const saldo = firstDebt
         ? Math.max(0, Number(firstDebt.remaining_amount ?? (Number(firstDebt.total_amount || 0) - Number(firstDebt.paid_amount || 0))))
         : 0;
@@ -412,9 +445,9 @@
         saldoPendiente: saldo,
         deudaNota: firstDebt?.notes || '',
         totalPagado: paidNow,
-        metodo: firstPay?.metodo_pago || 'Efectivo',
-        fechaInicio: firstPay?.fecha_inicio || String(student.created_at || '').slice(0, 10),
-        fechaVencimiento: firstPay?.fecha_vencimiento || student.valid_until || '',
+        metodo: activePay?.metodo_pago || 'Efectivo',
+        fechaInicio: activePay?.fecha_inicio || String(student.created_at || '').slice(0, 10),
+        fechaVencimiento: activePay?.fecha_vencimiento || student.valid_until || '',
         mesSiguiente,
         createdAt: student.created_at || new Date().toISOString(),
         photoDataUrl: photoDataUrl || ''
@@ -428,7 +461,7 @@
     return result;
   }
 
-  async function openHistorialBoleta(studentId) {
+  async function openHistorialBoleta(studentId, paymentId = '') {
     const dialog = el('historial-boleta-modal');
     const loadingEl = el('historial-boleta-loading');
     const errEl = el('historial-boleta-error');
@@ -456,7 +489,7 @@
       const [studentRes, credRows, payRows, uniRows, debtRows, rpcPhoto] = await Promise.all([
         client.from('students').select('*').eq('id', studentId).maybeSingle(),
         safeSelect(client.from('credentials').select('code').eq('student_id', studentId).eq('is_active', true).limit(1)),
-        safeSelect(client.from('mensualidades').select('*').eq('student_id', studentId).order('created_at', { ascending: true }).limit(5)),
+        safeSelect(client.from('mensualidades').select('*').eq('student_id', studentId).order('created_at', { ascending: true }).limit(30)),
         safeSelect(client.from('uniform_orders').select('*').eq('student_id', studentId).order('created_at', { ascending: true }).limit(5)),
         safeSelect(client.from('student_debts').select('*').eq('student_id', studentId).eq('source', 'inscripcion').order('created_at', { ascending: true }).limit(2)),
         cachedPhoto ? Promise.resolve(cachedPhoto) : client.rpc('admin_foto_alumno', { p_student_id: studentId }).then(r => (r.error ? '' : r.data), () => '')
@@ -471,7 +504,8 @@
       const code = credRows[0]?.code || student.id;
       const photoDataUrl = typeof rpcPhoto === 'string' && /^data:image\/jpeg;base64,/.test(rpcPhoto) ? rpcPhoto : '';
       const snapshot = readSnapshots()[String(studentId)] || null;
-      const result = buildBoletaResultFromDb(student, code, payRows, uniRows, debtRows, photoDataUrl, snapshot);
+      const selectedPay = paymentId ? (payRows.find(p => String(p.id) === String(paymentId)) || null) : null;
+      const result = buildBoletaResultFromDb(student, code, payRows, uniRows, debtRows, photoDataUrl, snapshot, selectedPay);
 
       const boleta = await window.inscripcionBoleta?.generate?.(result);
       if (token !== boletaRequestToken || !boleta?.dataUrl) return;
@@ -537,17 +571,16 @@
 
     el('historial-list')?.addEventListener('click', (e) => {
       const boletaBtn = e.target.closest('[data-historial-boleta]');
-      if (boletaBtn) return openHistorialBoleta(boletaBtn.dataset.historialBoleta);
+      if (boletaBtn) {
+        return openHistorialBoleta(
+          boletaBtn.dataset.historialBoleta,
+          boletaBtn.dataset.historialPaymentId || ''
+        );
+      }
 
       const fichaBtn = e.target.closest('[data-historial-ficha]');
       if (fichaBtn && typeof window.adminAlumnoUI?.abrir === 'function') {
         return window.adminAlumnoUI.abrir(fichaBtn.dataset.historialFicha);
-      }
-
-      const pagoWaBtn = e.target.closest('[data-historial-pago-wa]');
-      if (pagoWaBtn) {
-        const idx = Number(pagoWaBtn.dataset.historialPagoWa);
-        return openPaymentWaFromHistorial(historialItems[idx]);
       }
 
       const gotoBtn = e.target.closest('[data-historial-goto]');

@@ -2478,6 +2478,96 @@ function getNotifWaUrl(student) {
   return `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`;
 }
 
+function buildNotifCalendarData(student) {
+  const parts = student?.eventDateParts || getAdminLimaParts(new Date());
+  const yyyymmdd = `${parts.year}${String(parts.month).padStart(2, '0')}${String(parts.day).padStart(2, '0')}`;
+  const nombre = String(student?.full_name || 'Alumno').trim();
+  const sedeLabel = student?.sede ? (window.adminSedes?.getAlias?.(student.sede) || student.sede) : '';
+  const title = `Cumpleaños JR Stars: ${nombre}`;
+  const location = sedeLabel ? `Academia JR Stars - ${sedeLabel}` : 'Academia JR Stars - Cajamarca';
+  const detailsLines = [`Alumno: ${nombre}`];
+  if (student?.turningAge) detailsLines.push(`Cumple: ${student.turningAge} años`);
+  if (sedeLabel) detailsLines.push(`Sede: ${sedeLabel}`);
+  if (student?.parent_phone) detailsLines.push(`WhatsApp apoderado: ${student.parent_phone}`);
+  detailsLines.push('Panel Admin: https://academiajrstars.com/admin/');
+  const details = detailsLines.join('\n');
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${yyyymmdd}T090000/${yyyymmdd}T093000`,
+    ctz: 'America/Lima',
+    details,
+    location,
+    recur: 'RRULE:FREQ=YEARLY'
+  });
+
+  return {
+    yyyymmdd,
+    title,
+    location,
+    details,
+    googleUrl: `https://calendar.google.com/calendar/render?${params.toString()}`
+  };
+}
+
+function escapeIcsText(value) {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function downloadNotifBirthdayIcs(student) {
+  if (!student) return;
+  const cal = buildNotifCalendarData(student);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const uid = `cumple-${String(student.id || Date.now()).replace(/[^a-zA-Z0-9_-]/g, '')}-${cal.yyyymmdd}@academiajrstars.com`;
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Academia JR Stars//Notificaciones//ES',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;TZID=America/Lima:${cal.yyyymmdd}T090000`,
+    `DTEND;TZID=America/Lima:${cal.yyyymmdd}T093000`,
+    'RRULE:FREQ=YEARLY',
+    `SUMMARY:${escapeIcsText(cal.title)}`,
+    `LOCATION:${escapeIcsText(cal.location)}`,
+    `DESCRIPTION:${escapeIcsText(cal.details)}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT30M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(cal.title)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ];
+  const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const slug = String(student.full_name || 'alumno')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'alumno';
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cumpleanos-${slug}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (typeof showToast === 'function') {
+    showToast('Archivo de calendario (.ics) descargado. Ábrelo para agendarlo.');
+  }
+}
+
 function computeNotifSignature() {
   const lima = getAdminLimaParts();
   const dateKey = `${lima.year}-${String(lima.month).padStart(2, '0')}-${String(lima.day).padStart(2, '0')}`;
@@ -2505,8 +2595,10 @@ function renderNotifBadge() {
 
 function renderNotifBirthdayRow(student, badgeText, rowClass, showWa) {
   const waUrl = showWa ? getNotifWaUrl(student) : '';
+  const cal = buildNotifCalendarData(student);
   const ageText = student.turningAge ? `Cumple ${student.turningAge} años` : 'Cumpleaños';
-  const sedeText = student.sede ? ` · ${escapeAdminHtml(student.sede)}` : '';
+  const sedeLabel = student.sede ? (window.adminSedes?.getAlias?.(student.sede) || student.sede) : '';
+  const sedeText = sedeLabel ? ` · ${escapeAdminHtml(sedeLabel)}` : '';
   return `
     <article class="notif-item ${rowClass}">
       <div class="notif-item-info">
@@ -2514,8 +2606,10 @@ function renderNotifBirthdayRow(student, badgeText, rowClass, showWa) {
         <span class="notif-item-meta">${escapeAdminHtml(badgeText)} · ${escapeAdminHtml(ageText)}${sedeText}</span>
       </div>
       <div class="notif-item-actions">
+        <a class="btn notif-cal-btn" href="${escapeAdminHtml(cal.googleUrl)}" target="_blank" rel="noopener noreferrer">${adminIcon('calendar')} Agendar</a>
+        <button type="button" class="btn btn-outline notif-ics-btn" data-notif-ics="${escapeAdminHtml(student.id)}" title="Descargar archivo para calendario de iPhone o Outlook">${adminIcon('download')} .ics</button>
         <button type="button" class="btn btn-outline" data-notif-student="${escapeAdminHtml(student.id)}">Ver ficha</button>
-        ${waUrl ? `<a class="btn notif-wa-btn" href="${waUrl}" target="_blank" rel="noopener noreferrer">Saludar WA</a>` : ''}
+        ${waUrl ? `<a class="btn notif-wa-btn" href="${waUrl}" target="_blank" rel="noopener noreferrer">${adminIcon('message')} Saludar</a>` : ''}
       </div>
     </article>`;
 }
@@ -2594,9 +2688,17 @@ async function refreshAdminNotifications() {
         const bm = parseInt(parts[1], 10);
         const bd = parseInt(parts[2], 10);
         if (bm === limaNow.month && bd === limaNow.day) {
-          hoy.push({ ...s, turningAge: Number.isFinite(by) ? Math.max(0, limaNow.year - by) : null });
+          hoy.push({
+            ...s,
+            turningAge: Number.isFinite(by) ? Math.max(0, limaNow.year - by) : null,
+            eventDateParts: { year: limaNow.year, month: limaNow.month, day: limaNow.day }
+          });
         } else if (bm === limaTom.month && bd === limaTom.day) {
-          manana.push({ ...s, turningAge: Number.isFinite(by) ? Math.max(0, limaTom.year - by) : null });
+          manana.push({
+            ...s,
+            turningAge: Number.isFinite(by) ? Math.max(0, limaTom.year - by) : null,
+            eventDateParts: { year: limaTom.year, month: limaTom.month, day: limaTom.day }
+          });
         }
       });
     }
@@ -2680,6 +2782,14 @@ function initAdminNotificationsUi() {
   });
 
   content?.addEventListener('click', (e) => {
+    const icsBtn = e.target.closest('[data-notif-ics]');
+    if (icsBtn) {
+      const targetId = icsBtn.dataset.notifIcs;
+      const student = [...adminNotifState.hoy, ...adminNotifState.manana]
+        .find(s => String(s.id) === String(targetId));
+      if (student) downloadNotifBirthdayIcs(student);
+      return;
+    }
     const studentBtn = e.target.closest('[data-notif-student]');
     if (studentBtn) {
       const studentId = studentBtn.dataset.notifStudent;
