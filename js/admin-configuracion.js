@@ -22,6 +22,7 @@ const ADMIN_NAV_CATALOG = {
     ranking: { label: 'Ranking', shortLabel: 'Ranking', icon: 'medal' },
     entrenadores: { label: 'Entrenadores', shortLabel: 'Equipo', icon: 'activity' },
     uniformes: { label: 'Uniformes', shortLabel: 'Uniformes', icon: 'shirt' },
+    historial: { label: 'Historial', shortLabel: 'Historial', icon: 'clock' },
     configuracion: { label: 'Configuración', shortLabel: 'Ajustes', icon: 'settings' }
 };
 

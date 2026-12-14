@@ -203,6 +203,13 @@ body.uniform-modal-open { overflow: hidden; }
 .uniform-profile-action { color: #1e293b; border: 1.5px solid #d4dbe3; background: #fff; }
 .uniform-edit-action:hover,
 .uniform-profile-action:hover { background: #f8fafc; }
+.uniform-delete-action {
+  grid-column: 1 / -1;
+  color: #b42329;
+  border: 1.5px solid #efc6c6;
+  background: #fff0f0;
+}
+.uniform-delete-action:hover { background: #ffe3e3; }
 
 .uniform-state { grid-column: 1 / -1; display: grid; min-height: 190px; place-items: center; align-content: center; gap: .4rem; padding: 1.5rem; color: #64748b; border: 1.5px dashed #cbd5e1; background: #f8fafc; text-align: center; }
 .uniform-state > span { display: grid; width: 48px; height: 48px; place-items: center; color: #fff; background: #111318; }
@@ -220,7 +227,15 @@ body.uniform-modal-open { overflow: hidden; }
 .uniform-modal { width: min(680px, calc(100vw - 24px)); }
 .uniform-modal .uniform-form-card { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 24px); background: #fff; }
 .uniform-modal-body { flex: 1 1 auto; }
-.uniform-modal-footer { gap: .65rem; }
+.uniform-modal-footer { gap: .65rem; flex-wrap: wrap; }
+.uniform-modal-footer .uniform-delete-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 44px; padding: .55rem .95rem; margin-right: auto;
+  color: #b42329; border: 1.5px solid #efc6c6; background: #fff0f0;
+  font: 800 .86rem/1 var(--font-body); cursor: pointer;
+}
+.uniform-modal-footer .uniform-delete-button:hover { background: #ffe3e3; }
+.uniform-modal-footer .uniform-delete-button[hidden] { display: none; }
 .uniform-modal-footer .uniform-cancel-button { flex: 0 0 auto; min-width: 118px; color: #334155; border: 1.5px solid #cbd5e1; background: #fff; }
 .uniform-modal-footer .uniform-save-button { flex: 1 1 auto; color: #fff; border: 1px solid #da1212; background: #da1212; }
 .uniform-save-button:disabled { opacity: .65; cursor: wait; }
@@ -427,6 +442,7 @@ body.uniform-modal-open { overflow: hidden; }
 
 @media (max-width: 700px) {
   #uniform-modal { border-radius: 0 !important; }
+  .uniform-modal-footer .uniform-delete-button { flex: 1 1 100%; margin-right: 0; order: 3; }
 }
 
 @media (prefers-reduced-motion: reduce) {

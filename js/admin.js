@@ -77,6 +77,7 @@ function goTo(page, ev) {
   if (page === 'cobranzas') setTimeout(loadCobranzas, 50);
   if (page === 'uniformes' && typeof loadUniformes === 'function') setTimeout(loadUniformes, 50);
   if (page === 'preinscripciones' && typeof loadPreinscripciones === 'function') setTimeout(loadPreinscripciones, 50);
+  if (page === 'historial' && typeof loadHistorial === 'function') setTimeout(loadHistorial, 50);
   if (page === 'configuracion') {
     if (typeof renderAdminNavFields === 'function') renderAdminNavFields();
     if (typeof updateAdminPwaInstallUi === 'function') updateAdminPwaInstallUi();
@@ -1164,6 +1165,7 @@ async function crearAlumno() {
           mesSiguiente: mesSiguienteStr,
           createdAt: new Date().toISOString()
       };
+      window.guardarSnapshotMatriculaHistorial?.(window._lastInscripcionResult);
 
       document.getElementById('a-nombres').value = '';
       document.getElementById('a-apellidos').value = '';
@@ -1258,6 +1260,7 @@ function abrirModalEdicion(student_id) {
   document.getElementById('edit-created-at').value = (a.created_at || '').split('T')[0];
 
   window.adminAlumnoUI.actualizarEstado(a);
+  window.adminAlumnoUI.cargarFotoEdicion?.(a);
   document.getElementById('modal-editar-alumno').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
 }
@@ -1265,6 +1268,7 @@ function abrirModalEdicion(student_id) {
 function cerrarModalEdicion() {
   document.getElementById('modal-editar-alumno').classList.add('hidden');
   document.body.style.overflow = '';
+  window.adminAlumnoUI?.limpiarFotoEdicion?.();
 }
 
 function cerrarModalEdicionOutside(event) {
@@ -1322,12 +1326,29 @@ async function guardarEdicionAlumno(event) {
   const createdAtInput = val('edit-created-at');
   if (createdAtInput) payload.created_at = createdAtInput + 'T12:00:00Z';
 
+  if (window.adminAlumnoUI?.validarFotoEdicion && !window.adminAlumnoUI.validarFotoEdicion()) {
+    return;
+  }
+
   try {
     const { error } = await window.supabaseClient.from('students').update(payload).eq('id', id);
     if (error) throw error;
+    let photoNote = '';
+    if (window.adminAlumnoUI?.guardarFotoEdicion) {
+      try {
+        const photoRes = await window.adminAlumnoUI.guardarFotoEdicion(id);
+        if (photoRes?.status === 'missing_rpc') {
+          photoNote = ' Datos guardados; aplica la migración SQL para quitar fotos.';
+        }
+      } catch (photoErr) {
+        console.warn('Error guardando foto en edición:', photoErr);
+        photoNote = ' Datos guardados, pero no se pudo actualizar la foto.';
+      }
+    }
     cerrarModalEdicion();
-    showToast('Alumno actualizado correctamente');
-    loadAlumnos();
+    showToast(photoNote ? `Alumno actualizado.${photoNote}` : 'Alumno actualizado correctamente', photoNote ? 'error' : 'ok');
+    await loadAlumnos();
+    if (typeof window.refreshAdminNotifications === 'function') window.refreshAdminNotifications();
   } catch (err) {
     console.error(err);
     showToast(`Error: ${err.message || 'Error de conexión'}`, 'error');
@@ -2439,103 +2460,247 @@ document.addEventListener('click', (e) => {
 
 
 
-async function checkBirthdays() {
-  if (sessionStorage.getItem('jrstars_birthdays_checked')) return;
-  sessionStorage.setItem('jrstars_birthdays_checked', 'true');
-  
+const ADMIN_NOTIF_SEEN_KEY = 'jr_admin_notif_seen_v1';
+const adminNotifState = {
+  hoy: [],
+  manana: [],
+  pendingPre: 0,
+  signature: '',
+  loaded: false
+};
+
+function getNotifWaUrl(student) {
+  const digits = String(student?.parent_phone || '').replace(/\D/g, '');
+  if (digits.length < 9) return '';
+  const phone = digits.length === 9 ? `51${digits}` : digits;
+  const firstName = String(student?.full_name || '').trim().split(/\s+/)[0] || 'campeón';
+  const msg = `¡Hola! Desde *Academia JR Stars* enviamos un saludo muy especial de cumpleaños para *${firstName}*. ¡Que sigan los goles y alegrías en cancha!`;
+  return `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`;
+}
+
+function computeNotifSignature() {
+  const lima = getAdminLimaParts();
+  const dateKey = `${lima.year}-${String(lima.month).padStart(2, '0')}-${String(lima.day).padStart(2, '0')}`;
+  const hoyIds = adminNotifState.hoy.map(s => s.id).join(',');
+  const manIds = adminNotifState.manana.map(s => s.id).join(',');
+  return `${dateKey}|h:${hoyIds}|m:${manIds}|p:${adminNotifState.pendingPre}`;
+}
+
+function renderNotifBadge() {
+  const btn = document.getElementById('topbar-notif-btn');
+  const badge = document.getElementById('topbar-notif-badge');
+  if (!btn || !badge) return;
+  const total = adminNotifState.hoy.length + adminNotifState.manana.length + (adminNotifState.pendingPre || 0);
+  adminNotifState.signature = computeNotifSignature();
+  let seen = false;
   try {
-    const { data: students, error } = await window.supabaseClient
-      .from('students')
-      .select('full_name, fecha_nacimiento')
-      .eq('is_active', true)
-      .not('fecha_nacimiento', 'is', null);
-      
-    if (error || !students) return;
-    
-    const today = new Date();
-    const todayM = today.getMonth() + 1;
-    const todayD = today.getDate();
-    
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomM = tomorrow.getMonth() + 1;
-    const tomD = tomorrow.getDate();
-    
-    let hoyCumplen = [];
-    let mananaCumplen = [];
-    
-    students.forEach(s => {
-      if(!s.fecha_nacimiento) return;
-      const parts = s.fecha_nacimiento.split('-');
-      if(parts.length === 3) {
-        const sm = parseInt(parts[1], 10);
-        const sd = parseInt(parts[2], 10);
-        
-        if (sm === todayM && sd === todayD) {
-          hoyCumplen.push(s.full_name);
-        } else if (sm === tomM && sd === tomD) {
-          mananaCumplen.push(s.full_name);
+    seen = localStorage.getItem(ADMIN_NOTIF_SEEN_KEY) === adminNotifState.signature;
+  } catch {}
+  const unread = total > 0 && !seen;
+  badge.textContent = total > 99 ? '99+' : String(total);
+  badge.hidden = !unread;
+  btn.classList.toggle('has-unread', unread);
+  btn.setAttribute('aria-label', total > 0 ? `Notificaciones (${total} pendientes)` : 'Notificaciones');
+}
+
+function renderNotifBirthdayRow(student, badgeText, rowClass, showWa) {
+  const waUrl = showWa ? getNotifWaUrl(student) : '';
+  const ageText = student.turningAge ? `Cumple ${student.turningAge} años` : 'Cumpleaños';
+  const sedeText = student.sede ? ` · ${escapeAdminHtml(student.sede)}` : '';
+  return `
+    <article class="notif-item ${rowClass}">
+      <div class="notif-item-info">
+        <strong>${escapeAdminHtml(student.full_name || 'Alumno')}</strong>
+        <span class="notif-item-meta">${escapeAdminHtml(badgeText)} · ${escapeAdminHtml(ageText)}${sedeText}</span>
+      </div>
+      <div class="notif-item-actions">
+        <button type="button" class="btn btn-outline" data-notif-student="${escapeAdminHtml(student.id)}">Ver ficha</button>
+        ${waUrl ? `<a class="btn notif-wa-btn" href="${waUrl}" target="_blank" rel="noopener noreferrer">Saludar WA</a>` : ''}
+      </div>
+    </article>`;
+}
+
+function renderNotifModalBody() {
+  const container = document.getElementById('notif-modal-content');
+  if (!container) return;
+  if (!adminNotifState.loaded) {
+    container.innerHTML = '<p class="notif-empty">Cargando avisos…</p>';
+    return;
+  }
+
+  const sections = [];
+  if (adminNotifState.pendingPre > 0) {
+    const count = adminNotifState.pendingPre;
+    sections.push(`
+      <section class="notif-group">
+        <h3 class="notif-group-title">Solicitudes de pre-inscripción</h3>
+        <article class="notif-item is-pending">
+          <div class="notif-item-info">
+            <strong>${count} ${count === 1 ? 'solicitud pendiente' : 'solicitudes pendientes'} por revisar</strong>
+            <span class="notif-item-meta">Revisa el DNI adjunto y completa la matrícula en un clic.</span>
+          </div>
+          <div class="notif-item-actions">
+            <button type="button" class="btn btn-gold" data-notif-goto="preinscripciones">Ir a Solicitudes</button>
+          </div>
+        </article>
+      </section>`);
+  }
+
+  if (adminNotifState.hoy.length > 0) {
+    sections.push(`
+      <section class="notif-group">
+        <h3 class="notif-group-title">Cumpleaños de hoy</h3>
+        ${adminNotifState.hoy.map(s => renderNotifBirthdayRow(s, 'Hoy', 'is-today', true)).join('')}
+      </section>`);
+  }
+
+  if (adminNotifState.manana.length > 0) {
+    sections.push(`
+      <section class="notif-group">
+        <h3 class="notif-group-title">Cumpleaños de mañana</h3>
+        ${adminNotifState.manana.map(s => renderNotifBirthdayRow(s, 'Mañana', 'is-tomorrow', false)).join('')}
+      </section>`);
+  }
+
+  if (!sections.length) {
+    container.innerHTML = '<p class="notif-empty">No hay cumpleaños hoy ni mañana, ni solicitudes pendientes.</p>';
+    return;
+  }
+  container.innerHTML = sections.join('');
+}
+
+async function refreshAdminNotifications() {
+  if (!window.supabaseClient) return;
+  try {
+    const [studentsRes, preRes] = await Promise.all([
+      window.supabaseClient
+        .from('students')
+        .select('id, full_name, fecha_nacimiento, parent_phone, sede')
+        .eq('is_active', true)
+        .not('fecha_nacimiento', 'is', null),
+      window.supabaseClient.rpc('admin_listar_preinscripciones', { p_status: 'pendiente' }).then(r => r, () => ({ data: null, error: true }))
+    ]);
+
+    const limaNow = getAdminLimaParts(new Date());
+    const limaTom = getAdminLimaParts(new Date(Date.now() + 86400000));
+    const hoy = [];
+    const manana = [];
+
+    if (!studentsRes?.error && Array.isArray(studentsRes.data)) {
+      studentsRes.data.forEach(s => {
+        const parts = String(s.fecha_nacimiento || '').slice(0, 10).split('-');
+        if (parts.length !== 3) return;
+        const by = parseInt(parts[0], 10);
+        const bm = parseInt(parts[1], 10);
+        const bd = parseInt(parts[2], 10);
+        if (bm === limaNow.month && bd === limaNow.day) {
+          hoy.push({ ...s, turningAge: Number.isFinite(by) ? Math.max(0, limaNow.year - by) : null });
+        } else if (bm === limaTom.month && bd === limaTom.day) {
+          manana.push({ ...s, turningAge: Number.isFinite(by) ? Math.max(0, limaTom.year - by) : null });
         }
-      }
-    });
-    
-    if (hoyCumplen.length > 0 || mananaCumplen.length > 0) {
-      showBirthdayModal(hoyCumplen, mananaCumplen);
+      });
     }
-    
-  } catch(e) {
-    console.error("Error al revisar cumpleaños", e);
+
+    if (preRes && !preRes.error && preRes.data) {
+      if (preRes.data.counts && preRes.data.counts.pendiente != null) {
+        adminNotifState.pendingPre = Number(preRes.data.counts.pendiente) || 0;
+      } else if (Array.isArray(preRes.data.items)) {
+        adminNotifState.pendingPre = preRes.data.items.filter(i => i.status === 'pendiente').length;
+      } else if (Array.isArray(preRes.data)) {
+        adminNotifState.pendingPre = preRes.data.filter(i => i.status === 'pendiente').length;
+      }
+    } else {
+      const badgeEl = document.getElementById('nav-preinscripciones-badge');
+      if (badgeEl && !badgeEl.hidden) {
+        const parsed = parseInt(badgeEl.textContent, 10);
+        if (Number.isFinite(parsed)) adminNotifState.pendingPre = parsed;
+      }
+    }
+
+    adminNotifState.hoy = hoy;
+    adminNotifState.manana = manana;
+    adminNotifState.loaded = true;
+    renderNotifBadge();
+    if (document.getElementById('admin-notificaciones-modal')?.open) {
+      renderNotifModalBody();
+    }
+  } catch (e) {
+    console.warn('No se pudieron cargar las notificaciones:', e);
   }
 }
 
-function showBirthdayModal(hoy, manana) {
-  const modalId = 'modal-cumpleanos';
-  document.getElementById(modalId)?.remove();
-  document.getElementById(`${modalId}-backdrop`)?.remove();
-  
-  let contentHtml = '';
-  
-  if(hoy.length > 0) {
-    contentHtml += `<div style="margin-bottom:20px;">
-      <h3 style="color:#00ff88; font-size:1.1rem; font-family:var(--font-cond); margin-bottom:8px; display:flex; align-items:center; gap:6px;">🎂 ¡Hoy es su cumpleaños!</h3>
-      <ul style="list-style:none; padding:0; margin:0;">
-        ${hoy.map(n => `<li style="background:rgba(0,255,136,0.1); border-left:2px solid #00ff88; padding:8px 12px; margin-bottom:5px; border-radius:4px; font-weight:bold;">${n}</li>`).join('')}
-      </ul>
-    </div>`;
+window.refreshAdminNotifications = refreshAdminNotifications;
+window.syncAdminNotifPreCount = function syncAdminNotifPreCount(count) {
+  adminNotifState.pendingPre = Math.max(0, Number(count) || 0);
+  renderNotifBadge();
+  if (document.getElementById('admin-notificaciones-modal')?.open) {
+    renderNotifModalBody();
   }
-  
-  if(manana.length > 0) {
-    contentHtml += `<div style="margin-bottom:10px;">
-      <h3 style="color:var(--gold); font-size:1.1rem; font-family:var(--font-cond); margin-bottom:8px; display:flex; align-items:center; gap:6px;">🎁 Cumplen mañana</h3>
-      <ul style="list-style:none; padding:0; margin:0;">
-        ${manana.map(n => `<li style="background:rgba(255,191,0,0.1); border-left:2px solid var(--gold); padding:8px 12px; margin-bottom:5px; border-radius:4px;">${n}</li>`).join('')}
-      </ul>
-    </div>`;
-  }
+};
 
-  const html = `
-    <div id="${modalId}-backdrop" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:99998;backdrop-filter:blur(3px);"></div>
-    <dialog id="${modalId}" class="alumno-dialog" style="display:block; z-index:99999; border:1px solid rgba(255,255,255,0.1); box-shadow:0 10px 30px rgba(0,0,0,0.5);">
-      <header class="alumno-dialog-header" style="background:var(--dark);">
-        <div>
-          <p class="ficha-eyebrow" style="color:var(--gray);">Sistema de Alertas</p>
-          <h2 style="margin:0; font-family:var(--font-cond); font-size:1.4rem;">Recordatorio de Cumpleaños</h2>
-        </div>
-        <button type="button" class="alumno-dialog-close" onclick="document.getElementById('${modalId}').remove(); document.getElementById('${modalId}-backdrop').remove();"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
-      </header>
-      <div class="alumno-dialog-content" style="padding:24px;">
-        ${contentHtml}
-      </div>
-      <footer class="alumno-dialog-footer" style="padding:15px 24px; border-top:1px solid rgba(255,255,255,0.05);">
-        <button type="button" class="btn btn-outline" style="width:100%;" onclick="document.getElementById('${modalId}').remove(); document.getElementById('${modalId}-backdrop').remove();">Entendido</button>
-      </footer>
-    </dialog>
-  `;
-  document.body.insertAdjacentHTML('beforeend', html);
+function initAdminNotificationsUi() {
+  const btn = document.getElementById('topbar-notif-btn');
+  const modal = document.getElementById('admin-notificaciones-modal');
+  const closeBtn = document.getElementById('notif-modal-close');
+  const closeFooterBtn = document.getElementById('notif-close-footer');
+  const refreshBtn = document.getElementById('notif-refresh-btn');
+  const content = document.getElementById('notif-modal-content');
+  if (!btn || !modal) return;
+
+  const closeModal = () => {
+    if (modal.open) modal.close();
+    btn.setAttribute('aria-expanded', 'false');
+  };
+
+  btn.addEventListener('click', () => {
+    btn.setAttribute('aria-expanded', 'true');
+    if (!adminNotifState.loaded) {
+      renderNotifModalBody();
+      refreshAdminNotifications();
+    } else {
+      renderNotifModalBody();
+      try {
+        localStorage.setItem(ADMIN_NOTIF_SEEN_KEY, computeNotifSignature());
+      } catch {}
+      renderNotifBadge();
+    }
+    if (!modal.open) modal.showModal();
+  });
+
+  modal.addEventListener('close', () => btn.setAttribute('aria-expanded', 'false'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  closeBtn?.addEventListener('click', closeModal);
+  closeFooterBtn?.addEventListener('click', closeModal);
+  refreshBtn?.addEventListener('click', async () => {
+    refreshBtn.disabled = true;
+    await refreshAdminNotifications();
+    refreshBtn.disabled = false;
+  });
+
+  content?.addEventListener('click', (e) => {
+    const studentBtn = e.target.closest('[data-notif-student]');
+    if (studentBtn) {
+      const studentId = studentBtn.dataset.notifStudent;
+      closeModal();
+      if (typeof window.adminAlumnoUI?.abrir === 'function') {
+        window.adminAlumnoUI.abrir(studentId);
+      }
+      return;
+    }
+    const gotoBtn = e.target.closest('[data-notif-goto]');
+    if (gotoBtn) {
+      const targetPage = gotoBtn.dataset.notifGoto;
+      closeModal();
+      goTo(targetPage);
+    }
+  });
 }
 
 // ── INIT ──────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
+  initAdminNotificationsUi();
   updateInicioHeader();
   requireAdminSession().then(isValid => {
     if (!isValid) return;
@@ -2544,12 +2709,12 @@ window.addEventListener('DOMContentLoaded', () => {
     if (requestedSection && document.getElementById(`page-${requestedSection}`)) {
       goTo(requestedSection);
       window.history.replaceState({}, '', window.location.pathname);
-      setTimeout(checkBirthdays, 1500);
+      setTimeout(refreshAdminNotifications, 800);
       return;
     }
     if (document.body) document.body.dataset.adminPage = paginaActual || 'stats';
     loadStats();
-    setTimeout(checkBirthdays, 1500);
+    setTimeout(refreshAdminNotifications, 800);
   });
 }, { once: true });
 
@@ -3263,7 +3428,8 @@ function copyMagicLink(token) {
   navigator.clipboard.writeText(url.href).then(() => {
     showToast('Enlace copiado. Envíalo por WhatsApp.');
   }).catch(() => {
-    showToast('Entrenador creado. Copia el enlace desde Rotar si lo necesitas.', 'error');
+    window.prompt('Copia y envía este enlace secreto al entrenador:', url.href);
+    showToast('Enlace generado. Cópialo desde el cuadro emergente.');
   });
 }
 
@@ -3301,7 +3467,10 @@ async function crearEntrenador() {
   if (!nombre) return showToast('Completa el nombre del entrenador', 'error');
 
   const { data, error } = await window.supabaseClient.rpc('admin_create_entrenador', { p_nombre: nombre });
-  if (error || !data) return showToast('Error al crear entrenador', 'error');
+  if (error || !data) {
+    console.error('admin_create_entrenador:', error);
+    return showToast(error?.message ? `Error al crear entrenador: ${error.message}` : 'Error al crear entrenador', 'error');
+  }
 
   const hasExtraFields = Boolean(apellidos || telefono || sede || horarios || modalidad !== 'mensual' || (Number.isFinite(pagoMensual) && pagoMensual >= 0));
   if (hasExtraFields && data.id) {
@@ -3333,9 +3502,12 @@ async function crearEntrenador() {
 async function rotateEntrenadorAccess(id, nombre) {
   if (!confirm(`¿Rotar el enlace de ${nombre}? El enlace anterior dejará de funcionar.`)) return;
   const { data, error } = await window.supabaseClient.rpc('admin_rotate_entrenador_access', {
-    p_entrenador_id: id
+    p_entrenador_id: String(id || '').trim()
   });
-  if (error || !data?.token) return showToast('No se pudo rotar el enlace', 'error');
+  if (error || !data?.token) {
+    console.error('admin_rotate_entrenador_access:', error);
+    return showToast(error?.message ? `No se pudo rotar el enlace: ${error.message}` : 'No se pudo rotar el enlace', 'error');
+  }
   copyMagicLink(data.token);
 }
 

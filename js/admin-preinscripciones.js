@@ -88,6 +88,7 @@
     if (cPend) cPend.textContent = String(pending);
     if (cApr) cApr.textContent = String(Number(preCounts.aprobada || 0));
     if (cRech) cRech.textContent = String(Number(preCounts.rechazada || 0));
+    if (typeof window.syncAdminNotifPreCount === 'function') window.syncAdminNotifPreCount(pending);
   }
 
   async function refreshPreinscripcionesBadge() {

@@ -363,6 +363,8 @@ function resetUniformForm() {
     document.getElementById('uniform-student-results').innerHTML = '';
     const editWrap = document.getElementById('uniform-edit-status-wrap');
     if (editWrap) editWrap.hidden = true;
+    const deleteBtn = document.getElementById('uniform-delete-button');
+    if (deleteBtn) deleteBtn.hidden = true;
     uniformSelectedStudent = null;
 
     const bothColorBtn = document.querySelector('[data-uniform-color="ambos"]');
@@ -698,6 +700,7 @@ function renderUniformOrders() {
             <button class="uniform-payment-action ${order.is_paid ? 'is-paid' : ''}" type="button" data-uniform-toggle-paid="${escapeAdminHtml(order.id)}">${adminIcon(order.is_paid ? 'check' : 'cash')} ${order.is_paid ? 'Pagado' : 'Marcar pagado'}</button>
             <button class="uniform-edit-action" type="button" data-uniform-edit="${escapeAdminHtml(order.id)}">${adminIcon('edit')} Editar</button>
             <button class="uniform-profile-action" type="button" data-uniform-profile="${escapeAdminHtml(order.student_id)}">${adminIcon('user')} Ver perfil</button>
+            <button class="uniform-delete-action" type="button" data-uniform-delete="${escapeAdminHtml(order.id)}">${adminIcon('trash')} Eliminar</button>
           </footer>
         </article>`;
     }).join('');
@@ -766,6 +769,8 @@ function startUniformEdit(orderId) {
     document.getElementById('uniform-order-id').value = order.id;
     document.getElementById('uniform-form-title').textContent = 'Editar pedido de uniforme';
     document.getElementById('uniform-save-button').innerHTML = `${adminIcon('save')} Guardar cambios`;
+    const deleteBtn = document.getElementById('uniform-delete-button');
+    if (deleteBtn) deleteBtn.hidden = false;
 
     const bothColorBtn = document.querySelector('[data-uniform-color="ambos"]');
     if (bothColorBtn) {
@@ -1191,14 +1196,153 @@ function initUniformesUi() {
             return;
         }
 
+        const deleteButton = event.target.closest('[data-uniform-delete]');
+        if (deleteButton) {
+            openUniformDeleteConfirm(deleteButton.dataset.uniformDelete);
+            return;
+        }
+
         const profileButton = event.target.closest('[data-uniform-profile]');
         if (profileButton) {
             openUniformStudentProfile(profileButton.dataset.uniformProfile);
         }
     });
 
+    document.getElementById('uniform-delete-button')?.addEventListener('click', () => {
+        if (uniformEditingOrder?.id) openUniformDeleteConfirm(uniformEditingOrder.id);
+    });
+    initUniformDeleteConfirmUi();
+
     resetUniformForm();
     setUniformActivePanel('pendiente', { render: false });
+}
+
+let uniformDeleteTarget = null;
+let uniformDeleting = false;
+
+function openUniformDeleteConfirm(orderId) {
+    const order = uniformOrders.find(item => String(item.id) === String(orderId));
+    const dialog = document.getElementById('uniform-delete-confirmacion');
+    const summaryEl = document.getElementById('uniform-delete-summary');
+    const check = document.getElementById('uniform-delete-check');
+    const submit = document.getElementById('uniform-delete-submit');
+    const cancel = document.getElementById('uniform-delete-cancel');
+    const errEl = document.getElementById('uniform-delete-error');
+    if (!order || uniformDeleting || !dialog) return;
+
+    const student = getUniformStudent(order.student_id) || {};
+    const type = UNIFORM_TYPE_META[order.uniform_type] || UNIFORM_TYPE_META.completo;
+    const color = UNIFORM_COLOR_META[order.color_variant] || UNIFORM_COLOR_META.salmon_granate;
+    const size = extractUniformSize(order);
+    uniformDeleteTarget = order;
+
+    if (summaryEl) {
+        summaryEl.textContent = [
+            student.full_name || 'Alumno',
+            type.label,
+            color.label,
+            size ? `Talla ${size}` : '',
+            uniformMoney(order.amount)
+        ].filter(Boolean).join(' · ');
+    }
+    if (check) check.checked = false;
+    if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Sí, eliminar pedido';
+    }
+    if (cancel) cancel.disabled = false;
+    if (errEl) errEl.hidden = true;
+
+    if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+}
+
+function initUniformDeleteConfirmUi() {
+    const dialog = document.getElementById('uniform-delete-confirmacion');
+    const form = document.getElementById('uniform-delete-form');
+    const check = document.getElementById('uniform-delete-check');
+    const submit = document.getElementById('uniform-delete-submit');
+    const cancel = document.getElementById('uniform-delete-cancel');
+    const errEl = document.getElementById('uniform-delete-error');
+    if (!dialog || !form || !check || !submit || !cancel) return;
+
+    const closeDialog = () => {
+        if (dialog.open && typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+    };
+
+    check.addEventListener('change', () => {
+        submit.disabled = uniformDeleting || !check.checked;
+    });
+    cancel.addEventListener('click', () => {
+        if (!uniformDeleting) closeDialog();
+    });
+    dialog.addEventListener('cancel', (event) => {
+        if (uniformDeleting) event.preventDefault();
+    });
+    dialog.addEventListener('close', () => {
+        uniformDeleteTarget = null;
+        form.reset();
+        submit.disabled = true;
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (uniformDeleting || !uniformDeleteTarget || !check.checked) return;
+
+        const targetId = uniformDeleteTarget.id;
+        uniformDeleting = true;
+        check.disabled = true;
+        cancel.disabled = true;
+        submit.disabled = true;
+        submit.textContent = 'Eliminando…';
+        if (errEl) errEl.hidden = true;
+
+        try {
+            const { error } = await window.supabaseClient.rpc('admin_eliminar_pedido_uniforme', { p_order_id: targetId });
+            if (error) {
+                const msg = `${error.message || ''} ${error.code || ''}`;
+                if (error.code === 'PGRST202' || error.code === '42883' || /admin_eliminar_pedido_uniforme|could not find/i.test(msg)) {
+                    const { data, error: delErr } = await window.supabaseClient
+                        .from('uniform_orders')
+                        .delete()
+                        .eq('id', targetId)
+                        .select('id');
+                    if (delErr) throw delErr;
+                    if (!Array.isArray(data) || !data.length) {
+                        throw new Error('No se confirmó el borrado. Aplica la migración SQL 20261214_admin_eliminar_alumno_y_foto.sql en Supabase.');
+                    }
+                } else {
+                    throw error;
+                }
+            }
+
+            uniformOrders = uniformOrders.filter(item => String(item.id) !== String(targetId));
+            uniformBatchSelectedIds.delete(String(targetId));
+            const wasEditingThis = uniformEditingOrder && String(uniformEditingOrder.id) === String(targetId);
+
+            closeDialog();
+            if (wasEditingThis) closeUniformModal();
+            renderUniformMetrics();
+            renderUniformOrders();
+            showToast('Pedido de uniforme eliminado.');
+        } catch (error) {
+            const rawMsg = String(error?.message || '');
+            const isPerm = error?.code === '42501' || /permission|policy|denied/i.test(rawMsg);
+            if (errEl) {
+                errEl.textContent = isPerm
+                    ? 'Aplica la migración SQL 20261214_admin_eliminar_alumno_y_foto.sql en Supabase para habilitar el borrado de pedidos de uniforme.'
+                    : (rawMsg || 'No se pudo eliminar el pedido.');
+                errEl.hidden = false;
+            }
+        } finally {
+            uniformDeleting = false;
+            check.disabled = false;
+            cancel.disabled = false;
+            submit.disabled = !check.checked;
+            submit.textContent = 'Sí, eliminar pedido';
+        }
+    });
 }
 
 window.loadUniformes = loadUniformes;

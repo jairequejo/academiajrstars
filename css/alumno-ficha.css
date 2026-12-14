@@ -79,3 +79,145 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* Foto carné en edición del alumno */
+.edit-photo-section {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px !important;
+}
+.edit-photo-preview-box {
+  width: 78px;
+  aspect-ratio: 3 / 4;
+  flex-shrink: 0;
+  border-radius: 12px !important;
+  overflow: hidden;
+  background: #e2e8f0;
+  border: 1.5px solid #cbd5e1;
+  display: grid;
+  place-items: center;
+}
+.edit-photo-preview-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+.edit-photo-placeholder {
+  color: #64748b;
+  display: grid;
+  place-items: center;
+}
+.edit-photo-body {
+  flex: 1;
+  min-width: 0;
+}
+.edit-photo-body h3 {
+  margin: 0 0 0.25rem;
+  font: 800 16px/1.3 var(--font-body);
+  color: #0f172a;
+  text-transform: none;
+}
+.edit-photo-status {
+  margin: 0 0 0.7rem;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.45;
+}
+.edit-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.edit-photo-actions .btn {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem !important;
+  font-size: 14px !important;
+}
+.edit-photo-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px !important;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.edit-photo-consent input {
+  margin-top: 0.15rem;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #153a79;
+}
+
+/* Borrado permanente y doble confirmación */
+.edit-danger-section {
+  margin-top: 0.9rem;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1.5px solid #fecaca;
+  background: #fef2f2;
+  border-radius: 14px !important;
+}
+.edit-danger-section h3 {
+  margin: 0 0 0.3rem;
+  font: 800 15px/1.3 var(--font-body);
+  color: #991b1b;
+  text-transform: none;
+}
+.edit-danger-section p {
+  margin: 0;
+  color: #7f1d1d;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.btn.btn-danger-solid {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+  border-color: #991b1b !important;
+  font-family: var(--font-body);
+  font-size: 15px !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.btn.btn-danger-solid:hover:not(:disabled) {
+  background: #991b1b !important;
+  border-color: #7f1d1d !important;
+}
+.btn.btn-danger-solid:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.delete-confirm-input-wrap {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.95rem;
+  font-size: 13px;
+  color: #334155;
+}
+.delete-confirm-input {
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+@media (max-width: 700px) {
+  .edit-photo-section { flex-direction: column; align-items: stretch; }
+  .edit-photo-preview-box { width: 88px; margin-inline: auto; }
+  .edit-photo-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .edit-danger-section { flex-direction: column; align-items: stretch; }
+}

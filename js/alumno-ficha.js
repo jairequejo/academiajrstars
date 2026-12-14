@@ -4,16 +4,49 @@
   const dialog = document.getElementById('alumno-ficha');
   const content = document.getElementById('ficha-content');
   const qrButton = document.getElementById('ficha-ver-qr');
+  const editButton = document.getElementById('ficha-editar-alumno');
   const confirmation = document.getElementById('alumno-estado-confirmacion');
   const confirmForm = document.getElementById('estado-confirm-form');
   const confirmCheck = document.getElementById('estado-confirm-check');
   const confirmSubmit = document.getElementById('estado-confirm-submit');
   const confirmCancel = document.getElementById('estado-confirm-cancel');
   const confirmError = document.getElementById('estado-confirm-error');
+
+  const deleteBtn = document.getElementById('edit-eliminar-btn');
+  const deleteDialog = document.getElementById('alumno-eliminar-confirmacion');
+  const deleteForm = document.getElementById('eliminar-confirm-form');
+  const deleteNameEl = document.getElementById('eliminar-confirm-name');
+  const deleteCheck = document.getElementById('eliminar-confirm-check');
+  const deleteInput = document.getElementById('eliminar-confirm-input');
+  const deleteSubmit = document.getElementById('eliminar-confirm-submit');
+  const deleteCancel = document.getElementById('eliminar-confirm-cancel');
+  const deleteError = document.getElementById('eliminar-confirm-error');
+
+  const photoImg = document.getElementById('edit-photo-img');
+  const photoPlaceholder = document.getElementById('edit-photo-placeholder');
+  const photoStatusEl = document.getElementById('edit-photo-status');
+  const photoCamBtn = document.getElementById('edit-photo-camera-btn');
+  const photoFileBtn = document.getElementById('edit-photo-file-btn');
+  const photoRemoveBtn = document.getElementById('edit-photo-remove-btn');
+  const photoCamInput = document.getElementById('edit-photo-camera-input');
+  const photoFileInput = document.getElementById('edit-photo-file-input');
+  const photoConsentWrap = document.getElementById('edit-photo-consent-wrap');
+  const photoConsentCheck = document.getElementById('edit-photo-consent');
+
   let currentStudent = null;
   let request = 0;
   let stateChange = null;
   let saving = false;
+  let deleteTarget = null;
+  let deleting = false;
+
+  const editPhotoState = {
+    token: 0,
+    studentId: null,
+    serverDataUrl: '',
+    pendingDataUrl: '',
+    mode: 'keep' // 'keep' | 'save' | 'remove'
+  };
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const display = (value) => value === null || value === undefined || value === '' ? 'Sin registrar' : escape(value);
 
@@ -325,12 +358,349 @@
     image.src = url;
   });
 
+  editButton?.addEventListener('click', () => {
+    const id = currentStudent?.id;
+    if (!id) return;
+    dialog.close();
+    if (typeof window.abrirModalEdicion === 'function') {
+      window.abrirModalEdicion(id);
+    }
+  });
+
+  // ── FOTO EN EDICIÓN DE ALUMNO ─────────────────────────────────────────────
+  function isValidJpegDataUrl(src) {
+    return typeof src === 'string' && src.length <= 250000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src);
+  }
+
+  function renderEditPhotoUi() {
+    if (!photoImg || !photoPlaceholder || !photoStatusEl) return;
+    const activeSrc = editPhotoState.mode === 'save'
+      ? editPhotoState.pendingDataUrl
+      : (editPhotoState.mode === 'remove' ? '' : editPhotoState.serverDataUrl);
+
+    if (activeSrc && isValidJpegDataUrl(activeSrc)) {
+      photoImg.src = activeSrc;
+      photoImg.hidden = false;
+      photoPlaceholder.hidden = true;
+    } else {
+      photoImg.removeAttribute('src');
+      photoImg.hidden = true;
+      photoPlaceholder.hidden = false;
+    }
+
+    if (editPhotoState.mode === 'save') {
+      photoStatusEl.textContent = 'Nueva foto lista. Marca la autorización y pulsa Guardar Cambios.';
+      if (photoConsentWrap) photoConsentWrap.hidden = false;
+      if (photoRemoveBtn) photoRemoveBtn.hidden = false;
+    } else if (editPhotoState.mode === 'remove') {
+      photoStatusEl.textContent = 'La foto se eliminará al pulsar Guardar Cambios.';
+      if (photoConsentWrap) photoConsentWrap.hidden = true;
+      if (photoRemoveBtn) photoRemoveBtn.hidden = true;
+    } else if (editPhotoState.serverDataUrl) {
+      photoStatusEl.textContent = 'Foto carné actual cargada. Puedes tomar o subir otra para reemplazarla.';
+      if (photoConsentWrap) photoConsentWrap.hidden = true;
+      if (photoRemoveBtn) photoRemoveBtn.hidden = false;
+    } else {
+      photoStatusEl.textContent = 'Sin foto cargada. Toma o sube una foto carné (opcional).';
+      if (photoConsentWrap) photoConsentWrap.hidden = true;
+      if (photoRemoveBtn) photoRemoveBtn.hidden = true;
+    }
+  }
+
+  function resetEditPhoto() {
+    editPhotoState.token += 1;
+    editPhotoState.studentId = null;
+    editPhotoState.serverDataUrl = '';
+    editPhotoState.pendingDataUrl = '';
+    editPhotoState.mode = 'keep';
+    if (photoConsentCheck) photoConsentCheck.checked = false;
+    if (photoCamInput) photoCamInput.value = '';
+    if (photoFileInput) photoFileInput.value = '';
+    renderEditPhotoUi();
+  }
+
+  async function loadEditPhoto(student) {
+    resetEditPhoto();
+    if (!student?.id) return;
+    const token = ++editPhotoState.token;
+    editPhotoState.studentId = student.id;
+
+    const cached = window._alumnosFotosMap instanceof Map ? window._alumnosFotosMap.get(student.id) : '';
+    if (cached && isValidJpegDataUrl(cached)) {
+      editPhotoState.serverDataUrl = cached;
+      renderEditPhotoUi();
+      return;
+    }
+
+    if (!window.supabaseClient?.rpc) return;
+    try {
+      const { data, error } = await window.supabaseClient.rpc('admin_foto_alumno', { p_student_id: student.id });
+      if (token !== editPhotoState.token || error) return;
+      if (isValidJpegDataUrl(data)) {
+        editPhotoState.serverDataUrl = data;
+        if (window._alumnosFotosMap instanceof Map) window._alumnosFotosMap.set(student.id, data);
+        renderEditPhotoUi();
+      }
+    } catch { /* La foto sigue siendo opcional si la RPC no está disponible */ }
+  }
+
+  function compressPhotoFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) {
+        reject(new Error('Elige una imagen JPG, PNG o WebP.'));
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        reject(new Error('La imagen pesa demasiado (máximo 15 MB).'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen seleccionada.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Archivo de imagen inválido.'));
+        img.onload = () => {
+          const targetW = 480;
+          const targetH = 640;
+          const targetRatio = targetW / targetH;
+          const srcW = img.naturalWidth || img.width;
+          const srcH = img.naturalHeight || img.height;
+          if (!srcW || !srcH) {
+            reject(new Error('No se pudieron leer las dimensiones de la foto.'));
+            return;
+          }
+          const srcRatio = srcW / srcH;
+          let sx = 0, sy = 0, sw = srcW, sh = srcH;
+          if (srcRatio > targetRatio) {
+            sw = srcH * targetRatio;
+            sx = (srcW - sw) / 2;
+          } else if (srcRatio < targetRatio) {
+            sh = srcW / targetRatio;
+            sy = (srcH - sh) * 0.25;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+          const qualities = [0.84, 0.76, 0.68, 0.58, 0.48, 0.38];
+          for (const q of qualities) {
+            const out = canvas.toDataURL('image/jpeg', q);
+            if (isValidJpegDataUrl(out)) {
+              resolve(out);
+              return;
+            }
+          }
+          reject(new Error('No se pudo comprimir la foto al tamaño permitido.'));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleEditPhotoSelection(file) {
+    if (!file) return;
+    try {
+      if (photoStatusEl) photoStatusEl.textContent = 'Procesando foto…';
+      const dataUrl = await compressPhotoFile(file);
+      editPhotoState.pendingDataUrl = dataUrl;
+      editPhotoState.mode = 'save';
+      if (photoConsentCheck) photoConsentCheck.checked = false;
+      renderEditPhotoUi();
+    } catch (err) {
+      showToast(err?.message || 'No se pudo procesar la foto.', 'error');
+      renderEditPhotoUi();
+    } finally {
+      if (photoCamInput) photoCamInput.value = '';
+      if (photoFileInput) photoFileInput.value = '';
+    }
+  }
+
+  photoCamBtn?.addEventListener('click', () => photoCamInput?.click());
+  photoFileBtn?.addEventListener('click', () => photoFileInput?.click());
+  photoCamInput?.addEventListener('change', (e) => handleEditPhotoSelection(e.target.files?.[0]));
+  photoFileInput?.addEventListener('change', (e) => handleEditPhotoSelection(e.target.files?.[0]));
+  photoRemoveBtn?.addEventListener('click', () => {
+    if (editPhotoState.mode === 'save') {
+      editPhotoState.pendingDataUrl = '';
+      editPhotoState.mode = 'keep';
+      if (photoConsentCheck) photoConsentCheck.checked = false;
+    } else if (editPhotoState.serverDataUrl) {
+      editPhotoState.mode = 'remove';
+    }
+    renderEditPhotoUi();
+  });
+
+  function validateEditPhoto() {
+    if (editPhotoState.mode === 'save' && !photoConsentCheck?.checked) {
+      showToast('Marca la autorización del apoderado para guardar la foto.', 'error');
+      photoConsentCheck?.focus();
+      return false;
+    }
+    return true;
+  }
+
+  async function saveEditPhoto(studentId) {
+    if (!studentId || !window.supabaseClient?.rpc) return { status: 'skip' };
+    if (editPhotoState.mode === 'save' && editPhotoState.pendingDataUrl) {
+      const { error } = await window.supabaseClient.rpc('admin_guardar_foto_alumno', {
+        p_student_id: studentId,
+        p_foto: editPhotoState.pendingDataUrl,
+        p_consent_at: new Date().toISOString()
+      });
+      if (error) throw error;
+      if (window._alumnosFotosMap instanceof Map) {
+        window._alumnosFotosMap.set(studentId, editPhotoState.pendingDataUrl);
+      }
+      return { status: 'saved' };
+    }
+    if (editPhotoState.mode === 'remove') {
+      const { error } = await window.supabaseClient.rpc('admin_eliminar_foto_alumno', {
+        p_student_id: studentId
+      });
+      if (error) {
+        const msg = `${error.message || ''} ${error.code || ''}`;
+        if (error.code === 'PGRST202' || error.code === '42883' || /admin_eliminar_foto_alumno|could not find/i.test(msg)) {
+          return { status: 'missing_rpc' };
+        }
+        throw error;
+      }
+      if (window._alumnosFotosMap instanceof Map) {
+        window._alumnosFotosMap.delete(studentId);
+      }
+      return { status: 'removed' };
+    }
+    return { status: 'unchanged' };
+  }
+
+  // ── ELIMINACIÓN PERMANENTE CON DOBLE CONFIRMACIÓN ─────────────────────────
+  function isMissingFunctionError(error) {
+    const msg = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`;
+    const code = String(error?.code || '');
+    return code === 'PGRST202' || code === '42883' || /admin_eliminar_alumno|could not find the function/i.test(msg);
+  }
+
+  function isMissingTableError(error) {
+    const msg = `${error?.message || ''} ${error?.details || ''}`;
+    const code = String(error?.code || '');
+    return code === '42P01' || code === 'PGRST205' || /does not exist|schema cache/i.test(msg);
+  }
+
+  function syncDeleteSubmitState() {
+    if (!deleteSubmit || !deleteCheck || !deleteInput) return;
+    const confirmedWord = deleteInput.value.trim().toUpperCase() === 'ELIMINAR';
+    deleteSubmit.disabled = deleting || !(deleteCheck.checked && confirmedWord);
+  }
+
+  function confirmDelete(id) {
+    const student = alumnosData.find(a => a.id === id);
+    if (!student || deleting || !deleteDialog) return;
+    deleteTarget = { id, fullName: student.full_name || 'Alumno' };
+    if (deleteNameEl) deleteNameEl.textContent = deleteTarget.fullName;
+    if (deleteCheck) deleteCheck.checked = false;
+    if (deleteInput) deleteInput.value = '';
+    if (deleteError) deleteError.hidden = true;
+    if (deleteCancel) deleteCancel.disabled = false;
+    if (deleteSubmit) deleteSubmit.textContent = 'Sí, eliminar permanentemente';
+    syncDeleteSubmitState();
+    if (!deleteDialog.open) deleteDialog.showModal();
+  }
+
+  async function deleteStudentFallback(studentId) {
+    const client = window.supabaseClient;
+    const optionalTables = [
+      ['uniform_orders', 'student_id'],
+      ['student_debts', 'student_id'],
+      ['credit_movements', 'student_id'],
+      ['mensualidades', 'student_id'],
+      ['attendance', 'student_id'],
+      ['biometria', 'student_id'],
+      ['credentials', 'student_id'],
+      ['historial_notificaciones', 'alumno_id']
+    ];
+    for (const [table, col] of optionalTables) {
+      const { error } = await client.from(table).delete().eq(col, studentId);
+      if (error && !isMissingTableError(error)) throw error;
+    }
+    const { error: preErr } = await client.from('preinscripciones').update({ approved_student_id: null }).eq('approved_student_id', studentId);
+    if (preErr && !isMissingTableError(preErr)) throw preErr;
+
+    const { data, error } = await client.from('students').delete().eq('id', studentId).select('id');
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.length) {
+      throw new Error('No se confirmó el borrado del alumno en la base de datos.');
+    }
+  }
+
+  deleteCheck?.addEventListener('change', syncDeleteSubmitState);
+  deleteInput?.addEventListener('input', syncDeleteSubmitState);
+  deleteCancel?.addEventListener('click', () => { if (!deleting && deleteDialog?.open) deleteDialog.close(); });
+  deleteDialog?.addEventListener('cancel', (e) => { if (deleting) e.preventDefault(); });
+  deleteDialog?.addEventListener('close', () => {
+    deleteTarget = null;
+    deleteForm?.reset();
+    syncDeleteSubmitState();
+  });
+
+  deleteForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (deleting || !deleteTarget) return;
+    if (!deleteCheck?.checked || deleteInput?.value.trim().toUpperCase() !== 'ELIMINAR') return;
+    const { id } = deleteTarget;
+    deleting = true;
+    deleteCancel.disabled = true;
+    deleteCheck.disabled = true;
+    deleteInput.disabled = true;
+    deleteSubmit.disabled = true;
+    deleteSubmit.textContent = 'Eliminando…';
+    if (deleteError) deleteError.hidden = true;
+
+    try {
+      const { error } = await window.supabaseClient.rpc('admin_eliminar_alumno', { p_student_id: id });
+      if (error) {
+        if (isMissingFunctionError(error)) {
+          await deleteStudentFallback(id);
+        } else {
+          throw error;
+        }
+      }
+      if (window._alumnosFotosMap instanceof Map) {
+        window._alumnosFotosMap.delete(id);
+      }
+      deleteDialog.close();
+      if (typeof window.cerrarModalEdicion === 'function') window.cerrarModalEdicion();
+      if (dialog.open) dialog.close();
+      showToast('Alumno eliminado permanentemente.');
+      await loadAlumnos();
+      aplicarFiltros();
+      if (typeof window.refreshAdminNotifications === 'function') window.refreshAdminNotifications();
+    } catch (err) {
+      if (deleteError) {
+        deleteError.textContent = err?.message || 'No se pudo eliminar al alumno. Verifica permisos o historial.';
+        deleteError.hidden = false;
+      }
+    } finally {
+      deleting = false;
+      if (deleteCancel) deleteCancel.disabled = false;
+      if (deleteCheck) deleteCheck.disabled = false;
+      if (deleteInput) deleteInput.disabled = false;
+      if (deleteSubmit) deleteSubmit.textContent = 'Sí, eliminar permanentemente';
+      syncDeleteSubmitState();
+    }
+  });
+
   function updateEditState(student) {
     const active = student.is_active === true;
     const button = document.getElementById('edit-estado-btn');
     button.textContent = active ? 'Desactivar alumno' : 'Reactivar alumno';
     button.dataset.action = active ? 'desactivar' : 'reactivar';
     button.onclick = () => confirmState(student.id, !active);
+    if (deleteBtn) deleteBtn.onclick = () => confirmDelete(student.id);
     document.getElementById('edit-estado-description').textContent = active
       ? 'Alumno activo. Para desactivarlo tendrás que confirmar la acción.'
       : 'Alumno inactivo. Sus datos e historial se conservan.';
@@ -395,5 +765,14 @@
     }
   });
 
-  window.adminAlumnoUI = { abrir: openStudent, actualizarEstado: updateEditState, confirmarEstado: confirmState };
+  window.adminAlumnoUI = {
+    abrir: openStudent,
+    actualizarEstado: updateEditState,
+    confirmarEstado: confirmState,
+    confirmarEliminar: confirmDelete,
+    cargarFotoEdicion: loadEditPhoto,
+    validarFotoEdicion: validateEditPhoto,
+    guardarFotoEdicion: saveEditPhoto,
+    limpiarFotoEdicion: resetEditPhoto
+  };
 })();

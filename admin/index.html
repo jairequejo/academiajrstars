@@ -8,10 +8,10 @@
   <title>JR Stars — Admin Panel</title>
   <link rel="stylesheet" href="../css/theme.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261210a">
-  <link rel="stylesheet" href="../css/admin.css?v=20261210e">
-  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261210d">
+  <link rel="stylesheet" href="../css/admin.css?v=20261214b">
+  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261214a">
   <link rel="stylesheet" href="../css/inscripcion.css?v=20261210e">
-  <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261210a">
+  <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261214a">
   <meta name="theme-color" content="#E30D13">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -47,12 +47,17 @@
       <span class="topbar-name">JR <span>STARS</span></span>
     </a>
     <div class="topbar-right">
+      <button type="button" class="topbar-notif-btn" id="topbar-notif-btn" aria-label="Notificaciones" aria-haspopup="dialog" aria-expanded="false">
+        <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#bell"></use></svg>
+        <span class="topbar-notif-label">Avisos</span>
+        <span class="topbar-notif-badge" id="topbar-notif-badge" hidden>0</span>
+      </button>
       <button type="button" class="topbar-font-btn" id="topbar-font-scale" aria-label="Tamaño de texto actual: Normal. Toca para cambiar">
         <span>A+ Texto</span>
         <small id="topbar-font-scale-state">Normal</small>
       </button>
       <span style="font-family:var(--font-mono);font-size:.82rem;color:#e2e8f0" id="admin-email"></span>
-      <a href="../" class="btn btn-outline topbar-home-btn"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#back"></use></svg> Web</a>
+      <a href="../" class="btn btn-outline topbar-home-btn"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#back"></use></svg> Web</a>
     </div>
   </div>
 
@@ -96,6 +101,10 @@
       <button type="button" class="sidebar-item" id="nav-uniformes" onclick="goTo('uniformes', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg></span>
         <span>Uniformes</span>
+      </button>
+      <button type="button" class="sidebar-item" id="nav-historial" onclick="goTo('historial', event)">
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#clock"></use></svg></span>
+        <span>Historial</span>
       </button>
 
       <div class="sidebar-section">Métricas</div>
@@ -943,6 +952,40 @@
         </div>
       </div>
 
+      <!-- ── HISTORIAL DE MOVIMIENTOS ── -->
+      <div class="page" id="page-historial">
+        <section class="historial-shell" aria-labelledby="historial-title">
+          <header class="page-header">
+            <div>
+              <h1 class="page-title" id="historial-title">Historial de <span>Movimientos</span></h1>
+              <p class="page-sub">Revisa matrículas, pagos, uniformes y créditos recientes. Reenvía boletas de matrícula cuando lo necesites.</p>
+            </div>
+            <button type="button" class="btn btn-outline" id="historial-refresh">
+              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
+              <span>Actualizar</span>
+            </button>
+          </header>
+
+          <div class="historial-toolbar">
+            <div class="historial-filter-row" id="historial-filters" role="group" aria-label="Filtrar movimientos">
+              <button type="button" class="historial-filter-btn is-active" data-historial-filter="todos" aria-pressed="true">Todos <small>0</small></button>
+              <button type="button" class="historial-filter-btn" data-historial-filter="matricula" aria-pressed="false">Matrículas <small>0</small></button>
+              <button type="button" class="historial-filter-btn" data-historial-filter="pago" aria-pressed="false">Pagos <small>0</small></button>
+              <button type="button" class="historial-filter-btn" data-historial-filter="uniforme" aria-pressed="false">Uniformes <small>0</small></button>
+              <button type="button" class="historial-filter-btn" data-historial-filter="credito" aria-pressed="false">Créditos <small>0</small></button>
+            </div>
+            <div class="historial-search-wrap">
+              <input type="search" class="input-jr historial-search" id="historial-search" placeholder="Buscar por alumno, DNI, apoderado o sede">
+              <span class="historial-count" id="historial-count">0 movimientos</span>
+            </div>
+          </div>
+
+          <div class="historial-list" id="historial-list" aria-live="polite">
+            <div class="historial-empty"><strong>Cargando movimientos…</strong></div>
+          </div>
+        </section>
+      </div>
+
       <!-- ── CONFIGURACIÓN ── -->
       <div class="page" id="page-configuracion">
         <section class="config-shell" aria-labelledby="config-title">
@@ -1067,6 +1110,34 @@
 
       <form id="form-editar-alumno" onsubmit="guardarEdicionAlumno(event)" autocomplete="off">
         <input type="hidden" id="edit-id">
+
+        <!-- ── Foto carné ── -->
+        <section class="edit-photo-section" id="edit-photo-section" aria-labelledby="edit-photo-title">
+          <div class="edit-photo-preview-box">
+            <img id="edit-photo-img" alt="Foto carné del alumno" hidden>
+            <div class="edit-photo-placeholder" id="edit-photo-placeholder" aria-hidden="true">
+              <svg class="admin-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="../img/admin-icons.svg?v=20261214a#user"></use></svg>
+            </div>
+          </div>
+          <div class="edit-photo-body">
+            <h3 id="edit-photo-title">Foto carné del alumno</h3>
+            <p class="edit-photo-status" id="edit-photo-status">Sin foto cargada</p>
+            <div class="edit-photo-actions">
+              <button type="button" class="btn btn-outline" id="edit-photo-camera-btn">
+                <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg>
+                <span>Tomar foto</span>
+              </button>
+              <button type="button" class="btn btn-outline" id="edit-photo-file-btn">Subir foto</button>
+              <button type="button" class="btn btn-danger-soft" id="edit-photo-remove-btn" hidden>Quitar</button>
+            </div>
+            <label class="edit-photo-consent" id="edit-photo-consent-wrap" hidden>
+              <input type="checkbox" id="edit-photo-consent">
+              <span>El apoderado autoriza guardar la foto carné en el registro privado de la academia.</span>
+            </label>
+          </div>
+          <input type="file" id="edit-photo-camera-input" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+          <input type="file" id="edit-photo-file-input" accept="image/jpeg,image/png,image/webp" hidden>
+        </section>
 
         <!-- ── Datos Personales ── -->
         <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#user"></use></svg> Datos Personales</div>
@@ -1208,6 +1279,17 @@
           <button type="button" class="btn btn-outline" id="edit-estado-btn">Desactivar alumno</button>
         </section>
 
+        <section class="edit-danger-section" aria-labelledby="edit-danger-title">
+          <div>
+            <h3 id="edit-danger-title">Eliminar alumno permanentemente</h3>
+            <p>Solo si se registró mal o duplicado. Borra ficha, asistencias, pagos, deudas, uniformes y foto de forma irreversible.</p>
+          </div>
+          <button type="button" class="btn btn-danger-solid" id="edit-eliminar-btn">
+            <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#trash"></use></svg>
+            <span>Eliminar permanentemente</span>
+          </button>
+        </section>
+
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" onclick="cerrarModalEdicion()">Cancelar</button>
           <button type="submit" class="btn btn-gold"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#save"></use></svg> Guardar Cambios</button>
@@ -1285,6 +1367,25 @@
     </div>
   </dialog>
 
+  <dialog id="admin-notificaciones-modal" class="alumno-dialog notif-dialog" aria-labelledby="notif-modal-title">
+    <header class="alumno-dialog-header">
+      <div>
+        <p class="ficha-eyebrow">JR Stars · Avisos</p>
+        <h2 id="notif-modal-title">Notificaciones</h2>
+      </div>
+      <button type="button" class="alumno-dialog-close" id="notif-modal-close" aria-label="Cerrar notificaciones">
+        <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg>
+      </button>
+    </header>
+    <div class="alumno-dialog-content notif-modal-content" id="notif-modal-content" aria-live="polite">
+      <p class="notif-empty">Cargando avisos…</p>
+    </div>
+    <footer class="alumno-dialog-footer notif-modal-footer">
+      <button type="button" class="btn btn-outline" id="notif-refresh-btn">Actualizar</button>
+      <button type="button" class="btn btn-gold" id="notif-close-footer">Cerrar</button>
+    </footer>
+  </dialog>
+
   <dialog id="alumno-ficha" class="alumno-dialog" aria-labelledby="ficha-title">
     <header class="alumno-dialog-header">
       <div><p class="ficha-eyebrow">JR Stars · Alumnos</p><h2 id="ficha-title">Ficha del alumno</h2></div>
@@ -1293,6 +1394,7 @@
     <div class="alumno-dialog-content" id="ficha-content"></div>
     <footer class="alumno-dialog-footer">
       <button type="button" class="btn btn-gold" id="ficha-ver-qr"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#qr"></use></svg> Ver QR</button>
+      <button type="button" class="btn btn-outline" id="ficha-editar-alumno"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#edit"></use></svg> Editar / Foto</button>
       <button type="button" class="btn btn-outline" data-cerrar-ficha>Cerrar</button>
     </footer>
   </dialog>
@@ -1309,6 +1411,29 @@
       <footer class="alumno-dialog-footer">
         <button type="button" class="btn btn-outline" id="estado-confirm-cancel" autofocus>Cancelar</button>
         <button type="submit" class="btn btn-danger-soft" id="estado-confirm-submit" disabled>Sí, desactivar alumno</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="alumno-eliminar-confirmacion" class="alumno-dialog alumno-confirmacion alumno-delete-confirm" aria-labelledby="eliminar-confirm-title" aria-describedby="eliminar-confirm-description">
+    <form id="eliminar-confirm-form" autocomplete="off">
+      <header class="alumno-dialog-header"><h2 id="eliminar-confirm-title">Eliminar alumno permanentemente</h2></header>
+      <div class="alumno-dialog-content">
+        <p class="estado-confirm-name" id="eliminar-confirm-name"></p>
+        <p id="eliminar-confirm-description">Esta acción borrará de forma definitiva la ficha del alumno, sus asistencias, pagos, deudas, uniformes y foto carné. No se puede deshacer.</p>
+        <label class="estado-confirm-check">
+          <input type="checkbox" id="eliminar-confirm-check" required>
+          <span>Entiendo que se borrarán permanentemente todos los registros de este alumno y no se puede deshacer.</span>
+        </label>
+        <label class="delete-confirm-input-wrap" for="eliminar-confirm-input">
+          <span>Escribe <strong>ELIMINAR</strong> para confirmar</span>
+          <input class="input-jr delete-confirm-input" id="eliminar-confirm-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ELIMINAR">
+        </label>
+        <p class="estado-confirm-error" id="eliminar-confirm-error" role="alert" hidden></p>
+      </div>
+      <footer class="alumno-dialog-footer">
+        <button type="button" class="btn btn-outline" id="eliminar-confirm-cancel" autofocus>Cancelar</button>
+        <button type="submit" class="btn btn-danger-solid" id="eliminar-confirm-submit" disabled>Sí, eliminar permanentemente</button>
       </footer>
     </form>
   </dialog>
@@ -1439,11 +1564,34 @@
       </div>
 
       <footer class="alumno-dialog-footer uniform-modal-footer">
+        <button class="uniform-delete-button" id="uniform-delete-button" type="button" hidden>
+          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#trash"></use></svg>
+          Eliminar pedido
+        </button>
         <button class="uniform-cancel-button" id="uniform-modal-cancel" type="button">Cancelar</button>
         <button class="uniform-save-button" id="uniform-save-button" type="submit">
           <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#save"></use></svg>
           Guardar pedido
         </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="uniform-delete-confirmacion" class="alumno-dialog alumno-confirmacion" aria-labelledby="uniform-delete-title" aria-describedby="uniform-delete-description">
+    <form id="uniform-delete-form">
+      <header class="alumno-dialog-header"><h2 id="uniform-delete-title">Eliminar pedido de uniforme</h2></header>
+      <div class="alumno-dialog-content">
+        <p class="estado-confirm-name" id="uniform-delete-summary"></p>
+        <p id="uniform-delete-description">Este pedido se eliminará permanentemente de la lista de uniformes. Esta acción no se puede deshacer.</p>
+        <label class="estado-confirm-check">
+          <input type="checkbox" id="uniform-delete-check" required>
+          <span>Entiendo que este pedido de uniforme se eliminará permanentemente.</span>
+        </label>
+        <p class="estado-confirm-error" id="uniform-delete-error" role="alert" hidden></p>
+      </div>
+      <footer class="alumno-dialog-footer">
+        <button type="button" class="btn btn-outline" id="uniform-delete-cancel" autofocus>Cancelar</button>
+        <button type="submit" class="btn btn-danger-solid" id="uniform-delete-submit" disabled>Sí, eliminar pedido</button>
       </footer>
     </form>
   </dialog>
@@ -2208,22 +2356,65 @@
     </section>
   </dialog>
 
+  <dialog id="historial-boleta-modal" class="alumno-dialog historial-boleta-dialog" aria-labelledby="historial-boleta-title">
+    <header class="alumno-dialog-header">
+      <div>
+        <p class="ficha-eyebrow">JR Stars · Historial</p>
+        <h2 id="historial-boleta-title">Boleta de matrícula</h2>
+      </div>
+      <button type="button" class="alumno-dialog-close" id="historial-boleta-close" aria-label="Cerrar boleta">
+        <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg>
+      </button>
+    </header>
+    <div class="alumno-dialog-content">
+      <p class="historial-boleta-loading" id="historial-boleta-loading">Generando boleta de matrícula…</p>
+      <p class="estado-confirm-error" id="historial-boleta-error" role="alert" hidden></p>
+      <div id="historial-boleta-body" hidden>
+        <div class="historial-boleta-meta" id="historial-boleta-meta"></div>
+        <div class="historial-boleta-preview-wrap">
+          <img id="historial-boleta-img" class="historial-boleta-img" alt="Constancia y boleta de inscripción JR Stars">
+        </div>
+        <p class="inscripcion-boleta-hint" id="historial-boleta-hint"></p>
+        <div class="historial-boleta-no-phone" id="historial-boleta-no-phone" hidden>
+          <p>Este alumno no tiene celular de apoderado registrado.</p>
+          <button type="button" class="btn btn-outline" id="historial-boleta-edit-phone">Agregar celular en Editar alumno</button>
+        </div>
+        <div class="historial-boleta-actions">
+          <button type="button" class="btn inscripcion-boleta-share-btn" id="historial-boleta-share" hidden>Compartir imagen y mensaje (WhatsApp)</button>
+          <a class="btn inscripcion-whatsapp-btn" id="historial-boleta-wa" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#message"></use></svg>
+            <span>Abrir chat del apoderado (copia imagen + texto)</span>
+          </a>
+          <div class="historial-boleta-quick">
+            <button type="button" class="btn btn-outline" id="historial-boleta-copy-img">Copiar imagen</button>
+            <button type="button" class="btn btn-outline" id="historial-boleta-copy-text">Copiar mensaje y portal</button>
+            <button type="button" class="btn btn-outline" id="historial-boleta-download">Descargar PNG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="alumno-dialog-footer">
+      <button type="button" class="btn btn-gold" id="historial-boleta-close-footer">Cerrar</button>
+    </footer>
+  </dialog>
+
   <div class="toast" id="toast"></div>
 
-  <script src="../js/admin-icons.js?v=20261210a"></script>
+  <script src="../js/admin-icons.js?v=20261214a"></script>
   <script src="../js/inscripcion-catalogo.js?v=20261210a"></script>
   <script src="../js/admin-sedes.js?v=20261210a"></script>
   <script src="../js/admin-select.js?v=20261210a"></script>
   <script src="../js/admin-excel.js?v=20261210a"></script>
-  <script src="../js/admin.js?v=20261210e"></script>
-  <script src="../js/alumno-ficha.js?v=20261210a"></script>
+  <script src="../js/admin.js?v=20261214c"></script>
+  <script src="../js/alumno-ficha.js?v=20261214a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261210c"></script>
   <script src="../js/inscripcion.js?v=20261210e"></script>
-  <script src="../js/admin-configuracion.js?v=20261211a"></script>
+  <script src="../js/admin-configuracion.js?v=20261214b"></script>
   <script src="../js/admin-cobranzas.js?v=20261210c"></script>
-  <script src="../js/admin-uniformes.js?v=20261210d"></script>
-  <script src="../js/admin-preinscripciones.js?v=20261210e"></script>
+  <script src="../js/admin-uniformes.js?v=20261214a"></script>
+  <script src="../js/admin-preinscripciones.js?v=20261214a"></script>
+  <script src="../js/admin-historial.js?v=20261214b"></script>
 </body>
 
 </html>
