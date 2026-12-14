@@ -5,7 +5,7 @@
   (function() {
       const code = new URLSearchParams(window.location.search).get('code');
       if (!code) return;
-      const isKiosko = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isKiosko = window.matchMedia('(display-mode: fullscreen)').matches;
       if (isKiosko) window.location.replace('../scanner/?code=' + encodeURIComponent(code));
   })();
   </script>
@@ -15,12 +15,19 @@
   <meta name="description" content="Consulta la asistencia, evolución, logros y mensualidad de tu jugador en el Portal de Familias de JR Stars Cajamarca.">
   <meta name="theme-color" content="#06132D">
   <title>Portal del Jugador | JR Stars</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JR Stars">
   <link rel="icon" href="../img/escudo-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../img/escudo-192.png">
   <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../css/player-card.css?v=20261207f">
-  <link rel="stylesheet" href="../css/portal.css?v=20261207verano1">
+  <link rel="stylesheet" href="../css/portal.css?v=20261214a">
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
+  <link rel="stylesheet" href="../css/jota-player.css?v=20261207-loop3">
 </head>
 
 <body class="portal-body">
@@ -110,15 +117,6 @@
               <span class="jota-spark jota-spark--4" aria-hidden="true"></span>
               <img class="jota-epic-img" src="../img/jota-anim/saludo.webp" alt="Jota animado, mascota de JR Stars" width="384" height="384">
               <span class="jota-epic-shadow" aria-hidden="true"></span>
-              <button type="button" class="jota-switch-pill jota-switch-pill--portal" data-jota-next aria-label="Cambiar animación de Jota">
-                <span><strong data-jota-label>Saludo</strong> · Cambiar truco</span>
-                <span class="jota-switch-icon" aria-hidden="true">↻</span>
-              </button>
-            </div>
-
-            <div class="portal-stage-copy">
-              <strong>TU TEMPORADA.<br><em>TU EVOLUCIÓN.</em></strong>
-              <p>Asistencia, racha, logros y progreso en una sola ficha.</p>
             </div>
           </div>
         </aside>
@@ -231,6 +229,42 @@
             </article>
           </div>
         </div>
+
+        <aside id="portal-app-card" class="pc-app-card" aria-labelledby="portal-app-title">
+          <div class="pc-app-top">
+            <div class="pc-app-badge" aria-hidden="true">
+              <img src="../img/escudo-128.webp" alt="" width="40" height="48" loading="lazy" decoding="async">
+            </div>
+            <div class="pc-app-copy">
+              <p class="pc-app-kicker">App para familias</p>
+              <h2 id="portal-app-title">LLEVA EL PORTAL <em>EN TU CELULAR</em></h2>
+              <p class="pc-app-sub">Instala el aplicativo en tu pantalla de inicio para revisar asistencia, evolución y mensualidades de tus hijos en un toque.</p>
+            </div>
+          </div>
+
+          <div class="pc-app-actions">
+            <button type="button" id="portal-pwa-install-btn" class="pc-app-btn" aria-expanded="false" aria-controls="portal-pwa-guide">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Descargar app del portal</span>
+            </button>
+
+            <p id="portal-pwa-installed" class="pc-app-installed" hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span>Ya tienes instalada la app del Portal</span>
+            </p>
+          </div>
+
+          <div id="portal-pwa-guide" class="pc-app-guide" hidden>
+            <p class="pc-app-guide-title">Pasos rápidos para instalarla:</p>
+            <ol id="portal-pwa-steps" class="pc-app-steps"></ol>
+          </div>
+        </aside>
       </section>
     </div>
   </main>
@@ -271,8 +305,9 @@
 
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
-  <script src="../js/jota-anim.js?v=20261207e"></script>
-  <script src="../js/home.js?v=20261207verano1"></script>
+  <script src="../js/jota-anim.js?v=20261207-loop3"></script>
+  <script src="../js/home.js?v=20261207-loop3"></script>
+  <script src="../js/portal-pwa.js?v=20261214a"></script>
 
   <script>
     (function () {

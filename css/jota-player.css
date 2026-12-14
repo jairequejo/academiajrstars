@@ -1,0 +1,6 @@
+[data-jota-player]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-jota-player]:focus-visible{outline:3px solid #c7a900;outline-offset:5px;border-radius:16px}
+[data-jota-visual]{position:relative;display:inline-block;flex:none;line-height:0}
+[data-jota-visual] .jota-frame-canvas{display:none;position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;filter:drop-shadow(0 14px 20px rgba(9,29,69,.2))}
+.jota-ready [data-jota-visual] .jota-frame-canvas{display:block}
+.jota-ready [data-jota-visual] img{opacity:0}

@@ -1105,3 +1105,166 @@ body.portal-player-view .portal-shell {
 .pc-photo:hover .pc-photo-request,.pc-photo:focus-within .pc-photo-request,.pc-photo.is-open .pc-photo-request{display:block}
 
 .pc-training-note{margin:8px 0 0;font-size:13px;line-height:1.5;color:#cbd5e1}
+
+/* ── Tarjeta de descarga / instalación PWA del Portal ── */
+.pc-app-card {
+  margin-top: 1.25rem;
+  padding: clamp(1.35rem, 3.5vw, 2rem);
+  border-radius: 22px;
+  background: linear-gradient(155deg, var(--pt-midnight) 0%, var(--pt-deep) 58%, var(--pt-blue) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 4px solid var(--pt-gold);
+  box-shadow: 0 18px 40px -24px rgba(6, 19, 45, 0.55);
+  color: #ffffff;
+}
+
+.pc-app-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.pc-app-badge {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(245, 166, 35, 0.35);
+}
+
+.pc-app-badge img {
+  width: 34px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.pc-app-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.pc-app-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pt-gold);
+}
+
+.pc-app-copy h2 {
+  margin: 0.25rem 0 0;
+  font-family: var(--pt-display);
+  font-size: clamp(1.85rem, 4vw, 2.35rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.pc-app-copy h2 em {
+  font-style: normal;
+  color: var(--pt-gold);
+}
+
+.pc-app-sub {
+  margin: 0.45rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #dbe4f3;
+}
+
+.pc-app-actions {
+  margin-top: 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pc-app-btn {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.85rem 1.35rem;
+  border: 0;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  background: var(--pt-gold);
+  color: var(--pt-midnight);
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 24px -10px rgba(245, 166, 35, 0.65);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.pc-app-btn:hover {
+  background: #ffb83d;
+  transform: translateY(-1px);
+}
+
+.pc-app-btn:active {
+  transform: translateY(0);
+}
+
+.pc-app-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.pc-app-installed {
+  margin: 0;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.pc-app-guide {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pc-app-guide-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--pt-gold);
+  letter-spacing: 0.02em;
+}
+
+.pc-app-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.38rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #f1f5f9;
+}
+
+.pc-app-steps strong {
+  color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .pc-app-btn {
+    width: auto;
+    min-width: 260px;
+  }
+}

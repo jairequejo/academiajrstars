@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "JR Stars — Portal del Jugador",
+  "short_name": "JR Stars",
+  "description": "Consulta la asistencia, evolución, logros y mensualidad de tu hijo en el Portal de Familias de JR Stars Cajamarca.",
+  "lang": "es-PE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#06132D",
+  "theme_color": "#06132D",
+  "icons": [
+    {
+      "src": "../img/escudo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/escudo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/favicons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
