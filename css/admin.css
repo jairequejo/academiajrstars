@@ -1910,6 +1910,24 @@ body:not([data-admin-page="stats"]) .topbar {
   display: grid;
   gap: 0.75rem;
 }
+.dash-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.dash-section-head .inicio-section-title { margin-bottom: 0; }
+.dash-section-link {
+  min-height: 36px;
+  padding: 0.35rem 0.85rem !important;
+  font-size: 0.82rem !important;
+  border-radius: 999px !important;
+}
+.dash-historial-list {
+  display: grid;
+  gap: 0.65rem;
+}
 .dash-kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

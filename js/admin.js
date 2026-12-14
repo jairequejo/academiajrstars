@@ -1,5 +1,13 @@
 // admin/admin.js — Panel de administración JR Stars
 
+if (/\/index\.html$/i.test(window.location.pathname)) {
+  window.history.replaceState(
+    null,
+    '',
+    window.location.pathname.replace(/index\.html$/i, '') + window.location.search + window.location.hash
+  );
+}
+
 // ── AUTH ──────────────────────────────────────────────
 async function requireAdminSession() {
   try {
@@ -410,6 +418,7 @@ async function loadStats() {
     }
 
     window.refreshPreinscripcionesBadge?.();
+    if (typeof window.loadHistorial === 'function') window.loadHistorial();
   } catch (e) { console.error(e); }
 }
 

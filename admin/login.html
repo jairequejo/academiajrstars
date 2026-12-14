@@ -410,6 +410,14 @@
   </main>
 
 <script>
+  if (/\/login\.html$/i.test(window.location.pathname)) {
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname.replace(/\.html$/i, '') + window.location.search + window.location.hash
+    );
+  }
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(error => {
       console.warn('PWA de administración no disponible:', error.message);
@@ -523,7 +531,7 @@
       return;
     }
     if (!authError && !authErrorCode && data?.session) {
-      window.location.replace('index.html');
+      window.location.replace('./');
     }
   }).catch(() => {});
 
@@ -589,7 +597,7 @@
       if (!window.supabaseClient) throw new Error('Supabase no cargó');
       const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      window.location.replace('index.html');
+      window.location.replace('./');
     } catch (e) {
       console.error(e);
       const isLoadErr = e && e.message === 'Supabase no cargó';
@@ -620,7 +628,7 @@
 
     try {
       if (!window.supabaseClient) throw new Error('Supabase no cargó');
-      const redirectUrl = new URL('./login.html', window.location.href);
+      const redirectUrl = new URL('./login', window.location.href);
       redirectUrl.search = '';
       redirectUrl.hash = '';
       const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, {
@@ -672,7 +680,7 @@
 
       window.history.replaceState({}, '', window.location.pathname);
       showLoginSuccess('¡Contraseña guardada! Ingresando al panel…');
-      setTimeout(() => window.location.replace('index.html'), 700);
+      setTimeout(() => window.location.replace('./'), 700);
     } catch (e) {
       console.error(e);
       showLoginError(e?.message || 'No se pudo guardar la contraseña. Intenta pedir un enlace nuevo.', newPasswordInput);

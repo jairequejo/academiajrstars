@@ -122,7 +122,53 @@
     });
   }
 
+  function renderHistorialItemCard(item) {
+    const meta = TYPE_META[item.type] || TYPE_META.matricula;
+    let actionsHtml = '';
+    if (item.type === 'matricula') {
+      actionsHtml = `
+        <button type="button" class="btn btn-gold" data-historial-boleta="${esc(item.studentId)}">${adminIcon('message')} Reenviar boleta</button>
+        <button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>`;
+    } else if (item.type === 'pago') {
+      actionsHtml = `
+        ${item.studentId ? `<button type="button" class="btn btn-gold" data-historial-boleta="${esc(item.studentId)}" data-historial-payment-id="${esc(item.payment?.id || '')}">${adminIcon('message')} Reenviar boleta</button>` : ''}
+        ${item.studentId ? `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>` : ''}`;
+    } else if (item.type === 'uniforme') {
+      actionsHtml = `
+        <button type="button" class="btn btn-outline" data-historial-goto="uniformes">${adminIcon('shirt')} Ir a Uniformes</button>
+        ${item.studentId ? `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>` : ''}`;
+    } else if (item.studentId) {
+      actionsHtml = `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>`;
+    }
+
+    return `
+      <article class="historial-item ${meta.badgeClass}">
+        <div class="historial-item-main">
+          <header class="historial-item-head">
+            <span class="historial-type-badge ${meta.badgeClass}">${esc(meta.label)}</span>
+            <span class="historial-date">${esc(formatDateTimePe(item.createdAt))}</span>
+          </header>
+          <h3 class="historial-item-title">${esc(item.title)}</h3>
+          <p class="historial-item-subtitle">${esc(item.subtitle)}</p>
+          ${item.extra ? `<p class="historial-item-extra">${esc(item.extra)}</p>` : ''}
+        </div>
+        <div class="historial-item-actions">${actionsHtml}</div>
+      </article>`;
+  }
+
+  function renderDashHistorial() {
+    const dashList = el('dash-historial-list');
+    if (!dashList) return;
+    const recent = historialItems.slice(0, 6);
+    if (!recent.length) {
+      dashList.innerHTML = '<div class="dash-empty-note">Sin movimientos registrados todavía.</div>';
+      return;
+    }
+    dashList.innerHTML = recent.map(renderHistorialItemCard).join('');
+  }
+
   function renderHistorial() {
+    renderDashHistorial();
     const list = el('historial-list');
     const countEl = el('historial-count');
     if (!list) return;
@@ -144,39 +190,7 @@
       return;
     }
 
-    list.innerHTML = filtered.map((item, idx) => {
-      const meta = TYPE_META[item.type] || TYPE_META.matricula;
-      let actionsHtml = '';
-      if (item.type === 'matricula') {
-        actionsHtml = `
-          <button type="button" class="btn btn-gold" data-historial-boleta="${esc(item.studentId)}">${adminIcon('message')} Reenviar boleta</button>
-          <button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>`;
-      } else if (item.type === 'pago') {
-        actionsHtml = `
-          ${item.studentId ? `<button type="button" class="btn btn-gold" data-historial-boleta="${esc(item.studentId)}" data-historial-payment-id="${esc(item.payment?.id || '')}">${adminIcon('message')} Reenviar boleta</button>` : ''}
-          ${item.studentId ? `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>` : ''}`;
-      } else if (item.type === 'uniforme') {
-        actionsHtml = `
-          <button type="button" class="btn btn-outline" data-historial-goto="uniformes">${adminIcon('shirt')} Ir a Uniformes</button>
-          ${item.studentId ? `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>` : ''}`;
-      } else if (item.studentId) {
-        actionsHtml = `<button type="button" class="btn btn-outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')} Ver ficha</button>`;
-      }
-
-      return `
-        <article class="historial-item ${meta.badgeClass}" data-historial-idx="${idx}">
-          <div class="historial-item-main">
-            <header class="historial-item-head">
-              <span class="historial-type-badge ${meta.badgeClass}">${esc(meta.label)}</span>
-              <span class="historial-date">${esc(formatDateTimePe(item.createdAt))}</span>
-            </header>
-            <h3 class="historial-item-title">${esc(item.title)}</h3>
-            <p class="historial-item-subtitle">${esc(item.subtitle)}</p>
-            ${item.extra ? `<p class="historial-item-extra">${esc(item.extra)}</p>` : ''}
-          </div>
-          <div class="historial-item-actions">${actionsHtml}</div>
-        </article>`;
-    }).join('');
+    list.innerHTML = filtered.map(renderHistorialItemCard).join('');
   }
 
   async function loadHistorial() {
@@ -290,6 +304,10 @@
       console.error('Error cargando historial:', err);
       if (list) {
         list.innerHTML = '<div class="historial-empty"><strong>No se pudo cargar el historial</strong><p>Verifica tu conexión y vuelve a intentar.</p></div>';
+      }
+      const dashList = el('dash-historial-list');
+      if (dashList) {
+        dashList.innerHTML = '<div class="dash-empty-note">No se pudo cargar el historial reciente.</div>';
       }
     } finally {
       historialLoading = false;
@@ -569,7 +587,7 @@
       });
     });
 
-    el('historial-list')?.addEventListener('click', (e) => {
+    const handleHistorialListClick = (e) => {
       const boletaBtn = e.target.closest('[data-historial-boleta]');
       if (boletaBtn) {
         return openHistorialBoleta(
@@ -587,7 +605,10 @@
       if (gotoBtn && typeof window.goTo === 'function') {
         window.goTo(gotoBtn.dataset.historialGoto);
       }
-    });
+    };
+
+    el('historial-list')?.addEventListener('click', handleHistorialListClick);
+    el('dash-historial-list')?.addEventListener('click', handleHistorialListClick);
 
     const modal = el('historial-boleta-modal');
     const closeModal = () => {

@@ -45,10 +45,13 @@ function entrarSinConexion(nombre) {
     sessionStorage.setItem('jr_nombre', nombre || '');
     const msg = document.getElementById('status-msg');
     if (msg) msg.textContent = 'Sin conexión. Entrando con el acceso guardado…';
-    setTimeout(() => { window.location.href = './index.html'; }, 600);
+    setTimeout(() => { window.location.href = './'; }, 600);
 }
 
 async function init() {
+    if (/\/login\.html$/i.test(location.pathname)) {
+        history.replaceState({}, '', './login' + location.search + location.hash);
+    }
     const hashToken = new URLSearchParams(location.hash.slice(1)).get('token');
     const legacyQueryToken = new URLSearchParams(location.search).get('token');
     const urlToken = hashToken || legacyQueryToken;
@@ -56,7 +59,7 @@ async function init() {
     // Si llegó un token nuevo en la URL, guardarlo y limpiar la URL
     if (urlToken) {
         localStorage.setItem(TOKEN_KEY, urlToken);
-        history.replaceState({}, '', './login.html');
+        history.replaceState({}, '', './login');
     }
 
     const token = localStorage.getItem(TOKEN_KEY);
@@ -88,7 +91,7 @@ async function init() {
         sessionStorage.setItem('jr_nombre', data.nombre || '');
         localStorage.setItem(NAME_KEY, data.nombre || '');
         document.getElementById('status-msg').textContent = `¡Hola, ${data.nombre}! Abriendo scanner...`;
-        setTimeout(() => { window.location.href = './index.html'; }, 600);
+        setTimeout(() => { window.location.href = './'; }, 600);
 
     } catch (e) {
         console.error(e);
