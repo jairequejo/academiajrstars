@@ -24,7 +24,34 @@ async function requireAdminSession() {
   }
 }
 
+const ADMIN_LAST_PAGE_KEY = 'jr_admin_last_page_v1';
+
+function openExternalUrl(url) {
+  const target = String(url || '').trim();
+  if (!target || target === '#') return false;
+  const win = window.open(target, '_blank');
+  if (win) {
+    try { win.opener = null; } catch {}
+    return true;
+  }
+  const a = document.createElement('a');
+  a.href = target;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return true;
+}
+window.openExternalUrl = openExternalUrl;
+
 async function logout() {
+  try { window.limpiarSnapshotsHistorial?.(); } catch {}
+  for (const key of ['jr_admin_enrollment_snapshots_v1', 'jr_admin_notif_seen_v1', ADMIN_LAST_PAGE_KEY]) {
+    try { localStorage.removeItem(key); } catch {}
+    try { sessionStorage.removeItem(key); } catch {}
+  }
   await window.supabaseClient.auth.signOut();
   window.location.replace('./login');
 }
@@ -64,16 +91,26 @@ function closeSidebar() {
 let paginaActual = 'stats';
 
 function goTo(page, ev) {
+  const targetPage = document.getElementById(`page-${page}`) ? page : 'stats';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
-  document.getElementById(`page-${page}`).classList.add('active');
-  const navItem = document.getElementById(`nav-${page}`);
+  document.getElementById(`page-${targetPage}`).classList.add('active');
+  const navItem = document.getElementById(`nav-${targetPage}`);
   if (navItem) navItem.classList.add('active');
-  setBottomNav(page);
+  setBottomNav(targetPage);
 
-  paginaActual = page;
-  if (document.body) document.body.dataset.adminPage = page || 'stats';
+  paginaActual = targetPage;
+  if (document.body) document.body.dataset.adminPage = targetPage;
+  try { sessionStorage.setItem(ADMIN_LAST_PAGE_KEY, targetPage); } catch {}
+  try { localStorage.setItem(ADMIN_LAST_PAGE_KEY, targetPage); } catch {}
+  const nextHash = targetPage === 'stats' ? '' : `#${targetPage}`;
+  if (window.location.hash !== nextHash) {
+    try {
+      window.history.replaceState(null, '', window.location.pathname + nextHash);
+    } catch {}
+  }
   closeSidebar();
+  page = targetPage;
 
   if (page === 'stats') loadStats();
   if (page === 'alumnos') loadAlumnos();
@@ -1204,6 +1241,9 @@ async function crearAlumno() {
       ? `Alumno inscrito. Abonó S/ ${pagadoHoy.toFixed(2)} (saldo S/ ${saldoPendiente.toFixed(2)}).`
       : (pagoMes > 0 ? 'Alumno inscrito. Cobro registrado.' : 'Alumno inscrito.'));
   loadAlumnos();
+  window.loadHistorial?.();
+  if (paginaActual === 'stats') loadStats();
+  window.refreshAdminNotifications?.();
   return true;
 }
 
@@ -1242,8 +1282,28 @@ async function verQR(studentId, inline = false) {
 
 
 // ── MODAL EDITAR ALUMNO ────────────────────────────────────
-function abrirModalEdicion(student_id) {
-  const a = alumnosData.find(x => x.id === student_id);
+async function abrirModalEdicion(student_id) {
+  let a = Array.isArray(alumnosData)
+    ? alumnosData.find(x => String(x.id) === String(student_id))
+    : null;
+  if (!a && student_id && window.supabaseClient) {
+    try {
+      const { data, error } = await window.supabaseClient
+        .from('students')
+        .select('*')
+        .eq('id', student_id)
+        .maybeSingle();
+      if (!error && data) {
+        a = data;
+        if (!Array.isArray(alumnosData)) alumnosData = [];
+        const idx = alumnosData.findIndex(x => String(x.id) === String(data.id));
+        if (idx >= 0) alumnosData[idx] = data;
+        else alumnosData.push(data);
+      }
+    } catch (err) {
+      console.warn('No se pudo consultar el alumno para edición:', err);
+    }
+  }
   if (!a) { showToast('Alumno no encontrado en caché. Recarga la lista.', 'error'); return; }
 
   // Rellenar campos
@@ -2479,7 +2539,8 @@ const adminNotifState = {
 };
 
 function getNotifWaUrl(student) {
-  const digits = String(student?.parent_phone || '').replace(/\D/g, '');
+  const firstPhone = String(student?.parent_phone || '').split(/[,/;]/)[0];
+  const digits = firstPhone.replace(/\D/g, '');
   if (digits.length < 9) return '';
   const phone = digits.length === 9 ? `51${digits}` : digits;
   const firstName = String(student?.full_name || '').trim().split(/\s+/)[0] || 'campeón';
@@ -2495,16 +2556,14 @@ function buildNotifCalendarData(student) {
   const title = `Cumpleaños JR Stars: ${nombre}`;
   const location = sedeLabel ? `Academia JR Stars - ${sedeLabel}` : 'Academia JR Stars - Cajamarca';
   const detailsLines = [`Alumno: ${nombre}`];
-  if (student?.turningAge) detailsLines.push(`Cumple: ${student.turningAge} años`);
   if (sedeLabel) detailsLines.push(`Sede: ${sedeLabel}`);
-  if (student?.parent_phone) detailsLines.push(`WhatsApp apoderado: ${student.parent_phone}`);
   detailsLines.push('Panel Admin: https://academiajrstars.com/admin/');
   const details = detailsLines.join('\n');
 
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: title,
-    dates: `${yyyymmdd}T090000/${yyyymmdd}T093000`,
+    dates: `${yyyymmdd}T140000Z/${yyyymmdd}T143000Z`,
     ctz: 'America/Lima',
     details,
     location,
@@ -2523,9 +2582,34 @@ function buildNotifCalendarData(student) {
 function escapeIcsText(value) {
   return String(value ?? '')
     .replace(/\\/g, '\\\\')
-    .replace(/\r?\n/g, '\\n')
+    .replace(/\r\n|\r|\n/g, '\\n')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,');
+}
+
+function foldIcsLine(line) {
+  const str = String(line ?? '');
+  const encoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
+  const byteLen = (s) => (encoder ? encoder.encode(s).length : unescape(encodeURIComponent(s)).length);
+  if (byteLen(str) <= 75) return str;
+
+  const chunks = [];
+  let current = '';
+  let currentBytes = 0;
+
+  for (const ch of str) {
+    const chBytes = byteLen(ch);
+    if (currentBytes + chBytes > 75 && current) {
+      chunks.push(current);
+      current = ` ${ch}`;
+      currentBytes = 1 + chBytes;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.join('\r\n');
 }
 
 function downloadNotifBirthdayIcs(student) {
@@ -2542,8 +2626,8 @@ function downloadNotifBirthdayIcs(student) {
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;TZID=America/Lima:${cal.yyyymmdd}T090000`,
-    `DTEND;TZID=America/Lima:${cal.yyyymmdd}T093000`,
+    `DTSTART:${cal.yyyymmdd}T140000Z`,
+    `DTEND:${cal.yyyymmdd}T143000Z`,
     'RRULE:FREQ=YEARLY',
     `SUMMARY:${escapeIcsText(cal.title)}`,
     `LOCATION:${escapeIcsText(cal.location)}`,
@@ -2556,7 +2640,7 @@ function downloadNotifBirthdayIcs(student) {
     'END:VEVENT',
     'END:VCALENDAR'
   ];
-  const blob = new Blob([`${lines.join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' });
+  const blob = new Blob([`${lines.map(foldIcsLine).join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const slug = String(student.full_name || 'alumno')
     .normalize('NFD')
@@ -2618,7 +2702,7 @@ function renderNotifBirthdayRow(student, badgeText, rowClass, showWa) {
         <a class="btn notif-cal-btn" href="${escapeAdminHtml(cal.googleUrl)}" target="_blank" rel="noopener noreferrer">${adminIcon('calendar')} Agendar</a>
         <button type="button" class="btn btn-outline notif-ics-btn" data-notif-ics="${escapeAdminHtml(student.id)}" title="Descargar archivo para calendario de iPhone o Outlook">${adminIcon('download')} .ics</button>
         <button type="button" class="btn btn-outline" data-notif-student="${escapeAdminHtml(student.id)}">Ver ficha</button>
-        ${waUrl ? `<a class="btn notif-wa-btn" href="${waUrl}" target="_blank" rel="noopener noreferrer">${adminIcon('message')} Saludar</a>` : ''}
+        ${waUrl ? `<a class="btn notif-wa-btn" href="${escapeAdminHtml(waUrl)}" target="_blank" rel="noopener noreferrer">${adminIcon('message')} Saludar</a>` : ''}
       </div>
     </article>`;
 }
@@ -2686,6 +2770,10 @@ async function refreshAdminNotifications() {
 
     const limaNow = getAdminLimaParts(new Date());
     const limaTom = getAdminLimaParts(new Date(Date.now() + 86400000));
+    const isLeapYear = (y) => y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+    const matchesBirthday = (bm, bd, fecha) =>
+      (bm === fecha.month && bd === fecha.day) ||
+      (!isLeapYear(fecha.year) && bm === 2 && bd === 29 && fecha.month === 2 && fecha.day === 28);
     const hoy = [];
     const manana = [];
 
@@ -2696,13 +2784,13 @@ async function refreshAdminNotifications() {
         const by = parseInt(parts[0], 10);
         const bm = parseInt(parts[1], 10);
         const bd = parseInt(parts[2], 10);
-        if (bm === limaNow.month && bd === limaNow.day) {
+        if (matchesBirthday(bm, bd, limaNow)) {
           hoy.push({
             ...s,
             turningAge: Number.isFinite(by) ? Math.max(0, limaNow.year - by) : null,
             eventDateParts: { year: limaNow.year, month: limaNow.month, day: limaNow.day }
           });
-        } else if (bm === limaTom.month && bd === limaTom.day) {
+        } else if (matchesBirthday(bm, bd, limaTom)) {
           manana.push({
             ...s,
             turningAge: Number.isFinite(by) ? Math.max(0, limaTom.year - by) : null,
@@ -2731,10 +2819,13 @@ async function refreshAdminNotifications() {
     adminNotifState.hoy = hoy;
     adminNotifState.manana = manana;
     adminNotifState.loaded = true;
-    renderNotifBadge();
     if (document.getElementById('admin-notificaciones-modal')?.open) {
+      try {
+        localStorage.setItem(ADMIN_NOTIF_SEEN_KEY, computeNotifSignature());
+      } catch {}
       renderNotifModalBody();
     }
+    renderNotifBadge();
   } catch (e) {
     console.warn('No se pudieron cargar las notificaciones:', e);
   }
@@ -2818,18 +2909,43 @@ function initAdminNotificationsUi() {
 }
 
 // ── INIT ──────────────────────────────────────────────
+function resolveInitialAdminPage() {
+  const validPage = (name) => {
+    const clean = String(name || '').trim().replace(/^#/, '');
+    return clean && document.getElementById(`page-${clean}`) ? clean : '';
+  };
+  const requestedSection = validPage(new URLSearchParams(window.location.search).get('section'));
+  if (requestedSection) return requestedSection;
+  const hashPage = validPage(window.location.hash);
+  if (hashPage) return hashPage;
+  try {
+    const saved = validPage(sessionStorage.getItem(ADMIN_LAST_PAGE_KEY) || localStorage.getItem(ADMIN_LAST_PAGE_KEY));
+    if (saved) return saved;
+  } catch {}
+  return 'stats';
+}
+
+window.addEventListener('hashchange', () => {
+  const next = String(window.location.hash || '').replace(/^#/, '').trim() || 'stats';
+  if (next !== paginaActual && document.getElementById(`page-${next}`)) {
+    goTo(next);
+  }
+});
+
 window.addEventListener('DOMContentLoaded', () => {
   initAdminNotificationsUi();
   updateInicioHeader();
   requireAdminSession().then(isValid => {
     if (!isValid) return;
     window.adminSedes?.load(true);
-    const requestedSection = new URLSearchParams(window.location.search).get('section');
-    if (requestedSection && document.getElementById(`page-${requestedSection}`)) {
-      goTo(requestedSection);
-      window.history.replaceState({}, '', window.location.pathname);
+    const initialPage = resolveInitialAdminPage();
+    if (initialPage !== 'stats') {
+      goTo(initialPage);
       setTimeout(refreshAdminNotifications, 800);
       return;
+    }
+    if (window.location.search) {
+      try { window.history.replaceState(null, '', window.location.pathname); } catch {}
     }
     if (document.body) document.body.dataset.adminPage = paginaActual || 'stats';
     loadStats();
@@ -3544,12 +3660,17 @@ function renderEntrenadores() {
 function copyMagicLink(token) {
   const url = new URL('../entrenador/login', window.location.href);
   url.hash = new URLSearchParams({ token }).toString();
-  navigator.clipboard.writeText(url.href).then(() => {
-    showToast('Enlace copiado. Envíalo por WhatsApp.');
-  }).catch(() => {
+  const fallbackPrompt = () => {
     window.prompt('Copia y envía este enlace secreto al entrenador:', url.href);
     showToast('Enlace generado. Cópialo desde el cuadro emergente.');
-  });
+  };
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(url.href).then(() => {
+      showToast('Enlace copiado. Envíalo por WhatsApp.');
+    }).catch(fallbackPrompt);
+    return;
+  }
+  fallbackPrompt();
 }
 
 async function saveEntrenadorUpdateRpc(payload) {
@@ -3628,6 +3749,7 @@ async function rotateEntrenadorAccess(id, nombre) {
     return showToast(error?.message ? `No se pudo rotar el enlace: ${error.message}` : 'No se pudo rotar el enlace', 'error');
   }
   copyMagicLink(data.token);
+  loadEntrenadores();
 }
 
 async function editEntrenador(id) {

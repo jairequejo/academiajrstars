@@ -1,5 +1,5 @@
 // sw.js — Service Worker del Portal del Jugador (JR Stars)
-const PORTAL_VERSION = '20261214a';
+const PORTAL_VERSION = '20261214b';
 const CACHE_PREFIX = 'jr-portal-shell-';
 const PORTAL_CACHE = CACHE_PREFIX + PORTAL_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -12,6 +12,7 @@ const PORTAL_SHELL = [
   '../img/escudo-128.webp',
   '../css/player-card.css?v=20261207f',
   '../css/portal.css?v=20261214a',
+  '../js/home.js?v=20261214b',
   '../js/portal-pwa.js?v=20261214a'
 ].map(assetUrl);
 

@@ -1675,8 +1675,8 @@
     if (!copied) {
       window.inscripcionBoleta?.download?.();
     }
-    const popup = window.open(href, '_blank', 'noopener,noreferrer');
-    if (!popup) window.location.assign(href);
+    if (typeof window.openExternalUrl === 'function') window.openExternalUrl(href);
+    else window.open(href, '_blank', 'noopener,noreferrer');
     window.showToast?.(
       copied
         ? 'Imagen copiada. En WhatsApp presiona Ctrl+V (o Pegar) y envía.'

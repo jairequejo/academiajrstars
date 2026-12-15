@@ -1,6 +1,6 @@
 // Iconos SVG propios y locales, compartidos con el HTML y las ventanas de impresión.
 (() => {
-  const names = new Set(["chart","camera","users","wallet","ruler","medal","calendar","activity","logout","clipboard","printer","check","alert","error","search","pointer","save","scale","user","phone","ball","plus","close","left","right","refresh","back","qr","radio","ban","clock","cash","school","cup","edit","shirt","bell","trash"]);
+  const names = new Set(["chart","camera","users","wallet","ruler","medal","calendar","activity","logout","clipboard","printer","check","alert","error","search","pointer","save","scale","user","phone","ball","plus","close","left","right","refresh","back","qr","radio","ban","clock","cash","school","cup","edit","shirt","bell","trash","download","filter","message","mobile","settings"]);
   const spriteUrl = new URL('../img/admin-icons.svg?v=20261214a', document.currentScript.src).href;
   window.adminIcon = (name) => {
     if (!names.has(name)) return '';

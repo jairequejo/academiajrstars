@@ -1136,7 +1136,6 @@ function renderCard(d) {
             ? ['dribling', 'dominadas', 'regate', 'lamine', 'saludo']
             : ['saludo', 'muecas', 'dribling']);
     const bannerFirstSlug = bannerPlaylist[0];
-    const bannerFirstLabel = (window.JOTA_CLIPS && window.JOTA_CLIPS[bannerFirstSlug]) || bannerFirstSlug;
 
     wrap.innerHTML = `
       <article class="epic-card" id="ficha-jugador" aria-labelledby="ficha-nombre">
@@ -1234,10 +1233,6 @@ function renderCard(d) {
               <span class="jota-spark jota-spark--2" aria-hidden="true"></span>
               <img class="pc-share-jota jota-epic-img" src="../img/jota-anim/${bannerFirstSlug}.webp" alt="Jota celebrando el progreso" width="384" height="384">
               <span class="jota-epic-shadow" aria-hidden="true"></span>
-              <button type="button" class="jota-switch-pill jota-switch-pill--banner" data-jota-next aria-label="Cambiar animación de Jota">
-                <strong data-jota-label>${escapePortalHtml(bannerFirstLabel)}</strong>
-                <span class="jota-switch-icon" aria-hidden="true">↻</span>
-              </button>
             </div>
             <div class="pc-share-copy">
               <span>Carta oficial JR Stars</span>
@@ -1595,15 +1590,15 @@ function wrapCardLines(ctx, text, maxWidth, maxLines) {
     return lines.slice(0, maxLines);
 }
 
-function drawFittedName(ctx, text, x, y, maxWidth) {
+function drawFittedName(ctx, text, x, y, maxWidth, align = 'left', maxFont = 82, minFont = 46) {
     const clean = String(text || 'JUGADOR JR STARS').toUpperCase();
-    for (let size = 82; size >= 46; size -= 4) {
+    for (let size = maxFont; size >= minFont; size -= 4) {
         ctx.font = `400 ${size}px "Bebas Neue", Impact, sans-serif`;
         const lines = wrapCardLines(ctx, clean, maxWidth, 2);
         const fitsAll = lines.every(line => ctx.measureText(line).width <= maxWidth);
-        if (fitsAll || size === 46) {
+        if (fitsAll || size <= minFont) {
             ctx.fillStyle = '#ffffff';
-            ctx.textAlign = 'left';
+            ctx.textAlign = align;
             ctx.textBaseline = 'top';
             const lineH = Math.round(size * 0.96);
             lines.forEach((line, idx) => {
@@ -1731,27 +1726,27 @@ async function generarCartaProgresoCanvas(d) {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 2. Cabecera oficial
+    // 2. Cabecera oficial compacta
     if (crestImg) {
         const aspect = crestImg.naturalWidth / Math.max(1, crestImg.naturalHeight);
-        const ch = 104, cw = Math.round(ch * aspect);
-        ctx.drawImage(crestImg, 60, 56, cw, ch);
+        const ch = 92, cw = Math.round(ch * aspect);
+        ctx.drawImage(crestImg, 60, 46, cw, ch);
     }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.font = '700 15px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('ACADEMIA DE FÚTBOL', 164, 62);
-
-    ctx.font = '400 58px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('JR STARS', 164, 80);
-
     ctx.font = '700 14px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText('SANGRE DE CAMPEÓN · CAJAMARCA', 164, 144);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('ACADEMIA DE FÚTBOL', 152, 50);
 
-    canvasRoundRect(ctx, 814, 64, 206, 84, 16);
+    ctx.font = '400 52px "Bebas Neue", Impact, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('JR STARS', 152, 66);
+
+    ctx.font = '700 13px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText('SANGRE DE CAMPEÓN · CAJAMARCA', 152, 122);
+
+    canvasRoundRect(ctx, 824, 52, 196, 78, 16);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(245, 166, 35, 0.38)';
@@ -1759,17 +1754,32 @@ async function generarCartaProgresoCanvas(d) {
     ctx.stroke();
 
     ctx.textAlign = 'center';
-    ctx.font = '700 13px "Inter", system-ui, sans-serif';
+    ctx.font = '700 12px "Inter", system-ui, sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('TEMPORADA', 917, 78);
-    ctx.font = '400 44px "Bebas Neue", Impact, sans-serif';
+    ctx.fillText('TEMPORADA', 922, 64);
+    ctx.font = '400 42px "Bebas Neue", Impact, sans-serif';
     ctx.fillStyle = '#f5a623';
-    ctx.fillText(String(season), 917, 98);
+    ctx.fillText(String(season), 922, 82);
 
-    // 3. Bloque Héroe del Jugador
-    const avX = 162, avY = 326, avR = 94;
+    // 3. Bloque Héroe Centrado (foto protagonista al centro)
+    const centerX = W / 2;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = '800 14px "Inter", system-ui, sans-serif';
+    ctx.fillStyle = '#f5a623';
+    ctx.fillText('CARTA OFICIAL DE PROGRESO', centerX, 158);
+
+    const avX = centerX, avY = 274, avR = 88;
+    const avatarHalo = ctx.createRadialGradient(avX, avY, avR * 0.5, avX, avY, avR + 46);
+    avatarHalo.addColorStop(0, 'rgba(245, 166, 35, 0.24)');
+    avatarHalo.addColorStop(1, 'rgba(245, 166, 35, 0)');
+    ctx.fillStyle = avatarHalo;
     ctx.beginPath();
-    ctx.arc(avX, avY, avR + 6, 0, Math.PI * 2);
+    ctx.arc(avX, avY, avR + 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(avX, avY, avR + 8, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(245, 166, 35, 0.16)';
     ctx.fill();
 
@@ -1789,38 +1799,46 @@ async function generarCartaProgresoCanvas(d) {
         const scale = Math.max((avR * 2) / fotoImg.naturalWidth, (avR * 2) / fotoImg.naturalHeight);
         const dw = fotoImg.naturalWidth * scale;
         const dh = fotoImg.naturalHeight * scale;
-        ctx.drawImage(fotoImg, avX - dw / 2, avY - dh / 2, dw, dh);
+        ctx.drawImage(fotoImg, avX - dw / 2, avY - dh * 0.45, dw, dh);
         ctx.restore();
     } else {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '400 76px "Bebas Neue", Impact, sans-serif';
+        ctx.font = '400 72px "Bebas Neue", Impact, sans-serif';
         ctx.fillStyle = '#f5a623';
         ctx.fillText(String(d.iniciales || 'JR').toUpperCase(), avX, avY + 4);
     }
 
-    // Identidad central
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = '800 15px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText('CARTA OFICIAL DE PROGRESO', 290, 212);
+    const nameBottom = drawFittedName(ctx, d.nombre || 'Jugador JR Stars', centerX, 378, 920, 'center', 60, 40);
 
-    const nameBottom = drawFittedName(ctx, d.nombre || 'Jugador JR Stars', 290, 236, 488);
-
-    // Chips con wrap automático
+    // Chips centrados simétricamente en filas
     const chips = (d.chips || []).slice(0, 4);
-    let cx = 290, cy = Math.min(nameBottom + 12, 392);
-    ctx.font = '700 14px "Inter", system-ui, sans-serif';
+    ctx.font = '700 13px "Inter", system-ui, sans-serif';
+    const chipRows = [];
+    let currentRow = [];
+    let currentRowW = 0;
+    const chipGap = 10;
     for (const chip of chips) {
         const label = String(chip).toUpperCase();
-        const tw = Math.ceil(ctx.measureText(label).width) + 28;
-        if (cx + tw > 778) {
-            cx = 290;
-            cy += 42;
+        const tw = Math.ceil(ctx.measureText(label).width) + 26;
+        const nextW = currentRow.length ? currentRowW + chipGap + tw : tw;
+        if (nextW > 920 && currentRow.length) {
+            chipRows.push({ items: currentRow, width: currentRowW });
+            currentRow = [{ label, tw }];
+            currentRowW = tw;
+        } else {
+            currentRow.push({ label, tw });
+            currentRowW = nextW;
         }
-        if (cy + 34 <= 472) {
-            canvasRoundRect(ctx, cx, cy, tw, 34, 17);
+    }
+    if (currentRow.length) chipRows.push({ items: currentRow, width: currentRowW });
+
+    let cy = Math.min(nameBottom + 10, 492);
+    for (const row of chipRows.slice(0, 2)) {
+        if (cy + 30 > 550) break;
+        let cx = Math.round(centerX - row.width / 2);
+        for (const item of row.items) {
+            canvasRoundRect(ctx, cx, cy, item.tw, 30, 15);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
             ctx.fill();
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
@@ -1830,49 +1848,14 @@ async function generarCartaProgresoCanvas(d) {
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = '#e2e8f0';
-            ctx.fillText(label, cx + 14, cy + 17);
-            cx += tw + 10;
+            ctx.fillText(item.label, cx + 13, cy + 15);
+            cx += item.tw + chipGap;
         }
-    }
-
-    // Tarjeta Constancia derecha
-    canvasRoundRect(ctx, 804, 200, 216, 256, 22);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245, 166, 35, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.font = '800 14px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('CONSTANCIA', 912, 220);
-
-    drawFlameIcon(ctx, 912, 268);
-
-    ctx.textBaseline = 'middle';
-    ctx.font = '400 84px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText(racha > 0 ? String(racha) : '—', 912, 336);
-
-    ctx.textBaseline = 'top';
-    ctx.font = '700 13px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText(racha > 0 ? 'ENTRENOS SEGUIDOS' : 'SIN RACHA', 912, 388);
-
-    if (d.streakTitle) {
-        canvasRoundRect(ctx, 826, 416, 172, 26, 13);
-        ctx.fillStyle = 'rgba(245, 166, 35, 0.16)';
-        ctx.fill();
-        ctx.textBaseline = 'middle';
-        ctx.font = '700 12px "Inter", system-ui, sans-serif';
-        ctx.fillStyle = '#fde68a';
-        ctx.fillText(String(d.streakTitle).toUpperCase(), 912, 429);
+        cy += 36;
     }
 
     // 4. Meta de Temporada
-    canvasRoundRect(ctx, 60, 484, 960, 128, 20);
+    canvasRoundRect(ctx, 60, 560, 960, 114, 20);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
@@ -1883,24 +1866,24 @@ async function generarCartaProgresoCanvas(d) {
     ctx.textBaseline = 'top';
     ctx.font = '800 13px "Inter", system-ui, sans-serif';
     ctx.fillStyle = '#f5a623';
-    ctx.fillText('PRÓXIMA META DE TEMPORADA', 88, 504);
+    ctx.fillText('PRÓXIMA META DE TEMPORADA', 88, 576);
 
-    ctx.font = '400 34px "Bebas Neue", Impact, sans-serif';
+    ctx.font = '400 32px "Bebas Neue", Impact, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${total} DE ${meta} ENTRENAMIENTOS`, 88, 524);
+    ctx.fillText(`${total} DE ${meta} ENTRENAMIENTOS`, 88, 595);
 
     ctx.textAlign = 'right';
-    ctx.font = '400 48px "Bebas Neue", Impact, sans-serif';
+    ctx.font = '400 44px "Bebas Neue", Impact, sans-serif';
     ctx.fillStyle = '#f5a623';
-    ctx.fillText(`${avance}%`, 992, 508);
+    ctx.fillText(`${avance}%`, 992, 580);
 
-    canvasRoundRect(ctx, 88, 564, 904, 14, 7);
+    canvasRoundRect(ctx, 88, 632, 904, 12, 6);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.fill();
 
     if (avance > 0) {
         const fillW = Math.max(24, Math.round((904 * avance) / 100));
-        canvasRoundRect(ctx, 88, 564, fillW, 14, 7);
+        canvasRoundRect(ctx, 88, 632, fillW, 12, 6);
         const barGrad = ctx.createLinearGradient(88, 0, 88 + fillW, 0);
         barGrad.addColorStop(0, '#e5191b');
         barGrad.addColorStop(1, '#f5a623');
@@ -1909,9 +1892,9 @@ async function generarCartaProgresoCanvas(d) {
     }
 
     ctx.textAlign = 'left';
-    ctx.font = '600 14px "Inter", system-ui, sans-serif';
+    ctx.font = '600 13px "Inter", system-ui, sans-serif';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(`Faltan ${faltan} ${faltan === 1 ? 'entrenamiento' : 'entrenamientos'} para alcanzar su próximo hito`, 88, 588);
+    ctx.fillText(`Faltan ${faltan} ${faltan === 1 ? 'entrenamiento' : 'entrenamientos'} para alcanzar su próximo hito`, 88, 651);
 
     // 5. Logros Reales (hasta 3 tarjetas)
     const logros = [];
@@ -1927,27 +1910,27 @@ async function generarCartaProgresoCanvas(d) {
         const cardW = Math.floor((960 - gap * (shown.length - 1)) / shown.length);
         shown.forEach((l, i) => {
             const lx = 60 + i * (cardW + gap);
-            canvasRoundRect(ctx, lx, 634, cardW, 88, 16);
+            canvasRoundRect(ctx, lx, 690, cardW, 80, 16);
             ctx.fillStyle = 'rgba(245, 166, 35, 0.08)';
             ctx.fill();
             ctx.strokeStyle = 'rgba(245, 166, 35, 0.35)';
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            drawMedalIcon(ctx, lx + 38, 678);
+            drawMedalIcon(ctx, lx + 38, 730);
 
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
-            ctx.font = '800 20px "Inter", system-ui, sans-serif';
+            ctx.font = '800 19px "Inter", system-ui, sans-serif';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(l.t.toUpperCase(), lx + 72, 654, cardW - 88);
+            ctx.fillText(l.t.toUpperCase(), lx + 72, 708, cardW - 88);
 
-            ctx.font = '600 14px "Inter", system-ui, sans-serif';
+            ctx.font = '600 13px "Inter", system-ui, sans-serif';
             ctx.fillStyle = '#fde68a';
-            ctx.fillText(l.d, lx + 72, 682, cardW - 88);
+            ctx.fillText(l.d, lx + 72, 734, cardW - 88);
         });
     } else {
-        canvasRoundRect(ctx, 60, 634, 960, 88, 16);
+        canvasRoundRect(ctx, 60, 690, 960, 80, 16);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
@@ -1955,9 +1938,9 @@ async function generarCartaProgresoCanvas(d) {
         ctx.stroke();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '700 18px "Inter", system-ui, sans-serif';
+        ctx.font = '700 17px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#fde68a';
-        ctx.fillText('EN CAMINO A SU PRIMER LOGRO · CADA ENTRENAMIENTO CUENTA', 540, 678);
+        ctx.fillText('EN CAMINO A SU PRIMER LOGRO · CADA ENTRENAMIENTO CUENTA', centerX, 730);
     }
 
     // 6. Grid 2x2 de Estadísticas (geometría sin solapamiento)
@@ -1996,12 +1979,12 @@ async function generarCartaProgresoCanvas(d) {
         });
     }
 
-    const statW = 468, statH = 176, statGap = 24;
+    const statW = 468, statH = 162, statGap = 22;
     filas.slice(0, 4).forEach((f, idx) => {
         const col = idx % 2;
         const row = Math.floor(idx / 2);
         const sx = 60 + col * (statW + statGap);
-        const sy = 746 + row * (statH + statGap);
+        const sy = 788 + row * (statH + statGap);
 
         ctx.save();
         canvasRoundRect(ctx, sx, sy, statW, statH, 20);
@@ -2017,49 +2000,49 @@ async function generarCartaProgresoCanvas(d) {
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.font = '800 14px "Inter", system-ui, sans-serif';
+        ctx.font = '800 13px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText(f.k, sx + 28, sy + 24);
+        ctx.fillText(f.k, sx + 26, sy + 20);
 
         ctx.textBaseline = 'alphabetic';
-        ctx.font = '400 72px "Bebas Neue", Impact, sans-serif';
+        ctx.font = '400 66px "Bebas Neue", Impact, sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(f.v, sx + 28, sy + 114);
+        ctx.fillText(f.v, sx + 26, sy + 102);
         if (f.u) {
             const vw = ctx.measureText(f.v).width;
-            ctx.font = '700 22px "Inter", system-ui, sans-serif';
+            ctx.font = '700 20px "Inter", system-ui, sans-serif';
             ctx.fillStyle = '#cbd5e1';
-            ctx.fillText(f.u, sx + 28 + vw + 8, sy + 110);
+            ctx.fillText(f.u, sx + 26 + vw + 8, sy + 98);
         }
 
-        canvasRoundRect(ctx, sx + 28, sy + 126, statW - 56, 8, 4);
+        canvasRoundRect(ctx, sx + 26, sy + 114, statW - 52, 7, 3.5);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
         ctx.fill();
         if (f.p > 0) {
-            const bw = Math.max(12, Math.round(((statW - 56) * Math.min(100, f.p)) / 100));
-            canvasRoundRect(ctx, sx + 28, sy + 126, bw, 8, 4);
+            const bw = Math.max(12, Math.round(((statW - 52) * Math.min(100, f.p)) / 100));
+            canvasRoundRect(ctx, sx + 26, sy + 114, bw, 7, 3.5);
             ctx.fillStyle = f.c;
             ctx.fill();
         }
 
         ctx.textBaseline = 'top';
-        ctx.font = '600 14px "Inter", system-ui, sans-serif';
+        ctx.font = '600 13px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(f.n, sx + 28, sy + 144, statW - 56);
+        ctx.fillText(f.n, sx + 26, sy + 131, statW - 52);
     });
 
     // 7. Pie presumible con Jota celebrando
     ctx.strokeStyle = 'rgba(245, 166, 35, 0.28)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(60, 1148);
-    ctx.lineTo(1020, 1148);
+    ctx.moveTo(60, 1154);
+    ctx.lineTo(1020, 1154);
     ctx.stroke();
 
     if (jotaImg) {
         const jAspect = jotaImg.naturalWidth / Math.max(1, jotaImg.naturalHeight);
-        const jh = 144, jw = Math.round(jh * jAspect);
-        ctx.drawImage(jotaImg, 62, 1164, jw, jh);
+        const jh = 140, jw = Math.round(jh * jAspect);
+        ctx.drawImage(jotaImg, 62, 1168, jw, jh);
     }
 
     ctx.textAlign = 'left';

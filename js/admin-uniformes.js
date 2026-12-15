@@ -646,64 +646,100 @@ function renderUniformOrders() {
         return;
     }
 
-    list.innerHTML = orders.map(order => {
+    const pendingOrders = orders.filter(order => order.status === 'pendiente');
+    const hasPendingRows = pendingOrders.length > 0;
+    const allPendingSelected = hasPendingRows && pendingOrders.every(order => uniformBatchSelectedIds.has(String(order.id)));
+
+    const rowsHtml = orders.map(order => {
         const student = getUniformStudent(order.student_id) || {};
         const type = UNIFORM_TYPE_META[order.uniform_type] || UNIFORM_TYPE_META.completo;
         const color = UNIFORM_COLOR_META[order.color_variant] || UNIFORM_COLOR_META.salmon_granate;
         const status = UNIFORM_STATUS_META[order.status] || UNIFORM_STATUS_META.pendiente;
         const size = extractUniformSize(order);
         const cleanNote = stripUniformSizeFromNotes(order.notes);
-        const notes = cleanNote ? `<p class="uniform-order-note">${escapeAdminHtml(cleanNote)}</p>` : '';
+        const notes = cleanNote ? `<p class="uniform-table-note">${escapeAdminHtml(cleanNote)}</p>` : '';
         const sedeLabel = getUniformSedeLabel(student.sede);
         const isPending = order.status === 'pendiente';
         const isChecked = isPending && uniformBatchSelectedIds.has(String(order.id));
         const batchMeta = order.supplier_batch_at ? ` · Lote ${uniformDate(order.supplier_batch_at)}` : '';
 
         const stageActionHtml = status.nextStatus
-            ? `<button class="uniform-advance-action is-next-${escapeAdminHtml(status.nextStatus)}" type="button" data-uniform-set-status="${escapeAdminHtml(status.nextStatus)}" data-order-id="${escapeAdminHtml(order.id)}">${adminIcon('check')} ${escapeAdminHtml(status.nextLabel)}</button>`
+            ? `<button class="uniform-table-stage-btn is-next-${escapeAdminHtml(status.nextStatus)}" type="button" data-uniform-set-status="${escapeAdminHtml(status.nextStatus)}" data-order-id="${escapeAdminHtml(order.id)}">${adminIcon('check')} ${escapeAdminHtml(status.nextLabel)}</button>`
             : '';
 
-        return `<article class="uniform-order-card is-status-${escapeAdminHtml(order.status)} ${isChecked ? 'is-batch-selected' : ''}" data-uniform-order-card="${escapeAdminHtml(order.id)}">
-          <header class="uniform-order-head">
-            <div class="uniform-order-person">
-              ${isPending ? `<label class="uniform-batch-check" title="Incluir en el lote del proveedor">
-                <input type="checkbox" data-uniform-batch-check="${escapeAdminHtml(order.id)}" ${isChecked ? 'checked' : ''} aria-label="Incluir pedido de ${escapeAdminHtml(student.full_name || 'alumno')} en lote">
-                <span>Lote</span>
-              </label>` : ''}
+        return `<tr class="uniform-table-row is-status-${escapeAdminHtml(order.status)} ${isChecked ? 'is-batch-selected' : ''}" data-uniform-order-card="${escapeAdminHtml(order.id)}">
+          ${hasPendingRows ? `<td class="uniform-td-lote">
+            ${isPending ? `<label class="uniform-table-check" title="Incluir en el lote del proveedor">
+              <input type="checkbox" data-uniform-batch-check="${escapeAdminHtml(order.id)}" ${isChecked ? 'checked' : ''} aria-label="Incluir pedido de ${escapeAdminHtml(student.full_name || 'alumno')} en lote">
+            </label>` : '<span class="uniform-td-dash">—</span>'}
+          </td>` : ''}
+          <td class="uniform-td-student">
+            <div class="uniform-table-person">
               <span class="uniform-order-avatar">${escapeAdminHtml((student.full_name || '?').trim().charAt(0).toUpperCase())}</span>
-              <div>
-                <h3>${escapeAdminHtml(student.full_name || 'Alumno no disponible')}</h3>
-                <p>DNI ${escapeAdminHtml(student.dni || 'no registrado')} · ${escapeAdminHtml(uniformDate(order.created_at))}${escapeAdminHtml(batchMeta)}</p>
+              <div class="uniform-table-person-copy">
+                <button type="button" class="uniform-table-student-link" data-uniform-profile="${escapeAdminHtml(order.student_id)}">${escapeAdminHtml(student.full_name || 'Alumno no disponible')}</button>
+                <small>${escapeAdminHtml(sedeLabel)} · ${escapeAdminHtml(uniformDate(order.created_at))}${escapeAdminHtml(batchMeta)}</small>
+                ${notes}
               </div>
             </div>
-            <div class="uniform-order-badges">
-              <span class="uniform-pay-badge ${order.is_paid ? 'is-paid' : 'is-unpaid'}">${order.is_paid ? 'Pagado' : 'Falta pagar'}</span>
-              <span class="uniform-order-status is-${escapeAdminHtml(order.status)}">${escapeAdminHtml(status.label)}</span>
+          </td>
+          <td class="uniform-td-uniform">
+            <div class="uniform-table-color">
+              <i class="uniform-color-swatch ${color.swatch}"></i>
+              <div>
+                <strong>${escapeAdminHtml(color.label)}</strong>
+                <small>${escapeAdminHtml(type.label)}</small>
+              </div>
             </div>
-          </header>
-
-          <div class="uniform-order-chips">
-            <span class="uniform-chip uniform-chip--color"><i class="uniform-color-swatch ${color.swatch}"></i>${escapeAdminHtml(color.label)}</span>
+          </td>
+          <td class="uniform-td-size">
             <span class="uniform-chip ${size ? 'uniform-chip--size' : 'uniform-chip--muted'}">${size ? `Talla ${escapeAdminHtml(size)}` : 'Sin talla'}</span>
-            <span class="uniform-chip uniform-chip--sede">${escapeAdminHtml(sedeLabel)}</span>
-          </div>
-
-          <div class="uniform-order-details">
-            <div><span>Prendas</span><strong>${escapeAdminHtml(type.label)}</strong><small>${escapeAdminHtml(type.detail)}</small></div>
-            <div><span>Dorsal</span><strong>${escapeAdminHtml(uniformDorsalText(order))}</strong></div>
-            <div><span>Monto</span><strong class="uniform-order-amount">${escapeAdminHtml(uniformMoney(order.amount))}</strong><small>${order.is_paid ? (order.paid_at ? `Pagado ${escapeAdminHtml(uniformDate(order.paid_at))}` : 'Pago confirmado') : 'Pendiente de cobro'}</small></div>
-          </div>
-          ${notes}
-
-          <footer class="uniform-order-actions">
-            ${stageActionHtml}
-            <button class="uniform-payment-action ${order.is_paid ? 'is-paid' : ''}" type="button" data-uniform-toggle-paid="${escapeAdminHtml(order.id)}">${adminIcon(order.is_paid ? 'check' : 'cash')} ${order.is_paid ? 'Pagado' : 'Marcar pagado'}</button>
-            <button class="uniform-edit-action" type="button" data-uniform-edit="${escapeAdminHtml(order.id)}">${adminIcon('edit')} Editar</button>
-            <button class="uniform-profile-action" type="button" data-uniform-profile="${escapeAdminHtml(order.student_id)}">${adminIcon('user')} Ver perfil</button>
-            <button class="uniform-delete-action" type="button" data-uniform-delete="${escapeAdminHtml(order.id)}">${adminIcon('trash')} Eliminar</button>
-          </footer>
-        </article>`;
+          </td>
+          <td class="uniform-td-dorsal">
+            <strong class="uniform-table-dorsal">${escapeAdminHtml(uniformDorsalText(order))}</strong>
+          </td>
+          <td class="uniform-td-pay">
+            <div class="uniform-table-pay">
+              <strong class="uniform-table-amount">${escapeAdminHtml(uniformMoney(order.amount))}</strong>
+              <button class="uniform-table-pay-btn ${order.is_paid ? 'is-paid' : 'is-unpaid'}" type="button" data-uniform-toggle-paid="${escapeAdminHtml(order.id)}">${adminIcon(order.is_paid ? 'check' : 'cash')} ${order.is_paid ? 'Pagado' : 'Falta pagar'}</button>
+            </div>
+          </td>
+          <td class="uniform-td-stage">
+            <div class="uniform-table-stage">
+              <span class="uniform-order-status is-${escapeAdminHtml(order.status)}">${escapeAdminHtml(status.label)}</span>
+              ${stageActionHtml}
+            </div>
+          </td>
+          <td class="uniform-td-actions">
+            <div class="uniform-table-actions">
+              <button class="uniform-edit-action" type="button" data-uniform-edit="${escapeAdminHtml(order.id)}" title="Editar pedido">${adminIcon('edit')}<span>Editar</span></button>
+              <button class="uniform-delete-action" type="button" data-uniform-delete="${escapeAdminHtml(order.id)}" title="Eliminar pedido">${adminIcon('trash')}<span>Eliminar</span></button>
+            </div>
+          </td>
+        </tr>`;
     }).join('');
+
+    list.innerHTML = `<div class="uniform-table-wrap">
+      <table class="uniform-table" aria-label="Pedidos de uniformes">
+        <thead>
+          <tr>
+            ${hasPendingRows ? `<th class="uniform-th-lote">
+              <label class="uniform-table-check" title="Seleccionar todos los pendientes para lote">
+                <input type="checkbox" data-uniform-batch-all ${allPendingSelected ? 'checked' : ''} aria-label="Seleccionar todos los pedidos pendientes visibles">
+              </label>
+            </th>` : ''}
+            <th>Alumno / Sede</th>
+            <th>Uniforme</th>
+            <th>Talla</th>
+            <th>Dorsal</th>
+            <th>Pago</th>
+            <th>Etapa</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
 }
 
 function renderUniformSetupError(error) {
@@ -1161,6 +1197,16 @@ function initUniformesUi() {
     });
 
     orderList.addEventListener('change', event => {
+        const allBatchCheckbox = event.target.closest('[data-uniform-batch-all]');
+        if (allBatchCheckbox) {
+            const visiblePending = uniformFilteredOrders().filter(order => order.status === 'pendiente');
+            visiblePending.forEach(order => {
+                if (allBatchCheckbox.checked) uniformBatchSelectedIds.add(String(order.id));
+                else uniformBatchSelectedIds.delete(String(order.id));
+            });
+            renderUniformOrders();
+            return;
+        }
         const batchCheckbox = event.target.closest('[data-uniform-batch-check]');
         if (!batchCheckbox) return;
         const orderId = String(batchCheckbox.dataset.uniformBatchCheck);
@@ -1325,6 +1371,8 @@ function initUniformDeleteConfirmUi() {
             if (wasEditingThis) closeUniformModal();
             renderUniformMetrics();
             renderUniformOrders();
+            renderUniformBatchBanner();
+            window.loadHistorial?.();
             showToast('Pedido de uniforme eliminado.');
         } catch (error) {
             const rawMsg = String(error?.message || '');

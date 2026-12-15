@@ -195,11 +195,38 @@
     return { totalEsperado, pagadoHoy, saldoPendiente };
   }
 
+  function resolveTarget(target) {
+    const src = target && typeof target === 'object' ? target : {};
+    return {
+      dataUrl: src.dataUrl !== undefined ? src.dataUrl : lastDataUrl,
+      blob: src.blob !== undefined ? src.blob : lastBlob,
+      file: src.file !== undefined ? src.file : lastFile,
+      filename: src.filename || lastFilename,
+      shareText: src.shareText !== undefined ? src.shareText : lastShareText
+    };
+  }
+
   function buildWhatsAppText(result) {
     if (!result || typeof result !== 'object') return '';
+    const isReceipt = result.isReceipt === true;
     const uniInfo = formatUniformSummary(result);
     const { totalEsperado, pagadoHoy, saldoPendiente } = computePaymentSummary(result);
     const metodo = result.metodo || 'Efectivo';
+
+    if (isReceipt) {
+      const lines = [
+        `Hola, te compartimos el comprobante de pago de *${result.nombre || 'Alumno'}* en *JR Stars*.`,
+        `*Monto pagado (${metodo}):* S/ ${pagadoHoy.toFixed(2)}`
+      ];
+      if (result.fechaVencimiento) {
+        lines.push(`*Vigencia hasta:* ${formatIsoToHuman(String(result.fechaVencimiento).slice(0, 10))}`);
+      }
+      if (result.portalUrl) {
+        lines.push(`*Portal del Jugador:* ${result.portalUrl}`);
+      }
+      return lines.join('\n');
+    }
+
     const lines = [
       `Hola, te compartimos la boleta de matrícula de *${result.nombre || 'Alumno'}* en *JR Stars*.`
     ];
@@ -235,10 +262,12 @@
       loadImageSafe(result.photoDataUrl || '')
     ]);
 
+    const isReceipt = result.isReceipt === true;
     const margin = 48;
     const cardW = WIDTH - margin * 2;
     const uniInfo = formatUniformSummary(result);
     const { totalEsperado, pagadoHoy, saldoPendiente } = computePaymentSummary(result);
+    const showUniCard = !isReceipt || uniInfo.wanted;
 
     ctx.font = '800 23px Inter, system-ui, sans-serif';
     const uniLines = uniInfo.wanted ? wrapLines(ctx, uniInfo.description, cardW - 64, 3) : [];
@@ -247,20 +276,30 @@
     const studentCardH = 496;
     const parentCardH = 230;
     const uniCardH = uniInfo.wanted ? Math.max(152, 92 + uniLines.length * 30 + 26) : 102;
-    const payCardY = 278 + studentCardH + 26 + parentCardH + 26 + uniCardH + 26;
+    const payCardY = 278 + studentCardH + 26 + parentCardH + 26 + (showUniCard ? uniCardH + 26 : 0);
 
     const nextMonthLabel = result.mesSiguiente || 'próximo mes';
     const nextFeeText = `Próxima mensualidad regular (S/ ${Number(result.pagoMesRegular || 0).toFixed(2)}): ${nextMonthLabel} (hasta el 15 de cada mes).`;
     ctx.font = '700 20px Inter, system-ui, sans-serif';
     const nextFeeLines = wrapLines(ctx, nextFeeText, cardW - 64, 2);
 
-    const rows = [
-      ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`, false],
-      [result.promotion ? 'Verano: enero y febrero 2027' : `Entrenamiento (hasta ${formatIsoToHuman(result.fechaVencimiento)})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`, false],
-      ['Uniforme', `S/ ${Number(result.pagoUni || 0).toFixed(2)}`, false]
-    ];
+    const vencHuman = formatIsoToHuman(String(result.fechaVencimiento || '').slice(0, 10));
+    const promoLabel = result.promotion?.label || 'Verano: enero y febrero 2027';
+    const rows = isReceipt
+      ? [
+          [
+            result.fechaVencimiento ? `Mensualidad (hasta ${vencHuman})` : 'Mensualidad / Entrenamiento',
+            `S/ ${Number(result.pagoPrimerMes ?? pagadoHoy ?? 0).toFixed(2)}`,
+            false
+          ]
+        ]
+      : [
+          ['Matrícula', `S/ ${Number(result.pagoMat || 0).toFixed(2)}`, false],
+          [result.promotion ? promoLabel : `Entrenamiento (hasta ${vencHuman})`, `S/ ${Number(result.pagoPrimerMes || 0).toFixed(2)}`, false],
+          ['Uniforme', `S/ ${Number(result.pagoUni || 0).toFixed(2)}`, false]
+        ];
     if (saldoPendiente > 0) {
-      rows.push(['Total de inscripción', `S/ ${totalEsperado.toFixed(2)}`, true]);
+      rows.push([isReceipt ? 'Total del pago' : 'Total de inscripción', `S/ ${totalEsperado.toFixed(2)}`, true]);
     }
 
     const rowsStartOffset = 96;
@@ -316,9 +355,17 @@
     ctx.fillText('ACADEMIA DE FÚTBOL JR STARS · CAJAMARCA', headerTextX, 82);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 40px Inter, system-ui, sans-serif';
-    ctx.fillText('CONSTANCIA Y BOLETA', headerTextX, 134);
-    ctx.fillText('DE INSCRIPCIÓN', headerTextX, 182);
+    if (isReceipt) {
+      ctx.font = '900 40px Inter, system-ui, sans-serif';
+      ctx.fillText('CONSTANCIA DE PAGO', headerTextX, 134);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '800 28px Inter, system-ui, sans-serif';
+      ctx.fillText('RECIBO DE MENSUALIDAD', headerTextX, 180);
+    } else {
+      ctx.font = '900 40px Inter, system-ui, sans-serif';
+      ctx.fillText('CONSTANCIA Y BOLETA', headerTextX, 134);
+      ctx.fillText('DE INSCRIPCIÓN', headerTextX, 182);
+    }
 
     const shortCode = String(result.studentId || '').slice(0, 8).toUpperCase() || 'REGISTRO';
     const emittedDate = new Intl.DateTimeFormat('es-PE', {
@@ -426,28 +473,30 @@
 
     cursorY += parentCardH + 26;
 
-    // ── Tarjeta 3: Uniforme (si pidió) o espacio optimizado ──
-    ctx.fillStyle = '#ffffff';
-    drawRoundedRect(ctx, margin, cursorY, cardW, uniCardH, 24);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.stroke();
+    if (showUniCard) {
+      // ── Tarjeta 3: Uniforme (si pidió) o espacio optimizado ──
+      ctx.fillStyle = '#ffffff';
+      drawRoundedRect(ctx, margin, cursorY, cardW, uniCardH, 24);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.stroke();
 
-    drawSectionHeader(ctx, 'Uniforme', margin + 32, cursorY + 42, cardW - 64);
-    if (uniInfo.wanted) {
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 23px Inter, system-ui, sans-serif';
-      uniLines.forEach((line, idx) => {
-        ctx.fillText(line, margin + 32, cursorY + 92 + idx * 30);
-      });
-    } else {
-      ctx.fillStyle = '#475569';
-      ctx.font = '700 22px Inter, system-ui, sans-serif';
-      ctx.fillText('No incluido en esta inscripción.', margin + 32, cursorY + 80);
+      drawSectionHeader(ctx, 'Uniforme', margin + 32, cursorY + 42, cardW - 64);
+      if (uniInfo.wanted) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 23px Inter, system-ui, sans-serif';
+        uniLines.forEach((line, idx) => {
+          ctx.fillText(line, margin + 32, cursorY + 92 + idx * 30);
+        });
+      } else {
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 22px Inter, system-ui, sans-serif';
+        ctx.fillText('No incluido en esta inscripción.', margin + 32, cursorY + 80);
+      }
+
+      cursorY += uniCardH + 26;
     }
-
-    cursorY += uniCardH + 26;
 
     // ── Tarjeta 4: Boleta de pago (altura calculada sin colisiones) ──
     ctx.fillStyle = '#ffffff';
@@ -457,7 +506,7 @@
     ctx.strokeStyle = '#cbd5e1';
     ctx.stroke();
 
-    drawSectionHeader(ctx, 'Boleta de pago inicial', margin + 32, cursorY + 46, cardW - 64);
+    drawSectionHeader(ctx, isReceipt ? 'Detalle del pago' : 'Boleta de pago inicial', margin + 32, cursorY + 46, cardW - 64);
 
     let lineY = cursorY + rowsStartOffset;
     rows.forEach(([label, amount, isBold]) => {
@@ -484,9 +533,11 @@
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '800 23px Inter, system-ui, sans-serif';
-    const paidBoxLabel = saldoPendiente > 0
-      ? `PAGADO HOY (${result.metodo || 'Efectivo'})`
-      : `TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`;
+    const paidBoxLabel = isReceipt
+      ? `MONTO PAGADO (${result.metodo || 'Efectivo'})`
+      : (saldoPendiente > 0
+        ? `PAGADO HOY (${result.metodo || 'Efectivo'})`
+        : `TOTAL ABONADO HOY (${result.metodo || 'Efectivo'})`);
     ctx.fillText(paidBoxLabel, margin + 52, totalBoxY + 51);
 
     ctx.textAlign = 'right';
@@ -569,17 +620,18 @@
     };
   }
 
-  function download() {
-    if (!lastDataUrl) return false;
+  function download(target) {
+    const t = resolveTarget(target);
+    if (!t.dataUrl && !t.blob) return false;
     const link = document.createElement('a');
     let objectUrl = '';
-    if (lastBlob) {
-      objectUrl = URL.createObjectURL(lastBlob);
+    if (t.blob) {
+      objectUrl = URL.createObjectURL(t.blob);
       link.href = objectUrl;
     } else {
-      link.href = lastDataUrl;
+      link.href = t.dataUrl;
     }
-    link.download = lastFilename;
+    link.download = t.filename;
     document.body.append(link);
     link.click();
     link.remove();
@@ -589,9 +641,10 @@
     return true;
   }
 
-  function canShareFile() {
+  function canShareFile(target) {
+    const t = resolveTarget(target);
     try {
-      return Boolean(lastFile && navigator.canShare && navigator.canShare({ files: [lastFile] }));
+      return Boolean(t.file && navigator.canShare && navigator.canShare({ files: [t.file] }));
     } catch {
       return false;
     }
@@ -621,25 +674,27 @@
     }
   }
 
-  async function copyImage() {
-    if (!lastBlob) return false;
+  async function copyImage(target) {
+    const t = resolveTarget(target);
+    if (!t.blob) return false;
     try {
       if (navigator.clipboard?.write && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastBlob })]);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': t.blob })]);
         return true;
       }
     } catch {}
     return false;
   }
 
-  async function share() {
-    if (!canShareFile()) return { ok: false, reason: 'unsupported' };
-    const copiedText = await copyText(lastShareText);
+  async function share(target) {
+    const t = resolveTarget(target);
+    if (!canShareFile(t)) return { ok: false, reason: 'unsupported' };
+    const copiedText = await copyText(t.shareText);
     try {
       await navigator.share({
-        files: [lastFile],
-        title: 'Boleta de inscripción JR Stars',
-        text: lastShareText
+        files: [t.file],
+        title: 'Boleta JR Stars',
+        text: t.shareText
       });
       return { ok: true, copiedText };
     } catch (error) {
@@ -649,8 +704,8 @@
       // Algunos dispositivos rechazan compartir files + text a la vez; reintentamos solo el PNG (el texto ya quedó copiado).
       try {
         await navigator.share({
-          files: [lastFile],
-          title: 'Boleta de inscripción JR Stars'
+          files: [t.file],
+          title: 'Boleta JR Stars'
         });
         return { ok: true, copiedText };
       } catch (retryError) {
@@ -659,10 +714,11 @@
     }
   }
 
-  async function prepareForWhatsApp() {
-    if (!lastBlob) return false;
-    if (await copyImage()) return true;
-    download();
+  async function prepareForWhatsApp(target) {
+    const t = resolveTarget(target);
+    if (!t.blob) return false;
+    if (await copyImage(t)) return true;
+    download(t);
     return false;
   }
 

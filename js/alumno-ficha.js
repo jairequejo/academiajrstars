@@ -505,14 +505,18 @@
 
   async function handleEditPhotoSelection(file) {
     if (!file) return;
+    const token = ++editPhotoState.token;
+    const targetStudentId = editPhotoState.studentId;
     try {
       if (photoStatusEl) photoStatusEl.textContent = 'Procesando foto…';
       const dataUrl = await compressPhotoFile(file);
+      if (token !== editPhotoState.token || targetStudentId !== editPhotoState.studentId) return;
       editPhotoState.pendingDataUrl = dataUrl;
       editPhotoState.mode = 'save';
       if (photoConsentCheck) photoConsentCheck.checked = false;
       renderEditPhotoUi();
     } catch (err) {
+      if (token !== editPhotoState.token || targetStudentId !== editPhotoState.studentId) return;
       showToast(err?.message || 'No se pudo procesar la foto.', 'error');
       renderEditPhotoUi();
     } finally {
@@ -585,10 +589,22 @@
     return code === 'PGRST202' || code === '42883' || /admin_eliminar_alumno|could not find the function/i.test(msg);
   }
 
-  function isMissingTableError(error) {
-    const msg = `${error?.message || ''} ${error?.details || ''}`;
-    const code = String(error?.code || '');
-    return code === '42P01' || code === 'PGRST205' || /does not exist|schema cache/i.test(msg);
+  function findStudentRecord(id) {
+    const targetId = String(id ?? '');
+    if (!targetId) return null;
+    if (typeof alumnosData !== 'undefined' && Array.isArray(alumnosData)) {
+      const fromAlumnos = alumnosData.find(a => String(a.id) === targetId);
+      if (fromAlumnos) return fromAlumnos;
+    }
+    if (currentStudent && String(currentStudent.id) === targetId) {
+      return currentStudent;
+    }
+    const cobranzas = typeof window.getCobranzasCache === 'function' ? window.getCobranzasCache() : null;
+    if (Array.isArray(cobranzas)) {
+      const fromCobranzas = cobranzas.find(a => String(a.id) === targetId);
+      if (fromCobranzas) return fromCobranzas;
+    }
+    return null;
   }
 
   function syncDeleteSubmitState() {
@@ -598,7 +614,7 @@
   }
 
   function confirmDelete(id) {
-    const student = alumnosData.find(a => a.id === id);
+    const student = findStudentRecord(id);
     if (!student || deleting || !deleteDialog) return;
     deleteTarget = { id, fullName: student.full_name || 'Alumno' };
     if (deleteNameEl) deleteNameEl.textContent = deleteTarget.fullName;
@@ -609,32 +625,6 @@
     if (deleteSubmit) deleteSubmit.textContent = 'Sí, eliminar permanentemente';
     syncDeleteSubmitState();
     if (!deleteDialog.open) deleteDialog.showModal();
-  }
-
-  async function deleteStudentFallback(studentId) {
-    const client = window.supabaseClient;
-    const optionalTables = [
-      ['uniform_orders', 'student_id'],
-      ['student_debts', 'student_id'],
-      ['credit_movements', 'student_id'],
-      ['mensualidades', 'student_id'],
-      ['attendance', 'student_id'],
-      ['biometria', 'student_id'],
-      ['credentials', 'student_id'],
-      ['historial_notificaciones', 'alumno_id']
-    ];
-    for (const [table, col] of optionalTables) {
-      const { error } = await client.from(table).delete().eq(col, studentId);
-      if (error && !isMissingTableError(error)) throw error;
-    }
-    const { error: preErr } = await client.from('preinscripciones').update({ approved_student_id: null }).eq('approved_student_id', studentId);
-    if (preErr && !isMissingTableError(preErr)) throw preErr;
-
-    const { data, error } = await client.from('students').delete().eq('id', studentId).select('id');
-    if (error) throw error;
-    if (!Array.isArray(data) || !data.length) {
-      throw new Error('No se confirmó el borrado del alumno en la base de datos.');
-    }
   }
 
   deleteCheck?.addEventListener('change', syncDeleteSubmitState);
@@ -664,20 +654,24 @@
       const { error } = await window.supabaseClient.rpc('admin_eliminar_alumno', { p_student_id: id });
       if (error) {
         if (isMissingFunctionError(error)) {
-          await deleteStudentFallback(id);
-        } else {
-          throw error;
+          throw new Error('Falta aplicar la migración supabase/migrations/20261214_admin_eliminar_alumno_y_foto.sql en Supabase para eliminar alumnos de forma atómica.');
         }
+        throw error;
       }
       if (window._alumnosFotosMap instanceof Map) {
         window._alumnosFotosMap.delete(id);
       }
+      window.eliminarSnapshotMatriculaHistorial?.(id);
       deleteDialog.close();
       if (typeof window.cerrarModalEdicion === 'function') window.cerrarModalEdicion();
       if (dialog.open) dialog.close();
       showToast('Alumno eliminado permanentemente.');
       await loadAlumnos();
       aplicarFiltros();
+      window.loadHistorial?.();
+      if (typeof loadStats === 'function' && paginaActual === 'stats') loadStats();
+      if (typeof loadCobranzas === 'function') loadCobranzas();
+      if (typeof loadUniformes === 'function') loadUniformes();
       if (typeof window.refreshAdminNotifications === 'function') window.refreshAdminNotifications();
     } catch (err) {
       if (deleteError) {
@@ -707,7 +701,7 @@
   }
 
   function confirmState(id, active) {
-    const student = alumnosData.find(a => a.id === id);
+    const student = findStudentRecord(id);
     if (!student || saving) return;
     stateChange = { id, active };
     document.getElementById('estado-confirm-title').textContent = active ? 'Reactivar alumno' : 'Desactivar alumno';
@@ -747,8 +741,11 @@
     try {
       const { data, error } = await window.supabaseClient.from('students').update({ is_active: active }).eq('id', id).select('id, is_active').single();
       if (error || !data || data.is_active !== active) throw error || new Error('No se actualizó el estado.');
-      const student = alumnosData.find(a => a.id === id);
+      const student = findStudentRecord(id);
       if (student) { student.is_active = active; updateEditState(student); }
+      if (currentStudent && String(currentStudent.id) === String(id)) {
+        currentStudent.is_active = active;
+      }
       confirmation.close();
       showToast(active ? 'Alumno reactivado.' : 'Alumno desactivado.');
       await loadAlumnos();

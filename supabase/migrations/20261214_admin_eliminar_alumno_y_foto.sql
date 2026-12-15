@@ -50,6 +50,9 @@ set search_path = ''
 as $$
 declare
   v_name text;
+  v_tbl text;
+  v_col text;
+  v_type text;
 begin
   if auth.uid() is null or not private.is_admin() then
     raise exception 'Solo administradores' using errcode = '42501';
@@ -99,6 +102,26 @@ begin
     set approved_student_id = null
     where approved_student_id = p_student_id;
   end if;
+
+  foreach v_tbl in array array['batido_canjes', 'deudas', 'transacciones'] loop
+    if to_regclass('public.' || v_tbl) is not null then
+      for v_col, v_type in
+        select c.column_name::text, c.data_type::text
+        from information_schema.columns c
+        where c.table_schema = 'public'
+          and c.table_name = v_tbl
+          and c.column_name in ('student_id', 'alumno_id')
+      loop
+        if v_type = 'uuid' then
+          execute format('delete from public.%I where %I = $1', v_tbl, v_col)
+            using p_student_id;
+        else
+          execute format('delete from public.%I where %I::text = $1::text', v_tbl, v_col)
+            using p_student_id;
+        end if;
+      end loop;
+    end if;
+  end loop;
 
   delete from public.students where id = p_student_id;
 
@@ -161,10 +184,31 @@ begin
       update public.entrenadores
       set token_hash = encode(extensions.digest(convert_to(token, 'UTF8'), 'sha256'::text), 'hex')
       where token is not null
+        and length(btrim(token)) > 0
         and token_hash is null
     $sql$;
     execute 'update public.entrenadores set token = null where token is not null';
   end if;
+end;
+$$;
+
+do $$
+declare
+  v_fn regprocedure;
+begin
+  for v_fn in
+    select p.oid::regprocedure
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in (
+        'verify_entrenador_access',
+        'admin_create_entrenador',
+        'admin_rotate_entrenador_access'
+      )
+  loop
+    execute format('drop function if exists %s', v_fn);
+  end loop;
 end;
 $$;
 
@@ -293,5 +337,63 @@ revoke all on function public.admin_rotate_entrenador_access(text) from public, 
 grant execute on function public.verify_entrenador_access(text) to anon, authenticated;
 grant execute on function public.admin_create_entrenador(text) to authenticated;
 grant execute on function public.admin_rotate_entrenador_access(text) to authenticated;
+
+do $$
+declare
+  v_fn regprocedure;
+begin
+  if exists (
+    select 1
+    from pg_catalog.pg_namespace
+    where nspname = 'private'
+  ) then
+    for v_fn in
+      select p.oid::regprocedure
+      from pg_catalog.pg_proc p
+      join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'private'
+        and p.proname = 'entrenador_id_from_token'
+        and (
+          p.oid::regprocedure::text <> 'private.entrenador_id_from_token(text)'
+          or coalesce(p.proargnames, array[]::text[]) <> array['p_token']
+        )
+    loop
+      execute format('drop function if exists %s', v_fn);
+    end loop;
+
+    execute $fn$
+      create or replace function private.entrenador_id_from_token(p_token text)
+      returns text
+      language plpgsql
+      stable
+      security definer
+      set search_path = ''
+      as $body$
+      declare
+        v_id text;
+        v_hash text;
+      begin
+        if p_token is null or length(p_token) < 20 then
+          return null;
+        end if;
+
+        v_hash := encode(extensions.digest(convert_to(p_token, 'UTF8'), 'sha256'::text), 'hex');
+
+        select e.id::text
+        into v_id
+        from public.entrenadores e
+        where e.is_active is true
+          and e.token_hash = v_hash
+        limit 1;
+
+        return v_id;
+      end;
+      $body$;
+    $fn$;
+
+    execute 'revoke all on function private.entrenador_id_from_token(text) from public, anon, authenticated';
+  end if;
+end;
+$$;
 
 commit;

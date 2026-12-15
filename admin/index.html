@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../css/theme.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin.css?v=20261214e">
-  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261214a">
+  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261214g">
   <link rel="stylesheet" href="../css/inscripcion.css?v=20261210e">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261214a">
   <meta name="theme-color" content="#E30D13">
@@ -68,38 +68,38 @@
 
     <nav class="sidebar" id="sidebar" aria-label="Menú principal">
       <div class="sidebar-close-row">
-        <button class="sidebar-close-btn" type="button" aria-label="Cerrar menú" onclick="closeSidebar()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#close"></use></svg></button>
+        <button class="sidebar-close-btn" type="button" aria-label="Cerrar menú" onclick="closeSidebar()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
       </div>
       <div class="sidebar-section">Principal</div>
       <button type="button" class="sidebar-item active" id="nav-stats" onclick="goTo('stats', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#chart"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#chart"></use></svg></span>
         <span>Inicio</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-scanner" onclick="goTo('scanner', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg></span>
         <span>Scanner</span>
       </button>
 
       <div class="sidebar-section">Gestión</div>
       <button type="button" class="sidebar-item" id="nav-alumnos" onclick="goTo('alumnos', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#users"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg></span>
         <span>Alumnos</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-preinscripciones" onclick="goTo('preinscripciones', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#clipboard"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#clipboard"></use></svg></span>
         <span>Solicitudes</span>
         <span class="nav-badge" id="nav-preinscripciones-badge" hidden>0</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-cobranzas" onclick="goTo('cobranzas', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#cash"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg></span>
         <span>Pagos y Cobros</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-batidos" onclick="goTo('batidos', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#wallet"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg></span>
         <span>Caja / Batidos</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-uniformes" onclick="goTo('uniformes', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#shirt"></use></svg></span>
         <span>Uniformes</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-historial" onclick="goTo('historial', event)">
@@ -109,33 +109,33 @@
 
       <div class="sidebar-section">Métricas</div>
       <button type="button" class="sidebar-item" id="nav-rendimiento" onclick="goTo('rendimiento', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#ruler"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ruler"></use></svg></span>
         <span>Rendimiento</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-ranking" onclick="goTo('ranking', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#medal"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#medal"></use></svg></span>
         <span>Ranking</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-calendario" onclick="goTo('calendario', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#calendar"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg></span>
         <span>Asistencia Global</span>
       </button>
 
       <div class="sidebar-section">Equipo</div>
       <button type="button" class="sidebar-item" id="nav-entrenadores" onclick="goTo('entrenadores', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#activity"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg></span>
         <span>Entrenadores</span>
       </button>
 
       <div class="sidebar-section">Sistema</div>
       <button type="button" class="sidebar-item" id="nav-configuracion" onclick="goTo('configuracion', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#settings"></use></svg></span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#settings"></use></svg></span>
         <span>Configuración</span>
       </button>
 
       <div class="sidebar-logout">
         <button type="button" class="sidebar-item sidebar-item--logout" onclick="logout()">
-          <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#logout"></use></svg></span>
+          <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#logout"></use></svg></span>
           <span>Cerrar sesión</span>
         </button>
       </div>
@@ -152,21 +152,21 @@
               <h1 class="inicio-greeting" id="inicio-saludo">¡Hola! ¿Qué deseas hacer hoy?</h1>
             </div>
             <button type="button" class="btn btn-gold inicio-refresh-btn" onclick="loadStats()">
-              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#refresh"></use></svg>
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
               <span>Actualizar</span>
             </button>
           </header>
 
           <button type="button" class="inicio-cta-card" id="inicio-registrar-alumno" data-open-inscripcion>
             <span class="inicio-cta-icon" aria-hidden="true">
-              <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#plus"></use></svg>
+              <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg>
             </span>
             <span class="inicio-cta-copy">
               <strong>+ Registrar nuevo alumno</strong>
               <span>Paso a paso: datos del niño, apoderado y pago</span>
             </span>
             <span class="inicio-cta-arrow" aria-hidden="true">
-              <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#right"></use></svg>
+              <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#right"></use></svg>
             </span>
           </button>
 
@@ -174,42 +174,42 @@
             <h2 class="inicio-section-title" id="inicio-accesos-title">Accesos rápidos</h2>
             <div class="inicio-quick-grid">
               <button type="button" class="inicio-quick-card" onclick="goTo('alumnos', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#users"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg></span>
                 <strong>Alumnos</strong>
                 <span>Ver lista, buscar y editar fichas</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('preinscripciones', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#clipboard"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#clipboard"></use></svg></span>
                 <strong>Solicitudes</strong>
                 <span>Revisar DNI y aprobar matrículas web</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('cobranzas', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#cash"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg></span>
                 <strong>Pagos y Cobros</strong>
                 <span>Faltan pagar, ya pagaron y deudas</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('batidos', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#wallet"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg></span>
                 <strong>Caja / Batidos</strong>
                 <span>Cobrar mensualidad o recargar batidos</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('scanner', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg></span>
                 <strong>Scanner QR</strong>
                 <span>Tomar asistencia con cámara o NFC</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('uniformes', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#shirt"></use></svg></span>
                 <strong>Uniformes</strong>
                 <span>Pedidos, tallas y lote proveedor</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('calendario', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#calendar"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg></span>
                 <strong>Asistencia</strong>
                 <span>Calendario mensual por alumno</span>
               </button>
               <button type="button" class="inicio-quick-card" onclick="goTo('entrenadores', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#activity"></use></svg></span>
+                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg></span>
                 <strong>Entrenadores</strong>
                 <span>Nómina, pagos y enlaces de acceso</span>
               </button>
@@ -302,10 +302,10 @@
 
       <div class="page" id="page-scanner">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#camera"></use></svg> <span>Scanner</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg> <span>Scanner</span></div>
           <span id="nfc-badge-admin"
             style="display:none;align-items:center;gap:.4rem;background:rgba(0,255,136,.12);border:1px solid rgba(0,255,136,.35);color:#00ff88;font-family:var(--font-cond);font-size:.78rem;padding:.3rem .8rem;border-radius:20px;letter-spacing:.05em">
-            <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#radio"></use></svg> NFC Activo
+            <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#radio"></use></svg> NFC Activo
           </span>
         </div>
         <div class="scanner-admin-wrap">
@@ -334,11 +334,11 @@
             </div>
             <div class="cobranzas-hero-actions">
               <button class="cobranzas-bulk-open" id="cobranzas-bulk-open" type="button">
-                <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg#message"></use></svg>
+                <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#message"></use></svg>
                 <span>Avisar a muchos</span>
               </button>
               <button class="cobranzas-refresh" id="cobranzas-refresh" type="button">
-                <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg#refresh"></use></svg>
+                <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
                 Actualizar
               </button>
             </div>
@@ -385,11 +385,11 @@
 
           <div class="cobranzas-toolbar">
             <div class="cobranzas-search">
-              <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
+              <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
               <input id="cobranzas-search" type="search" placeholder="Nombre, código, DNI o apoderado" autocomplete="off" aria-label="Buscar por nombre, código, DNI o apoderado">
             </div>
             <button class="cobranzas-filter-button" id="cobranzas-filter-button" type="button" aria-expanded="false" aria-controls="cobranzas-filters">
-              <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#filter"></use></svg>
+              <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#filter"></use></svg>
               Filtros <span id="cobranzas-filter-count" hidden>0</span>
             </button>
           </div>
@@ -460,7 +460,7 @@
       <div class="page" id="page-alumnos">
         <div class="page-header">
           <div class="alumnos-heading">
-            <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#users"></use></svg> <span>Alumnos</span></div>
+            <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg> <span>Alumnos</span></div>
             <p class="alumnos-description">Gestiona tu directorio y las nuevas inscripciones.</p>
           </div>
           <div class="alumnos-header-actions">
@@ -468,21 +468,21 @@
               <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
               <span>Descargar Excel por sede</span>
             </button>
-            <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#plus"></use></svg></span> Agregar inscripción</button>
+            <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg></span> Agregar inscripción</button>
           </div>
         </div>
 
         <!-- Filtros para la lista de alumnos -->
         <div class="filtros-bar">
           <div class="filtros-heading">
-            <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#clipboard"></use></svg> Directorio de Alumnos</div>
+            <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#clipboard"></use></svg> Directorio de Alumnos</div>
           </div>
           <div class="alumnos-filter-primary">
             <label class="form-label" for="filtro-busqueda">Buscar alumno</label>
             <div class="alumnos-search-box">
-              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#search"></use></svg>
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
               <input class="input-jr input-sm" id="filtro-busqueda" placeholder="Nombre, código o DNI" autocomplete="off" oninput="aplicarFiltros()">
-              <button class="alumnos-search-clear" id="alumnos-search-clear" type="button" onclick="limpiarBusquedaAlumnos()" aria-label="Limpiar búsqueda"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
+              <button class="alumnos-search-clear" id="alumnos-search-clear" type="button" onclick="limpiarBusquedaAlumnos()" aria-label="Limpiar búsqueda"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
             </div>
             <button class="alumnos-filter-toggle" id="alumnos-filter-toggle" type="button" onclick="toggleAlumnosFiltros()" aria-controls="alumnos-filtros-panel" aria-expanded="false">
               <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
@@ -577,7 +577,7 @@
       <!-- ── CAJA / BATIDOS ── -->
       <div class="page" id="page-batidos">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#wallet"></use></svg> <span>Caja &amp; Batidos</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg> <span>Caja &amp; Batidos</span></div>
           <button type="button" class="btn btn-outline caja-goto-cobranzas" onclick="goTo('cobranzas', event)">Ver estado de pagos →</button>
         </div>
 
@@ -600,12 +600,12 @@
           <div class="search-autocomplete-wrap">
             <div class="caja-search-row">
               <div class="search-input-group">
-                <span class="search-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#search"></use></svg></span>
+                <span class="search-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg></span>
                 <input class="input-jr search-input" id="batidos-nombre-search" type="text"
                   placeholder="Nombre, DNI o código" autocomplete="off" oninput="onSearchInput()"
                   onkeydown="onSearchKeydown(event)">
                 <button class="btn-clear-search" id="btn-clear-search" onclick="limpiarBusqueda()"
-                  title="Limpiar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
+                  title="Limpiar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
               </div>
               <select class="select-jr select-sm caja-sede-select" id="caja-filtro-sede" data-admin-sede data-sede-placeholder="Todas las sedes" aria-label="Filtrar por sede" onchange="aplicarFiltrosPagos()">
                 <option value="">Todas las sedes</option>
@@ -616,8 +616,8 @@
             <div class="search-filtros">
               <span class="filtro-label">Filtrar:</span>
               <button class="filtro-chip active" id="chip-todos" onclick="setChip('todos', event)">Todos</button>
-              <button class="filtro-chip" id="chip-vencido" onclick="setChip('vencido', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#alert"></use></svg> Pendientes</button>
-              <button class="filtro-chip" id="chip-al-dia" onclick="setChip('al-dia', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg> Al Día</button>
+              <button class="filtro-chip" id="chip-vencido" onclick="setChip('vencido', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#alert"></use></svg> Pendientes</button>
+              <button class="filtro-chip" id="chip-al-dia" onclick="setChip('al-dia', event)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#check"></use></svg> Al Día</button>
               <button class="filtro-chip" id="chip-creditos" onclick="setChip('creditos', event)">Con créditos</button>
               <button class="filtro-chip" id="chip-lxs" onclick="setChip('lxs', event)">LXS</button>
               <button class="filtro-chip" id="chip-lmv" onclick="setChip('lmv', event)">LMV</button>
@@ -630,7 +630,7 @@
 
         <div id="creditos-result">
           <div class="empty-search-state">
-            <div class="empty-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#pointer"></use></svg></div>
+            <div class="empty-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#pointer"></use></svg></div>
             <p>Cargando alumnos de Caja y Pagos…</p>
           </div>
         </div>
@@ -643,15 +643,15 @@
             <div>
               <span class="uniform-eyebrow">Pedidos de la academia</span>
               <h1 id="uniform-title">Uniformes</h1>
-              <p>Crea el pedido desde el botón amarillo y controla cada etapa en paneles separados.</p>
+              <p>Controla los pedidos en tabla por etapa y arma el lote del proveedor en un toque.</p>
             </div>
             <div class="uniform-hero-actions">
               <button class="uniform-new-button" id="uniform-new-button" type="button">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#plus"></use></svg>
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg>
                 Nuevo pedido
               </button>
               <button class="uniform-refresh-button" id="uniform-refresh" type="button" aria-label="Actualizar pedidos" title="Actualizar pedidos">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#refresh"></use></svg>
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
                 <span>Actualizar</span>
               </button>
             </div>
@@ -714,7 +714,7 @@
 
             <div class="uniform-toolbar">
               <div class="uniform-list-search">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
                 <input id="uniform-order-search" type="search" placeholder="Buscar alumno, DNI, talla o dorsal" autocomplete="off">
               </div>
 
@@ -740,14 +740,14 @@
       <!-- ── RENDIMIENTO FÍSICO ── -->
       <div class="page" id="page-rendimiento">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ruler"></use></svg> <span>Rendimiento Físico</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ruler"></use></svg> <span>Rendimiento Físico</span></div>
           <p style="font-family:var(--font-cond);font-size:.85rem;color:var(--gray);margin-top:.3rem">Registro mensual
             de mediciones — talla y peso por atleta.</p>
         </div>
 
         <!-- Buscar alumno -->
         <div class="form-card" style="margin-bottom:1.5rem">
-          <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#search"></use></svg> Buscar Atleta</div>
+          <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg> Buscar Atleta</div>
           <div style="display:flex;gap:.6rem;flex-wrap:wrap">
             <input class="input-jr" id="bio-search" placeholder="Nombre, código o DNI" style="flex:1;min-width:160px"
               oninput="buscarParaBio()">
@@ -774,7 +774,7 @@
             </div>
           </div>
           <div style="display:flex;gap:.8rem;flex-wrap:wrap">
-            <button class="btn btn-gold" onclick="guardarBiometria()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#save"></use></svg> Guardar Medición</button>
+            <button class="btn btn-gold" onclick="guardarBiometria()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#save"></use></svg> Guardar Medición</button>
             <button class="btn btn-outline" onclick="cancelarBio()">Cancelar</button>
           </div>
           <div id="bio-historial-wrap" style="margin-top:1.4rem"></div>
@@ -784,7 +784,7 @@
       <!-- ── RANKING ── -->
       <div class="page" id="page-ranking">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#medal"></use></svg> <span>Ranking</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#medal"></use></svg> <span>Ranking</span></div>
           <p style="font-family:var(--font-cond);font-size:.85rem;color:var(--gray);margin-top:.3rem">Compara atletas
             por talla o peso. Filtra por sede y horario.</p>
         </div>
@@ -829,13 +829,13 @@
       <!-- ── ASISTENCIA GLOBAL (CALENDARIO MAESTRO) ── -->
       <div class="page" id="page-calendario">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#calendar"></use></svg> <span>Asistencia Global</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg> <span>Asistencia Global</span></div>
           <div class="calendar-navigation">
-            <button class="month-btn" aria-label="Mes anterior" onclick="calChangeMonth(-1)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#left"></use></svg></button>
+            <button class="month-btn" aria-label="Mes anterior" onclick="calChangeMonth(-1)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#left"></use></svg></button>
             <div class="month-label" id="cal-month-label">—</div>
-            <button class="month-btn" aria-label="Mes siguiente" onclick="calChangeMonth(1)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#right"></use></svg></button>
+            <button class="month-btn" aria-label="Mes siguiente" onclick="calChangeMonth(1)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#right"></use></svg></button>
             <span class="last-update" id="cal-last-update" style="margin-left:.5rem"></span>
-            <button class="btn btn-gold" onclick="loadCalendario()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#refresh"></use></svg> Actualizar</button>
+            <button class="btn btn-gold" onclick="loadCalendario()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg> Actualizar</button>
           </div>
         </div>
 
@@ -898,7 +898,7 @@
       <!-- ── ENTRENADORES ── -->
       <div class="page" id="page-entrenadores">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#activity"></use></svg> <span>Entrenadores</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg> <span>Entrenadores</span></div>
         </div>
 
         <div class="ent-metrics-grid" id="ent-metrics" aria-label="Resumen de nómina de entrenadores">
@@ -917,7 +917,7 @@
         </div>
 
         <form class="form-card" id="ent-create-form" onsubmit="event.preventDefault(); crearEntrenador();" style="margin-bottom:1.5rem">
-          <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#plus"></use></svg> Crear Entrenador</div>
+          <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg> Crear Entrenador</div>
           <div class="form-row ent-create-grid">
             <div class="form-group">
               <label class="form-label" for="ent-nombre">Nombres *</label>
@@ -1024,7 +1024,7 @@
             </article>
 
             <article class="config-card config-card--pwa">
-              <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#download"></use></svg></div>
+              <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#download"></use></svg></div>
               <div class="config-card-copy">
                 <span class="config-card-kicker">Aplicación</span>
                 <h2>Instalar JR Admin</h2>
@@ -1038,7 +1038,7 @@
             </article>
 
             <article class="config-card config-card--alerts">
-              <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#bell"></use></svg></div>
+              <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#bell"></use></svg></div>
               <div class="config-card-copy">
                 <span class="config-card-kicker">Avisos del dispositivo</span>
                 <h2>Alertas de cobranzas</h2>
@@ -1051,21 +1051,21 @@
             </article>
 
             <article class="config-card config-card--qr">
-              <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#qr"></use></svg></div>
+              <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#qr"></use></svg></div>
               <div class="config-card-copy">
                 <span class="config-card-kicker">Credenciales</span>
                 <h2>Plancha de códigos QR</h2>
                 <p>Genera los QR de todos los alumnos activos y guárdalos como PDF o imprímelos.</p>
               </div>
               <button class="config-secondary-button" type="button" onclick="imprimirPlanchaQRs()">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#printer"></use></svg>
+                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#printer"></use></svg>
                 Descargar o imprimir QR
               </button>
             </article>
 
             <article class="config-card config-card--nav">
               <div class="config-card-heading">
-                <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#mobile"></use></svg></div>
+                <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#mobile"></use></svg></div>
                 <div class="config-card-copy">
                   <span class="config-card-kicker">Accesos rápidos</span>
                   <h2>Menú inferior del celular</h2>
@@ -1081,7 +1081,7 @@
 
             <article class="config-card config-card--message">
               <div class="config-card-heading">
-                <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#message"></use></svg></div>
+                <div class="config-card-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#message"></use></svg></div>
                 <div class="config-card-copy">
                   <span class="config-card-kicker">WhatsApp</span>
                   <h2>Mensaje de cobranza</h2>
@@ -1114,8 +1114,8 @@
   <div id="modal-editar-alumno" class="modal-overlay hidden" onclick="cerrarModalEdicionOutside(event)">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
       <div class="modal-header">
-        <div class="modal-title" id="modal-edit-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#edit"></use></svg> Editar <span>Alumno</span></div>
-        <button class="modal-close-btn" onclick="cerrarModalEdicion()" aria-label="Cerrar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
+        <div class="modal-title" id="modal-edit-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#edit"></use></svg> Editar <span>Alumno</span></div>
+        <button class="modal-close-btn" onclick="cerrarModalEdicion()" aria-label="Cerrar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
       </div>
 
       <form id="form-editar-alumno" onsubmit="guardarEdicionAlumno(event)" autocomplete="off">
@@ -1150,7 +1150,7 @@
         </section>
 
         <!-- ── Datos Personales ── -->
-        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#user"></use></svg> Datos Personales</div>
+        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#user"></use></svg> Datos Personales</div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="edit-first-names">Nombres</label>
@@ -1171,7 +1171,7 @@
         </div>
 
         <!-- ── Contacto ── -->
-        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#phone"></use></svg> Contacto</div>
+        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#phone"></use></svg> Contacto</div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Nombre del apoderado</label>
@@ -1192,7 +1192,7 @@
         </div>
 
         <!-- ── Datos Deportivos ── -->
-        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ball"></use></svg> Datos Deportivos</div>
+        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ball"></use></svg> Datos Deportivos</div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Sede</label>
@@ -1250,7 +1250,7 @@
         </div>
 
         <!-- ── Facturación ── -->
-        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#wallet"></use></svg> Facturación</div>
+        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg> Facturación</div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" style="color:var(--gold)">Tarifa mensual (S/)</label>
@@ -1273,7 +1273,7 @@
         </div>
 
         <!-- ── Tiempos y Fechas ── -->
-        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#calendar"></use></svg> Fechas del Sistema</div>
+        <div class="modal-section-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg> Fechas del Sistema</div>
         <div class="form-row">
           <div class="form-group" style="width: 100%;">
             <label class="form-label" for="edit-created-at">Inscrito desde (Fecha de ingreso)</label>
@@ -1302,7 +1302,7 @@
 
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" onclick="cerrarModalEdicion()">Cancelar</button>
-          <button type="submit" class="btn btn-gold"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#save"></use></svg> Guardar Cambios</button>
+          <button type="submit" class="btn btn-gold"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#save"></use></svg> Guardar Cambios</button>
         </div>
       </form>
     </div>
@@ -1311,7 +1311,7 @@
   <dialog id="cobranzas-bulk" class="alumno-dialog cobranzas-bulk-dialog" aria-labelledby="cobranzas-bulk-title">
     <header class="alumno-dialog-header">
       <div><p class="ficha-eyebrow">Recordatorios por WhatsApp</p><h2 id="cobranzas-bulk-title">Avisar a los apoderados</h2></div>
-      <button type="button" class="alumno-dialog-close" id="cobranzas-bulk-close" aria-label="Cerrar recordatorios"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
+      <button type="button" class="alumno-dialog-close" id="cobranzas-bulk-close" aria-label="Cerrar recordatorios"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
     </header>
     <div class="alumno-dialog-content cobranzas-bulk-content">
 
@@ -1399,11 +1399,11 @@
   <dialog id="alumno-ficha" class="alumno-dialog" aria-labelledby="ficha-title">
     <header class="alumno-dialog-header">
       <div><p class="ficha-eyebrow">JR Stars · Alumnos</p><h2 id="ficha-title">Ficha del alumno</h2></div>
-      <button type="button" class="alumno-dialog-close" data-cerrar-ficha aria-label="Cerrar ficha"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
+      <button type="button" class="alumno-dialog-close" data-cerrar-ficha aria-label="Cerrar ficha"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
     </header>
     <div class="alumno-dialog-content" id="ficha-content"></div>
     <footer class="alumno-dialog-footer">
-      <button type="button" class="btn btn-gold" id="ficha-ver-qr"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#qr"></use></svg> Ver QR</button>
+      <button type="button" class="btn btn-gold" id="ficha-ver-qr"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#qr"></use></svg> Ver QR</button>
       <button type="button" class="btn btn-outline" id="ficha-editar-alumno"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#edit"></use></svg> Editar / Foto</button>
       <button type="button" class="btn btn-outline" data-cerrar-ficha>Cerrar</button>
     </footer>
@@ -1461,7 +1461,7 @@
           <h2 id="uniform-form-title">Nuevo pedido de uniforme</h2>
         </div>
         <button type="button" class="alumno-dialog-close" id="uniform-modal-close" aria-label="Cerrar pedido">
-          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg>
         </button>
       </header>
 
@@ -1474,13 +1474,13 @@
         <label class="uniform-field" for="uniform-student-search">
           <span>Alumno matriculado</span>
           <div class="uniform-search-box">
-            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#search"></use></svg>
+            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
             <input id="uniform-student-search" type="search" placeholder="Nombre, código o DNI" autocomplete="off" aria-controls="uniform-student-results">
           </div>
         </label>
         <div class="uniform-student-results" id="uniform-student-results" aria-live="polite"></div>
         <div class="uniform-selected-student" id="uniform-selected-student" hidden>
-          <span class="uniform-selected-check"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#check"></use></svg></span>
+          <span class="uniform-selected-check"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#check"></use></svg></span>
           <div><strong id="uniform-selected-name"></strong><small id="uniform-selected-meta"></small></div>
           <button type="button" id="uniform-change-student">Cambiar</button>
         </div>
@@ -1531,7 +1531,7 @@
         </div>
 
         <div class="uniform-type-grid" role="radiogroup" aria-label="Tipo de uniforme">
-          <button class="uniform-type-option is-selected" type="button" data-uniform-type="completo" data-price="60" role="radio" aria-checked="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#shirt"></use></svg><strong>Completo</strong><span>Polo + short + medias</span><b>S/ 60</b></button>
+          <button class="uniform-type-option is-selected" type="button" data-uniform-type="completo" data-price="60" role="radio" aria-checked="true"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#shirt"></use></svg><strong>Completo</strong><span>Polo + short + medias</span><b>S/ 60</b></button>
           <button class="uniform-type-option" type="button" data-uniform-type="polo" data-price="40" role="radio" aria-checked="false"><strong>Polo</strong><span>Solo camiseta</span><b>S/ 40</b></button>
           <button class="uniform-type-option" type="button" data-uniform-type="short" data-price="20" role="radio" aria-checked="false"><strong>Short</strong><span>Solo pantalón corto</span><b>S/ 20</b></button>
           <button class="uniform-type-option" type="button" data-uniform-type="medias" data-price="10" role="radio" aria-checked="false"><strong>Medias</strong><span>Solo calcetines</span><b>S/ 10</b></button>
@@ -1550,7 +1550,7 @@
 
         <label class="uniform-paid-toggle" for="uniform-is-paid">
           <input id="uniform-is-paid" type="checkbox">
-          <span class="uniform-paid-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg></span>
+          <span class="uniform-paid-icon"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg></span>
           <span><strong id="uniform-paid-label">Pendiente de pago</strong><small id="uniform-paid-help">Todavía no se recibió el dinero.</small></span>
           <b aria-hidden="true"></b>
         </label>
@@ -1580,7 +1580,7 @@
         </button>
         <button class="uniform-cancel-button" id="uniform-modal-cancel" type="button">Cancelar</button>
         <button class="uniform-save-button" id="uniform-save-button" type="submit">
-          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#save"></use></svg>
+          <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#save"></use></svg>
           Guardar pedido
         </button>
       </footer>
@@ -1613,7 +1613,7 @@
         <h2 id="pre-review-title">Revisar pre-inscripción</h2>
       </div>
       <button type="button" class="alumno-dialog-close" id="pre-review-close" aria-label="Cerrar revisión">
-        <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+        <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg>
       </button>
     </header>
     <div class="alumno-dialog-content">
@@ -1650,7 +1650,7 @@
         <h2 id="inscripcion-title">Registrar nuevo alumno</h2>
         <p class="inscripcion-subtitle" id="inscripcion-subtitle">Solo el nombre es obligatorio; lo demás puedes completarlo después.</p>
       </div>
-      <button class="inscripcion-close" id="inscripcion-cerrar" type="button" aria-label="Cerrar registro"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#close"></use></svg></button>
+      <button class="inscripcion-close" id="inscripcion-cerrar" type="button" aria-label="Cerrar registro"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
     </div>
 
     <div class="inscripcion-draft-banner" id="inscripcion-prefill-banner" role="status" hidden>
@@ -1703,7 +1703,7 @@
             </button>
           </li>
         </ol>
-        <button class="inscripcion-close inscripcion-close-compact" id="inscripcion-cerrar-compact" type="button" aria-label="Cerrar registro"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#close"></use></svg></button>
+        <button class="inscripcion-close inscripcion-close-compact" id="inscripcion-cerrar-compact" type="button" aria-label="Cerrar registro"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
       </div>
 
       <div class="inscripcion-content">
@@ -1782,7 +1782,7 @@
             <div class="inscripcion-photo-launcher-info">
               <div class="inscripcion-photo-thumb" id="foto-mini-wrap">
                 <img id="foto-mini-preview" alt="Vista previa foto carné" hidden>
-                <svg class="admin-icon" id="foto-mini-placeholder" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+                <svg class="admin-icon" id="foto-mini-placeholder" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg>
               </div>
               <div class="inscripcion-photo-launcher-copy">
                 <div class="inscripcion-photo-launcher-head">
@@ -2261,7 +2261,7 @@
         <span class="inscripcion-step-count" id="inscripcion-step-count" role="status" aria-live="polite">Paso 1 de 5</span>
         <div class="inscripcion-actions">
           <button class="btn inscripcion-back" id="inscripcion-anterior" type="button" hidden>Volver</button>
-          <button class="btn inscripcion-primary" id="inscripcion-siguiente" type="button">Continuar <span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261206b#right"></use></svg></span></button>
+          <button class="btn inscripcion-primary" id="inscripcion-siguiente" type="button">Continuar <span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#right"></use></svg></span></button>
           <button class="btn inscripcion-primary" id="inscripcion-crear" type="submit" hidden>Guardar e inscribir</button>
         </div>
       </div>
@@ -2285,7 +2285,7 @@
         <div class="foto-cam-viewport">
           <div class="inscripcion-photo-stage foto-cam-stage" id="foto-stage">
             <div class="foto-cam-idle" id="foto-idle-placeholder">
-              <svg class="admin-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+              <svg class="admin-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg>
               <span>Marco foto carné</span>
             </div>
             <canvas id="foto-canvas" width="480" height="640" aria-label="Vista previa de la foto carné" hidden></canvas>
@@ -2309,7 +2309,7 @@
           <div class="foto-dock-idle" id="foto-idle-controls">
             <button type="button" class="foto-corner-pill foto-gallery-btn" id="foto-choose">Galería</button>
             <button type="button" class="btn foto-activate-btn" id="foto-camera">
-              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#camera"></use></svg>
+              <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg>
               <span>Activar cámara</span>
             </button>
             <button type="button" class="foto-corner-pill" id="foto-native" hidden>Cámara móvil</button>
@@ -2336,7 +2336,7 @@
     <section class="inscripcion-success" id="inscripcion-success" hidden aria-labelledby="inscripcion-success-title">
       <div class="inscripcion-success-card">
         <div class="inscripcion-success-icon" aria-hidden="true">
-          <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261206b#check"></use></svg>
+          <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#check"></use></svg>
         </div>
         <h3 id="inscripcion-success-title">¡Alumno registrado con éxito!</h3>
         <p class="inscripcion-success-name" id="inscripcion-success-name"></p>
@@ -2349,7 +2349,7 @@
         <div class="inscripcion-success-actions">
           <button type="button" class="btn inscripcion-boleta-share-btn" id="inscripcion-boleta-share" hidden>Compartir imagen y mensaje (WhatsApp)</button>
           <a class="btn inscripcion-whatsapp-btn" id="inscripcion-success-wa" href="#" target="_blank" rel="noopener noreferrer" hidden>
-            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#message"></use></svg>
+            <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#message"></use></svg>
             <span>Abrir chat del apoderado (copia imagen + texto)</span>
           </a>
           <p class="inscripcion-boleta-hint" id="inscripcion-boleta-hint" hidden>Usa el botón verde para compartir la imagen directamente, o copia la imagen y el mensaje con su portal.</p>
@@ -2410,21 +2410,21 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="../js/admin-icons.js?v=20261214a"></script>
+  <script src="../js/admin-icons.js?v=20261214f"></script>
   <script src="../js/inscripcion-catalogo.js?v=20261210a"></script>
   <script src="../js/admin-sedes.js?v=20261210a"></script>
   <script src="../js/admin-select.js?v=20261210a"></script>
   <script src="../js/admin-excel.js?v=20261210a"></script>
-  <script src="../js/admin.js?v=20261214e"></script>
-  <script src="../js/alumno-ficha.js?v=20261214a"></script>
+  <script src="../js/admin.js?v=20261214h"></script>
+  <script src="../js/alumno-ficha.js?v=20261214f"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
-  <script src="../js/inscripcion-boleta.js?v=20261210c"></script>
-  <script src="../js/inscripcion.js?v=20261210e"></script>
+  <script src="../js/inscripcion-boleta.js?v=20261214f"></script>
+  <script src="../js/inscripcion.js?v=20261214h"></script>
   <script src="../js/admin-configuracion.js?v=20261214b"></script>
   <script src="../js/admin-cobranzas.js?v=20261210c"></script>
-  <script src="../js/admin-uniformes.js?v=20261214a"></script>
+  <script src="../js/admin-uniformes.js?v=20261214g"></script>
   <script src="../js/admin-preinscripciones.js?v=20261214a"></script>
-  <script src="../js/admin-historial.js?v=20261214e"></script>
+  <script src="../js/admin-historial.js?v=20261214h"></script>
 </body>
 
 </html>

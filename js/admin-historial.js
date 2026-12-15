@@ -4,6 +4,9 @@
   const MAX_SNAPSHOTS = 40;
   const TZ = 'America/Lima';
 
+  // Purga cualquier PII previa persistida en localStorage.
+  try { localStorage.removeItem(SNAPSHOT_KEY); } catch {}
+
   const TYPE_META = {
     matricula: { label: 'Matrícula', badgeClass: 'is-matricula' },
     pago: { label: 'Pago', badgeClass: 'is-pago' },
@@ -17,6 +20,7 @@
   let historialLoading = false;
   let historialUiInit = false;
   let boletaRequestToken = 0;
+  let activeBoleta = null;
 
   function el(id) {
     return document.getElementById(id);
@@ -63,14 +67,28 @@
   }
 
   function phoneForWa(phone) {
-    const digits = String(phone || '').replace(/\D/g, '');
+    const firstPhone = String(phone || '').split(/[,/;]/)[0];
+    const digits = firstPhone.replace(/\D/g, '');
     if (digits.length < 9) return '';
     return digits.length === 9 ? `51${digits}` : digits;
   }
 
+  function nextMonthDateFromIso(iso) {
+    const raw = String(iso || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const [y, m] = raw.split('-').map(Number);
+    return new Date(y, m, 1);
+  }
+
+  function isValidPhotoDataUrl(data) {
+    return typeof data === 'string' &&
+      data.length <= 250000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data);
+  }
+
   function readSnapshots() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || '{}');
+      const parsed = JSON.parse(sessionStorage.getItem(SNAPSHOT_KEY) || '{}');
       return parsed && typeof parsed === 'object' ? parsed : {};
     } catch {
       return {};
@@ -87,12 +105,31 @@
       const entries = Object.entries(map)
         .sort((a, b) => String(b[1]?.createdAt || '').localeCompare(String(a[1]?.createdAt || '')))
         .slice(0, MAX_SNAPSHOTS);
-      localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(Object.fromEntries(entries)));
+      sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(Object.fromEntries(entries)));
     } catch {
-      /* Si localStorage está lleno o restringido, igual se reconstruye desde Supabase */
+      /* Si sessionStorage está lleno o restringido, igual se reconstruye desde Supabase */
     }
   }
   window.guardarSnapshotMatriculaHistorial = guardarSnapshotMatriculaHistorial;
+
+  function eliminarSnapshotMatriculaHistorial(studentId) {
+    if (!studentId) return;
+    try {
+      const map = readSnapshots();
+      const key = String(studentId);
+      if (Object.prototype.hasOwnProperty.call(map, key)) {
+        delete map[key];
+        sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(map));
+      }
+    } catch {}
+  }
+  window.eliminarSnapshotMatriculaHistorial = eliminarSnapshotMatriculaHistorial;
+
+  function limpiarSnapshotsHistorial() {
+    try { sessionStorage.removeItem(SNAPSHOT_KEY); } catch {}
+    try { localStorage.removeItem(SNAPSHOT_KEY); } catch {}
+  }
+  window.limpiarSnapshotsHistorial = limpiarSnapshotsHistorial;
 
   async function safeSelect(queryPromise) {
     try {
@@ -317,14 +354,26 @@
 
   function buildBoletaResultFromDb(student, code, payments, uniforms, debts, photoDataUrl, snapshot, selectedPayment = null) {
     const portalLink = new URL('../portal/', window.location.href);
-    portalLink.searchParams.set(student.dni ? 'dni' : 'code', student.dni || code || student.id);
+    portalLink.searchParams.set(code ? 'code' : 'dni', code || student.dni || student.id);
     const portalUrl = portalLink.href;
 
-    const createdMs = student.created_at ? new Date(student.created_at).getTime() : Date.now();
+    const hasCreatedAt = Boolean(student.created_at);
+    const createdMs = hasCreatedAt ? new Date(student.created_at).getTime() : Date.now();
     const initialUniforms = uniforms.filter(u => !u.created_at || Math.abs(new Date(u.created_at).getTime() - createdMs) <= 86400000);
     const uniSource = initialUniforms.length ? initialUniforms : [];
     const firstPay = payments[0] || null;
-    const isLaterPayment = Boolean(selectedPayment && firstPay && String(selectedPayment.id) !== String(firstPay.id));
+    const selectedPayMs = selectedPayment?.created_at ? new Date(selectedPayment.created_at).getTime() : NaN;
+    const isOver24hSinceEnrollment = hasCreatedAt
+      && Number.isFinite(createdMs)
+      && Number.isFinite(selectedPayMs)
+      && (selectedPayMs - createdMs) > 86400000;
+    const isLaterPayment = Boolean(
+      selectedPayment && (
+        !firstPay ||
+        String(selectedPayment.id) !== String(firstPay.id) ||
+        (Number(student.enrollment_amount || 0) === 0 && isOver24hSinceEnrollment)
+      )
+    );
     const firstDebt = debts[0] || null;
 
     let result;
@@ -355,14 +404,13 @@
       const paidAmount = Number(selectedPayment.monto || 0);
       const trainingGroup = window.inscripcionCatalogo?.findGroup?.(student.sede, student.grupo, student.horario) || null;
       const vencIso = selectedPayment.fecha_vencimiento || student.valid_until || '';
-      const vencDate = vencIso && /^\d{4}-\d{2}-\d{2}$/.test(String(vencIso).slice(0, 10))
-        ? new Date(`${String(vencIso).slice(0, 10)}T12:00:00`)
-        : new Date();
-      const mesSig = new Date(vencDate.getFullYear(), vencDate.getMonth() + 1, 1);
+      const now = new Date();
+      const mesSig = nextMonthDateFromIso(vencIso) || new Date(now.getFullYear(), now.getMonth() + 1, 1);
       let mesSiguiente = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(mesSig);
       mesSiguiente = mesSiguiente.charAt(0).toUpperCase() + mesSiguiente.slice(1);
 
       result = {
+        isReceipt: true,
         studentId: student.id,
         codigoQr: code || student.id,
         promotion: null,
@@ -409,17 +457,24 @@
       const firstUni = uniSource[0] || null;
 
       const activePay = selectedPayment || firstPay;
-      const paidNow = activePay ? Number(activePay.monto || 0) : (firstDebt ? Number(firstDebt.paid_amount || 0) : 0);
+      const activePayMonto = activePay ? Number(activePay.monto || 0) : 0;
+      const paidNow = firstDebt
+        ? (firstDebt.paid_amount != null ? Math.max(activePayMonto, Number(firstDebt.paid_amount || 0)) : activePayMonto)
+        : activePayMonto;
       const saldo = firstDebt
-        ? Math.max(0, Number(firstDebt.remaining_amount ?? (Number(firstDebt.total_amount || 0) - Number(firstDebt.paid_amount || 0))))
+        ? Math.max(0, Number(firstDebt.remaining_amount ?? (Number(firstDebt.total_amount || 0) - paidNow)))
         : 0;
-      const totalExpected = firstDebt ? Number(firstDebt.total_amount || (paidNow + saldo)) : paidNow;
+      const totalExpected = firstDebt
+        ? Math.max(paidNow + saldo, Number(firstDebt.total_amount || 0))
+        : paidNow;
       const pagoPrimerMes = promo
         ? Number(promo.amount || Math.max(0, totalExpected - pagoMat - pagoUni))
         : Math.max(0, totalExpected - pagoMat - pagoUni);
 
       const baseDate = student.created_at ? new Date(student.created_at) : new Date();
-      const mesSig = promo ? new Date(2027, 2, 1) : new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+      const mesSig = promo
+        ? (nextMonthDateFromIso(promo.training_until) || new Date(2027, 2, 1))
+        : new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
       let mesSiguiente = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(mesSig);
       mesSiguiente = mesSiguiente.charAt(0).toUpperCase() + mesSiguiente.slice(1);
 
@@ -494,6 +549,7 @@
     if (!dialog || !studentId) return;
 
     const token = ++boletaRequestToken;
+    activeBoleta = null;
     if (loadingEl) loadingEl.hidden = false;
     if (errEl) errEl.hidden = true;
     if (bodyEl) bodyEl.hidden = true;
@@ -504,10 +560,13 @@
     try {
       const client = window.supabaseClient;
       const cachedPhoto = window._alumnosFotosMap instanceof Map ? window._alumnosFotosMap.get(studentId) : '';
-      const [studentRes, credRows, payRows, uniRows, debtRows, rpcPhoto] = await Promise.all([
+      const [studentRes, credRows, payRows, selectedPayRes, uniRows, debtRows, rpcPhoto] = await Promise.all([
         client.from('students').select('*').eq('id', studentId).maybeSingle(),
         safeSelect(client.from('credentials').select('code').eq('student_id', studentId).eq('is_active', true).limit(1)),
-        safeSelect(client.from('mensualidades').select('*').eq('student_id', studentId).order('created_at', { ascending: true }).limit(30)),
+        safeSelect(client.from('mensualidades').select('*').eq('student_id', studentId).order('created_at', { ascending: true }).limit(1)),
+        paymentId
+          ? client.from('mensualidades').select('*').eq('id', paymentId).maybeSingle().then(r => (r?.error ? null : r?.data || null), () => null)
+          : Promise.resolve(null),
         safeSelect(client.from('uniform_orders').select('*').eq('student_id', studentId).order('created_at', { ascending: true }).limit(5)),
         safeSelect(client.from('student_debts').select('*').eq('student_id', studentId).eq('source', 'inscripcion').order('created_at', { ascending: true }).limit(2)),
         cachedPhoto ? Promise.resolve(cachedPhoto) : client.rpc('admin_foto_alumno', { p_student_id: studentId }).then(r => (r.error ? '' : r.data), () => '')
@@ -520,15 +579,23 @@
 
       const student = studentRes.data;
       const code = credRows[0]?.code || student.id;
-      const photoDataUrl = typeof rpcPhoto === 'string' && /^data:image\/jpeg;base64,/.test(rpcPhoto) ? rpcPhoto : '';
+      const photoDataUrl = isValidPhotoDataUrl(rpcPhoto) ? rpcPhoto : '';
       const snapshot = readSnapshots()[String(studentId)] || null;
-      const selectedPay = paymentId ? (payRows.find(p => String(p.id) === String(paymentId)) || null) : null;
+      const selectedPay = selectedPayRes && (!selectedPayRes.student_id || String(selectedPayRes.student_id) === String(studentId))
+        ? selectedPayRes
+        : (paymentId ? (payRows.find(p => String(p.id) === String(paymentId)) || null) : null);
       const result = buildBoletaResultFromDb(student, code, payRows, uniRows, debtRows, photoDataUrl, snapshot, selectedPay);
 
       const boleta = await window.inscripcionBoleta?.generate?.(result);
-      if (token !== boletaRequestToken || !boleta?.dataUrl) return;
+      if (token !== boletaRequestToken) return;
+      if (!boleta?.dataUrl) {
+        throw new Error('No se pudo generar la imagen de la boleta.');
+      }
+      activeBoleta = boleta;
 
-      if (el('historial-boleta-title')) el('historial-boleta-title').textContent = `Boleta · ${student.full_name || 'Alumno'}`;
+      if (el('historial-boleta-title')) {
+        el('historial-boleta-title').textContent = `${result.isReceipt ? 'Constancia de pago' : 'Boleta'} · ${student.full_name || 'Alumno'}`;
+      }
       if (metaEl) {
         metaEl.innerHTML = `
           <div><span>Alumno</span><strong>${esc(student.full_name || 'Alumno')}</strong></div>
@@ -555,7 +622,7 @@
           if (typeof window.abrirModalEdicion === 'function') window.abrirModalEdicion(student.id);
         };
       }
-      if (shareEl) shareEl.hidden = !window.inscripcionBoleta?.canShareFile?.();
+      if (shareEl) shareEl.hidden = !window.inscripcionBoleta?.canShareFile?.(activeBoleta);
       if (hintEl) hintEl.textContent = 'Al tocar el botón verde se copia la imagen al portapapeles y se abre el chat listo para pegar (Ctrl+V).';
 
       if (loadingEl) loadingEl.hidden = true;
@@ -613,47 +680,58 @@
     const modal = el('historial-boleta-modal');
     const closeModal = () => {
       boletaRequestToken += 1;
+      activeBoleta = null;
       if (modal?.open && typeof modal.close === 'function') modal.close();
       else modal?.removeAttribute('open');
     };
+    modal?.addEventListener('close', () => {
+      boletaRequestToken += 1;
+      activeBoleta = null;
+    });
     el('historial-boleta-close')?.addEventListener('click', closeModal);
     el('historial-boleta-close-footer')?.addEventListener('click', closeModal);
     modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
     el('historial-boleta-wa')?.addEventListener('click', async (e) => {
       e.preventDefault();
-      const href = el('historial-boleta-wa')?.href;
-      if (!href || href === '#') return;
+      const href = el('historial-boleta-wa')?.getAttribute('href');
+      if (!href || href === '#' || !activeBoleta) return;
+      const target = activeBoleta;
       let copied = false;
-      try { copied = Boolean(await window.inscripcionBoleta?.copyImage?.()); } catch {}
-      if (!copied) window.inscripcionBoleta?.download?.();
-      const popup = window.open(href, '_blank', 'noopener,noreferrer');
-      if (!popup) window.location.assign(href);
+      try { copied = Boolean(await window.inscripcionBoleta?.copyImage?.(target)); } catch {}
+      if (!copied) window.inscripcionBoleta?.download?.(target);
+      if (typeof window.openExternalUrl === 'function') window.openExternalUrl(href);
+      else window.open(href, '_blank', 'noopener,noreferrer');
       showToast(copied ? 'Imagen copiada. Pégala (Ctrl+V) en WhatsApp y envía.' : 'Boleta descargada. Adjúntala en el chat del apoderado.');
     });
 
     el('historial-boleta-share')?.addEventListener('click', async () => {
-      const res = await window.inscripcionBoleta?.share?.();
+      if (!activeBoleta) return;
+      const res = await window.inscripcionBoleta?.share?.(activeBoleta);
       if (res?.ok) showToast(res.copiedText ? 'Boleta compartida. Mensaje copiado por si hace falta pegarlo.' : 'Boleta compartida.');
       else if (!res?.cancelled) showToast('No se pudo abrir el menú de compartir.', 'error');
     });
 
     el('historial-boleta-copy-img')?.addEventListener('click', async () => {
-      const ok = await window.inscripcionBoleta?.copyImage?.();
+      if (!activeBoleta) return;
+      const target = activeBoleta;
+      const ok = await window.inscripcionBoleta?.copyImage?.(target);
       if (ok) showToast('Imagen de boleta copiada al portapapeles.');
       else {
-        window.inscripcionBoleta?.download?.();
+        window.inscripcionBoleta?.download?.(target);
         showToast('Descargamos la boleta en PNG para adjuntarla.');
       }
     });
 
     el('historial-boleta-copy-text')?.addEventListener('click', async () => {
-      const ok = await window.inscripcionBoleta?.copyText?.();
+      if (!activeBoleta) return;
+      const ok = await window.inscripcionBoleta?.copyText?.(activeBoleta.shareText);
       showToast(ok ? 'Mensaje y link del portal copiados.' : 'No se pudo copiar el texto.', ok ? 'ok' : 'error');
     });
 
     el('historial-boleta-download')?.addEventListener('click', () => {
-      window.inscripcionBoleta?.download?.();
+      if (!activeBoleta) return;
+      window.inscripcionBoleta?.download?.(activeBoleta);
     });
   }
 
