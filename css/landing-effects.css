@@ -170,7 +170,7 @@ p {
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: clamp(0.85rem, 1.4vw, 1.5rem);
   font-size: 0.92rem;
   font-weight: 500;
 }
@@ -990,6 +990,103 @@ em {
   font-weight: 500;
 }
 
+/* ── Uniformes ── */
+.kits-section {
+  background: #ffffff;
+}
+
+.kits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+}
+
+.kit-card {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--blue);
+  border-radius: 16px;
+}
+
+.kit-card-salmon {
+  border-top-color: #76263a;
+}
+
+.kit-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.kit-card h3 {
+  margin: 0;
+  color: var(--deep);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.kit-colors {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.3rem;
+}
+
+.kit-colors i {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.kit-colors i + i {
+  background: var(--red);
+}
+
+.kit-card-salmon .kit-colors i {
+  background: #f4847d;
+}
+
+.kit-card-salmon .kit-colors i + i {
+  background: #76263a;
+}
+
+.kit-views {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+}
+
+.kit-views figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.kit-views img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+}
+
+.kit-views figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .kits-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1.75rem;
+  }
+}
+
 /* ── Section 2.5: Sedes y Horarios (Selector Interactivo) ── */
 .venues-section {
   background: #ffffff;
@@ -1549,7 +1646,7 @@ em {
 }
 
 /* ── Tablet & Mobile Breakpoints ── */
-@media (max-width: 1120px) {
+@media (max-width: 1200px) {
   .desktop-nav,
   .header-whatsapp,
   .header-actions > .portal-link {
@@ -1559,7 +1656,9 @@ em {
   .mobile-menu-toggle {
     display: inline-flex;
   }
+}
 
+@media (max-width: 1120px) {
   .promise-top,
   .visit-section,
   .faq-section {
