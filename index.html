@@ -57,7 +57,7 @@
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./img/hero-horizontal-2055-fast.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="./img/hero-vertical-1122-fast.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="./css/landing-effects.css?v=20261215-uniformes">
+  <link rel="stylesheet" href="./css/landing-effects.css?v=20261215-movimiento">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -531,6 +531,7 @@
         <p class="eyebrow eyebrow-dark"><span></span>Nuestros colores</p>
         <h2 id="uniformes-title">LLEVAMOS EL MISMO<br><em>ORGULLO.</em></h2>
         <p class="section-intro">Dos diseños, una misma pasión por JR Stars. Conoce nuestros uniformes de frente y de espalda.</p>
+        <button class="kits-motion-toggle" type="button" hidden>Pausar movimiento</button>
       </div>
       <div class="kits-grid">
         <article class="kit-card" aria-labelledby="kit-azul-title">
@@ -548,6 +549,10 @@
               <figcaption>Espalda</figcaption>
             </figure>
           </div>
+          <div class="kit-switch" role="group" aria-label="Vista del uniforme azul y rojo" hidden>
+            <button type="button" data-kit-view="0" aria-pressed="true">Frente</button>
+            <button type="button" data-kit-view="1" aria-pressed="false">Espalda</button>
+          </div>
         </article>
         <article class="kit-card kit-card-salmon" aria-labelledby="kit-salmon-title">
           <div class="kit-card-heading">
@@ -563,6 +568,10 @@
               <img src="./img/uniformes/salmon-guinda-espalda-480.webp" srcset="./img/uniformes/salmon-guinda-espalda-480.webp 480w, ./img/uniformes/salmon-guinda-espalda-768.webp 768w" sizes="(max-width: 680px) 42vw, 22vw" alt="Uniforme salmón y guinda JR Stars, camiseta y short de espalda con dorsal 10" width="1024" height="1536" loading="lazy" decoding="async">
               <figcaption>Espalda</figcaption>
             </figure>
+          </div>
+          <div class="kit-switch" role="group" aria-label="Vista del uniforme salmón y guinda" hidden>
+            <button type="button" data-kit-view="0" aria-pressed="true">Frente</button>
+            <button type="button" data-kit-view="1" aria-pressed="false">Espalda</button>
           </div>
         </article>
       </div>
@@ -909,5 +918,6 @@
     }
   </script>
   <script src="./js/jota-landing.js?v=20261209-more1" defer></script>
+  <script src="./js/landing-motion.js?v=20261215a" defer></script>
 </body>
 </html>

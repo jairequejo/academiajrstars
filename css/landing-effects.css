@@ -1080,6 +1080,184 @@ em {
   text-align: center;
 }
 
+.kits-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin-top: 1.1rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.kits-motion-toggle::before {
+  content: '';
+  width: 10px;
+  height: 12px;
+  border-inline: 3px solid currentColor;
+}
+
+.kits-paused .kits-motion-toggle::before {
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-right: 0;
+  border-left: 9px solid currentColor;
+}
+
+.kits-enhanced .kit-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(145deg, #f5f7fb 30%, #e5ecf9);
+  box-shadow: 0 12px 36px rgb(9 29 69 / 5%);
+  transition: box-shadow 0.35s ease;
+}
+
+.kits-enhanced .kit-card-salmon {
+  background: linear-gradient(145deg, #fcf7f6 30%, #f9e5df);
+}
+
+.kits-enhanced .kit-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 75%;
+  aspect-ratio: 1;
+  top: 24%;
+  left: 12.5%;
+  border: 1px solid rgb(21 58 121 / 12%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgb(21 58 121 / 3%), 0 0 0 56px rgb(21 58 121 / 2%);
+}
+
+.kits-enhanced .kit-card-salmon::before {
+  border-color: rgb(118 38 58 / 15%);
+  box-shadow: 0 0 0 28px rgb(118 38 58 / 3%), 0 0 0 56px rgb(118 38 58 / 2%);
+}
+
+.kits-enhanced .kit-views {
+  grid-template-columns: minmax(0, 1fr);
+  perspective: 1000px;
+  padding-block: 0.65rem 1.25rem;
+}
+
+.kits-enhanced .kit-views figure {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(24px) rotateY(20deg) scale(0.96);
+  transition: opacity 0.65s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0.65s;
+}
+
+.kits-enhanced .kit-views figure.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0) rotateY(0) scale(1);
+}
+
+.kits-enhanced .kit-views img {
+  width: min(84%, 280px);
+  margin-inline: auto;
+  filter: drop-shadow(0 16px 12px rgb(9 29 69 / 12%));
+  animation: kit-float 5s ease-in-out infinite;
+}
+
+.kits-enhanced .kit-card-salmon img {
+  animation-delay: -2.5s;
+}
+
+.kits-enhanced .kit-views figcaption {
+  display: none;
+}
+
+.kits-paused .kit-views img,
+.kits-enhanced .kit-views figure:not(.is-active) img {
+  animation-play-state: paused;
+}
+
+.kit-switch {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 80%);
+}
+
+.kit-switch button {
+  min-height: 44px;
+  padding: 0.6rem 1.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.kit-switch button[aria-pressed='true'] {
+  background: var(--deep);
+  color: white;
+}
+
+@keyframes kit-float {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kits-motion-enabled .kit-views img {
+    animation: kit-float 5s ease-in-out infinite !important;
+  }
+
+  .kits-motion-enabled .kit-views figure {
+    transition: opacity 0.65s ease, transform 0.8s ease, visibility 0.65s !important;
+  }
+
+  .kits-motion-enabled.kits-paused .kit-views img,
+  .kits-motion-enabled .kit-views figure:not(.is-active) img,
+  .kits-motion-enabled .kit-card:focus-within img {
+    animation-play-state: paused !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.75s ease var(--reveal-delay, 0ms), transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
+  }
+
+  .scroll-reveal.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .promise-card.is-revealed:hover,
+  .stage-card.is-revealed:hover {
+    transform: translateY(-6px);
+  }
+
+  .kits-enhanced .kit-card:hover {
+    box-shadow: 0 22px 44px rgb(9 29 69 / 12%);
+  }
+
+  .kit-card:hover .kit-views img,
+  .kit-card:focus-within .kit-views img {
+    animation-play-state: paused;
+  }
+}
+
 @media (max-width: 680px) {
   .kits-grid {
     grid-template-columns: minmax(0, 1fr);
