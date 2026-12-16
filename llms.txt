@@ -39,7 +39,7 @@
 
 - [Inicio](https://academiajrstars.com/): propuesta formativa, etapas por edad, sedes y horarios, Portal del Jugador y preguntas frecuentes.
 - [Cómo elegir una academia de fútbol en Cajamarca](https://academiajrstars.com/guia-academia-futbol-cajamarca/): guía informativa con criterios de grupo, sede, horario, seguridad y seguimiento para familias.
-- [Portal del Jugador](https://academiajrstars.com/portal/): consulta privada de asistencia y evolución del jugador inscrito.
+- [Portal de Jugadores JR Stars (acceso con DNI)](https://academiajrstars.com/portal/): ingreso con DNI o código del jugador para consultar ficha, asistencia, evolución física y mensualidad.
 - [Pre-inscripción en línea](https://academiajrstars.com/inscripcion/): formulario de registro previo para familias que ya coordinaron horario.
 
 ## Notas de transparencia y privacidad

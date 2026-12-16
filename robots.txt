@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
-Disallow: /portal/
+Disallow: /portal/?
+Disallow: /portal/index.html?
 Disallow: /entrenador/
 Disallow: /scanner/
 Disallow: /caja/

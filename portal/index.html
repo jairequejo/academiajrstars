@@ -1,33 +1,138 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-PE">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta id="portal-robots" name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <script>
   (function() {
-      const code = new URLSearchParams(window.location.search).get('code');
+      if (/\/index\.html$/i.test(window.location.pathname)) {
+          window.history.replaceState(
+              null,
+              '',
+              window.location.pathname.replace(/index\.html$/i, '') + (window.location.search || '') + (window.location.hash || '')
+          );
+      }
+      const params = new URLSearchParams(window.location.search);
+      window.portalPrivateEntry = params.has('dni') || params.has('code');
+      if (window.portalPrivateEntry) {
+          document.getElementById('portal-robots').content = 'noindex, nofollow, noarchive';
+      }
+      const code = params.get('code');
       if (!code) return;
       const isKiosko = window.matchMedia('(display-mode: fullscreen)').matches;
       if (isKiosko) window.location.replace('../scanner/?code=' + encodeURIComponent(code));
   })();
   </script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content">
-  <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="description" content="Consulta la asistencia, evolución, logros y mensualidad de tu jugador en el Portal de Familias de JR Stars Cajamarca.">
+  <meta name="description" content="Acceso al Portal de Jugadores de JR Stars Cajamarca. Ingresa con el DNI o código del jugador para ver su ficha, asistencia, evolución y mensualidad.">
   <meta name="theme-color" content="#06132D">
-  <title>Portal del Jugador | JR Stars</title>
-  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="geo.region" content="PE-CAJ">
+  <meta name="geo.placename" content="Cajamarca">
+  <title>Portal del Jugador JR Stars | Acceso con DNI para jugadores</title>
+  <link rel="canonical" href="https://academiajrstars.com/portal/">
+  <link rel="sitemap" type="application/xml" title="Mapa del sitio" href="https://academiajrstars.com/sitemap.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:site_name" content="JR Stars Cajamarca">
+  <meta property="og:url" content="https://academiajrstars.com/portal/">
+  <meta property="og:title" content="Portal del Jugador JR Stars | Acceso con DNI para jugadores">
+  <meta property="og:description" content="Acceso al Portal de Jugadores de JR Stars Cajamarca. Ingresa con el DNI o código del jugador para ver su ficha, asistencia, evolución y mensualidad.">
+  <meta property="og:image" content="https://academiajrstars.com/img/og-jr-stars-1200x630.jpg">
+  <meta property="og:image:secure_url" content="https://academiajrstars.com/img/og-jr-stars-1200x630.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Escudo de JR Stars — Portal del Jugador en Cajamarca">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Portal del Jugador JR Stars | Acceso con DNI para jugadores">
+  <meta name="twitter:description" content="Acceso al Portal de Jugadores de JR Stars Cajamarca. Ingresa con el DNI o código del jugador para ver su ficha, asistencia, evolución y mensualidad.">
+  <meta name="twitter:image" content="https://academiajrstars.com/img/og-jr-stars-1200x630.jpg">
+  <meta name="twitter:image:alt" content="Escudo de JR Stars — Portal del Jugador en Cajamarca">
+  <link rel="manifest" href="./manifest.webmanifest?v=20261215-portal-seo">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="JR Stars">
-  <link rel="icon" href="../img/escudo-192.png" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="../img/escudo-192.png">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/img/favicons/jr-stars-48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="/img/escudo-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/img/favicons/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="../fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../css/player-card.css?v=20261207f">
-  <link rel="stylesheet" href="../css/portal.css?v=20261214a">
+  <link rel="stylesheet" href="../css/portal.css?v=20261215-portal-seo">
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
   <link rel="stylesheet" href="../css/jota-player.css?v=20261207-loop3">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://academiajrstars.com/portal/#pagina",
+        "url": "https://academiajrstars.com/portal/",
+        "name": "Portal del Jugador JR Stars | Acceso con DNI para jugadores",
+        "alternateName": [
+          "JR Stars Portal de Jugadores",
+          "JR Stars Jugadores",
+          "Acceso con DNI JR Stars"
+        ],
+        "description": "Acceso al Portal de Jugadores de JR Stars Cajamarca. Ingresa con el DNI o código del jugador para ver su ficha, asistencia, evolución y mensualidad.",
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://academiajrstars.com/img/og-jr-stars-1200x630.jpg",
+          "width": 1200,
+          "height": 630
+        },
+        "inLanguage": "es-PE",
+        "isPartOf": { "@id": "https://academiajrstars.com/#sitio" },
+        "about": { "@id": "https://academiajrstars.com/#organizacion" },
+        "dateModified": "2026-12-15",
+        "breadcrumb": { "@id": "https://academiajrstars.com/portal/#ruta" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://academiajrstars.com/portal/#ruta",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "JR Stars", "item": "https://academiajrstars.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Portal del Jugador", "item": "https://academiajrstars.com/portal/" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://academiajrstars.com/portal/#preguntas",
+        "url": "https://academiajrstars.com/portal/",
+        "inLanguage": "es-PE",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Cómo ingreso al Portal del Jugador JR Stars?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ingresa el DNI de 8 dígitos del jugador, su código de credencial (STU-...) o escanea el código QR desde el botón «Escanear código QR» para abrir su ficha al instante."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué información pueden consultar los jugadores y familias?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Dentro del portal se consulta la ficha del jugador, el registro de asistencia en cancha, el seguimiento físico y el estado de vigencia mensual y kiosko."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué hago si el DNI o código del jugador no aparece?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Verifica los dígitos del DNI o código ingresado. Si necesitas ayuda o aún no tienes el acceso de tu hijo o hija, solicita el código a la academia por WhatsApp al +51 955 515 693."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 
 <body class="portal-body">
@@ -124,8 +229,9 @@
         <!-- Mitad derecha Desktop / Vista única Móvil -->
         <div class="portal-gate-panel">
           <div class="portal-gate-box">
+            <p class="portal-gate-kicker">JR Stars Cajamarca · Acceso con DNI</p>
             <div class="portal-gate-heading">
-              <h1 id="gate-title">DNI<br><span class="gate-tag">DEL JUGADOR</span></h1>
+              <h1 id="gate-title">PORTAL<br><span class="gate-tag">DEL JUGADOR</span></h1>
               <div class="jota-epic-stage jota-epic-stage--mobile" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="saludo,lamine,siuu,six-seven,dribling,trofeo" title="Toca a Jota">
                 <span class="jota-epic-ring" aria-hidden="true"></span>
                 <img class="jota-epic-img" src="../img/jota-anim/saludo.webp" alt="Jota animado" width="384" height="384">
@@ -133,6 +239,7 @@
               </div>
             </div>
 
+            <p class="portal-gate-intro">Acceso al portal de jugadores de JR Stars Cajamarca. Ingresa con el DNI o código del jugador para ver su ficha, asistencia, evolución y mensualidad.</p>
             <div class="portal-search-card">
               <div class="portal-input-wrap">
                 <label for="dni" class="portal-input-label">DNI o código del jugador</label>
@@ -166,6 +273,36 @@
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- GUÍA PÚBLICA DEL PORTAL (debajo del pliegue; oculta al ver ficha) -->
+      <section id="portal-info" class="portal-gate-info" aria-labelledby="portal-info-title">
+        <div class="portal-info-inner">
+          <div class="portal-info-head">
+            <h2 id="portal-info-title">Cómo ingresar al Portal de Jugadores JR Stars con DNI</h2>
+            <p>Las familias de JR Stars pueden acceder de tres formas: con el <strong>DNI de 8 dígitos</strong> del jugador, con su <strong>código de credencial</strong> (<code>STU-...</code>) o escaneando el <strong>código QR</strong> de la credencial. Dentro encontrarás la ficha del jugador, asistencia registrada en cancha, evolución física y estado de mensualidad.</p>
+          </div>
+
+          <div class="portal-info-faq">
+            <details>
+              <summary>¿Cómo ingreso al Portal del Jugador JR Stars?<span aria-hidden="true">+</span></summary>
+              <p>Ingresa el DNI de 8 dígitos del jugador, su código de credencial (STU-...) o escanea el código QR desde el botón «Escanear código QR» para abrir su ficha al instante.</p>
+            </details>
+            <details>
+              <summary>¿Qué información pueden consultar los jugadores y familias?<span aria-hidden="true">+</span></summary>
+              <p>Dentro del portal se consulta la ficha del jugador, el registro de asistencia en cancha, el seguimiento físico y el estado de vigencia mensual y kiosko.</p>
+            </details>
+            <details>
+              <summary>¿Qué hago si el DNI o código del jugador no aparece?<span aria-hidden="true">+</span></summary>
+              <p>Verifica los dígitos del DNI o código ingresado. Si necesitas ayuda o aún no tienes el acceso de tu hijo o hija, solicita el código a la academia por WhatsApp al +51 955 515 693.</p>
+            </details>
+          </div>
+
+          <nav class="portal-info-links" aria-label="Enlaces informativos de JR Stars">
+            <a href="../">Inicio de JR Stars</a>
+            <a href="../guia-academia-futbol-cajamarca/">Guía para familias</a>
+          </nav>
         </div>
       </section>
 
@@ -306,7 +443,7 @@
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
   <script src="../js/jota-anim.js?v=20261207-loop3"></script>
-  <script src="../js/home.js?v=20261214b"></script>
+  <script src="../js/home.js?v=20261215-portal-seo"></script>
   <script src="../js/portal-pwa.js?v=20261214a"></script>
 
   <script>

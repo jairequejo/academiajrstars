@@ -2,7 +2,7 @@
   "id": "./",
   "name": "JR Stars — Portal del Jugador",
   "short_name": "JR Stars",
-  "description": "Consulta la asistencia, evolución, logros y mensualidad de tu hijo en el Portal de Familias de JR Stars Cajamarca.",
+  "description": "Ingresa al Portal del Jugador JR Stars con el DNI o código del jugador para consultar su ficha, asistencia y mensualidad.",
   "lang": "es-PE",
   "start_url": "./",
   "scope": "./",

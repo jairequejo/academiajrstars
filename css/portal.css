@@ -412,6 +412,14 @@ body.portal-player-view .portal-shell {
   max-width: 440px;
 }
 
+.portal-gate-kicker {
+  margin: 0 0 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pt-gold);
+}
 .portal-gate-heading {
   display: flex;
   align-items: center;
@@ -424,6 +432,12 @@ body.portal-player-view .portal-shell {
   font: clamp(3rem, 4.6vw, 4.1rem)/0.9 var(--pt-display);
   letter-spacing: 0.015em;
   color: #ffffff;
+}
+.portal-gate-intro {
+  margin: 0 0 1.35rem;
+  color: #c5d0e2;
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
 .gate-tag {
   display: inline-block;
@@ -1028,12 +1042,15 @@ body.portal-player-view .portal-shell {
   }
 
   body:not(.portal-player-view) .portal-main {
-    display: flex;
-    align-items: center;
+    display: block;
     padding: 24px var(--pt-gutter) 40px;
     background:
       radial-gradient(600px 400px at 80% 10%, rgba(21, 58, 121, 0.6) 0%, transparent 65%),
       var(--pt-midnight);
+  }
+
+  .portal-gate-box {
+    margin: 0 auto;
   }
 
   body.portal-player-view .portal-main {
@@ -1267,4 +1284,146 @@ body.portal-player-view .portal-shell {
     width: auto;
     min-width: 260px;
   }
+}
+
+/* ── Información pública debajo del pliegue en el acceso del Portal ── */
+.portal-gate-info {
+  background: #050c1f;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: clamp(2.5rem, 5vw, 3.75rem) var(--pt-gutter);
+  color: #e2e8f0;
+}
+
+body.portal-player-view .portal-gate-info {
+  display: none;
+}
+
+.portal-info-inner {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.portal-info-head h2 {
+  margin: 0 0 0.65rem;
+  font-family: var(--pt-display);
+  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.portal-info-head p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.96rem;
+  line-height: 1.65;
+  max-width: 72ch;
+}
+
+.portal-info-head strong {
+  color: #ffffff;
+}
+
+.portal-info-head code {
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--pt-gold);
+  font-size: 0.88em;
+}
+
+.portal-info-faq {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.portal-info-faq details {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.portal-info-faq details[open] {
+  border-color: rgba(245, 166, 35, 0.48);
+  background: rgba(21, 58, 121, 0.28);
+}
+
+.portal-info-faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.portal-info-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.portal-info-faq summary span {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--pt-gold);
+  transition: transform 0.2s ease;
+}
+
+.portal-info-faq details[open] summary span {
+  transform: rotate(45deg);
+}
+
+.portal-info-faq summary:focus-visible {
+  outline: 3px solid var(--pt-gold);
+  outline-offset: -3px;
+}
+
+.portal-info-faq details p {
+  margin: 0;
+  padding: 0 1.15rem 1.05rem;
+  color: #cbd5e1;
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+.portal-info-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding-top: 0.25rem;
+}
+
+.portal-info-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.portal-info-links a:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(245, 166, 35, 0.55);
+}
+
+.portal-info-links a:focus-visible {
+  outline: 3px solid var(--pt-gold);
+  outline-offset: 2px;
 }

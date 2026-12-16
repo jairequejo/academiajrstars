@@ -389,14 +389,22 @@ async function buscar() {
 
 // ── NAVEGACIÓN ENTRE PANELES ──────────────────────────
 function mostrarPaneles(vista) {
-    const p1 = $('p1'), p2 = $('p2'), p3 = $('p3');
+    const robots = document.getElementById('portal-robots');
+    if (robots) {
+        robots.content = vista === 'ficha' || window.portalPrivateEntry
+            ? 'noindex, nofollow, noarchive'
+            : 'index, follow, max-image-preview:large, max-snippet:-1';
+    }
+    const p1 = $('p1'), p2 = $('p2'), p3 = $('p3'), info = $('portal-info');
     document.body.classList.toggle('portal-player-view', vista === 'ficha');
     if (vista === 'ficha') {
         if (p1) p1.classList.add('hidden');
+        if (info) info.classList.add('hidden');
         if (p2) p2.classList.remove('hidden');
         if (p3) p3.classList.remove('hidden');
     } else {
         if (p1) p1.classList.remove('hidden');
+        if (info) info.classList.remove('hidden');
         if (p2) p2.classList.add('hidden');
         if (p3) p3.classList.add('hidden');
     }
