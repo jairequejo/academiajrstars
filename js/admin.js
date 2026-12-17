@@ -2684,14 +2684,14 @@ function computeNotifSignature() {
   const dateKey = `${lima.year}-${String(lima.month).padStart(2, '0')}-${String(lima.day).padStart(2, '0')}`;
   const hoyIds = adminNotifState.hoy.map(s => s.id).join(',');
   const manIds = adminNotifState.manana.map(s => s.id).join(',');
-  return `${dateKey}|h:${hoyIds}|m:${manIds}|p:${adminNotifState.pendingPre}`;
+  return `${dateKey}|h:${hoyIds}|m:${manIds}|p:${adminNotifState.pendingPre}|a:${(adminNotifState.attendanceAlerts || []).map(a => a.id).join(',')}`;
 }
 
 function renderNotifBadge() {
   const btn = document.getElementById('topbar-notif-btn');
   const badge = document.getElementById('topbar-notif-badge');
   if (!btn || !badge) return;
-  const total = adminNotifState.hoy.length + adminNotifState.manana.length + (adminNotifState.pendingPre || 0);
+  const total = adminNotifState.hoy.length + adminNotifState.manana.length + (adminNotifState.pendingPre || 0) + (adminNotifState.attendanceAlerts || []).length;
   adminNotifState.signature = computeNotifSignature();
   let seen = false;
   try {
@@ -2734,6 +2734,10 @@ function renderNotifModalBody() {
   }
 
   const sections = [];
+  if (adminNotifState.attendanceError) sections.push('<p class="notif-empty">No se pudieron cargar los avisos de asistencia. Pulsa actualizar para reintentar.</p>');
+  if (adminNotifState.attendanceAlerts?.length) {
+    sections.push(`<section class="notif-group"><h3 class="notif-group-title">Asistencias con pago pendiente</h3>${adminNotifState.attendanceAlerts.map(a => `<article class="notif-item is-pending"><div class="notif-item-info"><strong>${escapeAdminHtml(a.full_name)}</strong><span class="notif-item-meta">Asistió el ${escapeAdminHtml(a.attendance_date)} · ${Number(a.overdue_days)} días desde el vencimiento${a.sede ? ` · ${escapeAdminHtml(a.sede)}` : ''}</span></div><div class="notif-item-actions"><button type="button" class="btn btn-outline" data-notif-student="${escapeAdminHtml(a.student_id)}">Ver ficha</button><button type="button" class="btn" data-attendance-reviewed="${escapeAdminHtml(a.id)}">Revisado</button></div></article>`).join('')}</section>`);
+  }
   if (adminNotifState.pendingPre > 0) {
     const count = adminNotifState.pendingPre;
     sections.push(`
@@ -2768,22 +2772,25 @@ function renderNotifModalBody() {
   }
 
   if (!sections.length) {
-    container.innerHTML = '<p class="notif-empty">No hay cumpleaños hoy ni mañana, ni solicitudes pendientes.</p>';
+    container.innerHTML = '<p class="notif-empty">No hay avisos pendientes.</p>';
     return;
   }
   container.innerHTML = sections.join('');
 }
 
+let adminNotificationsLoading = false;
 async function refreshAdminNotifications() {
-  if (!window.supabaseClient) return;
+  if (!window.supabaseClient || adminNotificationsLoading) return;
+  adminNotificationsLoading = true;
   try {
-    const [studentsRes, preRes] = await Promise.all([
+    const [studentsRes, preRes, attendanceRes] = await Promise.all([
       window.supabaseClient
         .from('students')
         .select('id, full_name, fecha_nacimiento, parent_phone, sede')
         .eq('is_active', true)
         .not('fecha_nacimiento', 'is', null),
-      window.supabaseClient.rpc('admin_listar_preinscripciones', { p_status: 'pendiente' }).then(r => r, () => ({ data: null, error: true }))
+      window.supabaseClient.rpc('admin_listar_preinscripciones', { p_status: 'pendiente' }).then(r => r, () => ({ data: null, error: true })),
+      window.supabaseClient.rpc('admin_alertas_asistencia').then(r => r, () => ({data:null,error:true}))
     ]);
 
     const limaNow = getAdminLimaParts(new Date());
@@ -2834,6 +2841,8 @@ async function refreshAdminNotifications() {
       }
     }
 
+    adminNotifState.attendanceError = Boolean(attendanceRes?.error);
+    if (!attendanceRes?.error) adminNotifState.attendanceAlerts = Array.isArray(attendanceRes?.data) ? attendanceRes.data : [];
     adminNotifState.hoy = hoy;
     adminNotifState.manana = manana;
     adminNotifState.loaded = true;
@@ -2846,7 +2855,7 @@ async function refreshAdminNotifications() {
     renderNotifBadge();
   } catch (e) {
     console.warn('No se pudieron cargar las notificaciones:', e);
-  }
+  } finally { adminNotificationsLoading = false; }
 }
 
 window.refreshAdminNotifications = refreshAdminNotifications;
@@ -2874,6 +2883,7 @@ function initAdminNotificationsUi() {
 
   btn.addEventListener('click', () => {
     btn.setAttribute('aria-expanded', 'true');
+    if (adminNotifState.loaded) refreshAdminNotifications();
     if (!adminNotifState.loaded) {
       renderNotifModalBody();
       refreshAdminNotifications();
@@ -2900,6 +2910,16 @@ function initAdminNotificationsUi() {
   });
 
   content?.addEventListener('click', (e) => {
+    const reviewed = e.target.closest('[data-attendance-reviewed]');
+    if (reviewed) {
+      reviewed.disabled = true;
+      window.supabaseClient.rpc('admin_revisar_alerta_asistencia', {p_alert_id:reviewed.dataset.attendanceReviewed})
+        .then(async ({error}) => {
+          if (error) throw error;
+          await refreshAdminNotifications();
+        }).catch(() => { reviewed.disabled = false; showToast('No se pudo actualizar el aviso. Intenta de nuevo.'); });
+      return;
+    }
     const icsBtn = e.target.closest('[data-notif-ics]');
     if (icsBtn) {
       const targetId = icsBtn.dataset.notifIcs;
@@ -2961,6 +2981,8 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   requireAdminSession().then(isValid => {
     if (!isValid) return;
+    setInterval(() => { if (document.visibilityState === 'visible') refreshAdminNotifications(); }, 60000);
+    window.addEventListener('focus', refreshAdminNotifications);
     window.adminSedes?.load(true);
     const initialPage = resolveInitialAdminPage();
     if (initialPage !== 'stats') {

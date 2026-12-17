@@ -27,8 +27,10 @@ let modalBioOpen = false;
 let lastBioContext = null;
 
 let asistenciaData = [];
+let rosterLoaded = false;
 let filtroAsist = 'todos';
-let onlyScheduledDay = false;
+let onlyScheduledDay = true;
+const attendanceBusy = new Set();
 let coachDefaultsApplied = false;
 let userTouchedFilters = false;
 let coachDefaultFilterState = { sede: '', horario: '', horariosMulti: [], turno: '', grupo: '' };
@@ -206,6 +208,7 @@ function updateDateBarUI() {
 
 function setSelectedDate(nextISO) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(nextISO || ''))) return;
+    if (nextISO !== getLimaTodayISO()) return;
     if (nextISO === selectedDate) return;
     selectedDate = nextISO;
     updateDateBarUI();
@@ -247,6 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const bioModal = document.getElementById('modal-biometria');
+    bioModal?.addEventListener('cancel', (ev) => {ev.preventDefault(); cerrarBiometria();});
     bioModal?.addEventListener('click', (ev) => {
         if (ev.target === bioModal) cerrarBiometria();
     });
@@ -517,6 +521,9 @@ function addHistory(estado, nombre, { method = 'QR', action = 'Asistencia', stud
 // ── MODO ESCÁNER (ASISTENCIA VS MEDIR) ────────────────────
 function setScanMode(mode) {
     scanMode = mode === 'medir' ? 'medir' : 'asistencia';
+    document.getElementById('roster-mode-label').textContent = scanMode === 'medir' ? 'Mediciones físicas' : 'Lista de hoy';
+    document.getElementById('roster-measure-label').textContent = scanMode === 'medir' ? 'Volver a llamar lista' : 'Abrir mediciones físicas';
+    renderAsistencia();
     const isMedir = scanMode === 'medir';
 
     const btnAsist = document.getElementById('mode-asistencia');
@@ -584,6 +591,7 @@ function isRpcMissingError(error) {
 }
 
 async function callMarcarAsistenciaRpc(studentId, credentialId, fechaISO, source) {
+    if (fechaISO !== getLimaTodayISO()) throw new Error('Solo puedes modificar la lista de hoy.');
     const payload = {
         p_token: token,
         p_student_id: studentId,
@@ -657,12 +665,7 @@ function computeIsDebtor(student) {
     if (!student) return false;
     if (typeof student.debe === 'boolean') return student.debe;
     if (!student.valid_until) return false;
-    const [y, m, d] = String(student.valid_until).split('-');
-    if (!y || !m || !d) return false;
-    const fv = new Date(Number(y), Number(m) - 1, Number(d));
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    return fv < hoy;
+    return String(student.valid_until).slice(0,10) < getLimaTodayISO();
 }
 
 function pauseQrReader() {
@@ -670,7 +673,7 @@ function pauseQrReader() {
 }
 
 function resumeQrReader() {
-    if (cameraPausedByUser || modalBioOpen) return;
+    if (cameraPausedByUser || modalBioOpen || !document.getElementById('tab-scanner')?.classList.contains('active')) return;
     try { qrScanner?.resume(); } catch {}
 }
 
@@ -687,6 +690,7 @@ function toggleCameraPause() {
 
 async function handleScan(decodedText, source = 'qr') {
     if (processing || modalBioOpen) return;
+    if (scanMode === 'asistencia' && !canEditAttendanceToday()) return;
     const code = extractCodeFromScan(decodedText);
     if (!code) return;
 
@@ -811,8 +815,10 @@ function goTab(name, btn) {
     btn?.classList.add('active');
     btn?.setAttribute('aria-selected', 'true');
     if (name === 'asistencia') {
+        pauseQrReader();
         loadAsistencia(selectedDate);
     } else {
+        startCoachScanner();
         resumeQrReader();
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -826,6 +832,12 @@ window.addEventListener('load', () => {
     refreshCoachProfileFromServer();
     loadAsistencia(selectedDate, { silent: true });
 
+});
+
+let coachScannerStarted = false;
+function startCoachScanner() {
+    if (coachScannerStarted) return;
+    coachScannerStarted = true;
     setTimeout(() => {
         const readerEl = document.getElementById('reader');
         if (readerEl && typeof Html5QrcodeScanner === 'function') {
@@ -846,7 +858,7 @@ window.addEventListener('load', () => {
         }
         initNFC({ interactive: false });
     }, 350);
-});
+}
 
 async function refreshCoachProfileFromServer() {
     if (!navigator.onLine || !window.supabaseClient?.rpc) return;
@@ -1216,14 +1228,7 @@ function inferTurno(horario) {
 }
 
 function mapStudentRow(student) {
-    let debe = false;
-    if (student.valid_until) {
-        const [y, m, d] = String(student.valid_until).split('-');
-        const fechaVenc = new Date(Number(y), Number(m) - 1, Number(d));
-        const hoy = new Date();
-        hoy.setHours(0, 0, 0, 0);
-        if (fechaVenc < hoy) debe = true;
-    }
+    const debe = computeIsDebtor(student);
     return {
         id: student.id,
         full_name: student.full_name,
@@ -1246,8 +1251,11 @@ function mapStudentRow(student) {
 }
 
 async function loadAsistencia(fechaISO = selectedDate, { silent = false } = {}) {
+    selectedDate = getLimaTodayISO();
+    fechaISO = selectedDate;
+    updateDateBarUI();
     const listEl = document.getElementById('asistencia-list');
-    if (listEl && !silent) listEl.innerHTML = '<div class="loading-msg">Cargando...</div>';
+    if (listEl && (!silent || !rosterLoaded)) listEl.innerHTML = '<div class="loading-msg">Cargando...</div>';
 
     try {
         let roster = null;
@@ -1279,12 +1287,13 @@ async function loadAsistencia(fechaISO = selectedDate, { silent = false } = {}) 
         }
 
         asistenciaData = (roster || []).map(mapStudentRow);
+        rosterLoaded = true;
         populateAttendanceFilters();
         applyCoachDefaultFilters();
         renderAsistencia();
     } catch (e) {
         console.error(e);
-        if (listEl && !silent) {
+        if (listEl && (!silent || !rosterLoaded)) {
             listEl.innerHTML = '<div class="loading-msg" style="color:var(--red2)">Error al cargar. ¿Hay conexión?</div>';
         }
     }
@@ -1332,10 +1341,10 @@ function onManualFilterInput() {
 
 function resetAsistenciaFilters({ preserveCoachDefaults = false } = {}) {
     filtroAsist = 'todos';
-    onlyScheduledDay = false;
+    onlyScheduledDay = true;
     const chipDia = document.getElementById('chip-dia');
-    chipDia?.classList.remove('is-day-active');
-    chipDia?.setAttribute('aria-pressed', 'false');
+    chipDia?.classList.add('is-day-active');
+    chipDia?.setAttribute('aria-pressed', 'true');
 
     ['filtro-ent-sede', 'filtro-ent-horario', 'filtro-ent-turno', 'filtro-ent-grupo', 'filtro-ent-nombre'].forEach(id => {
         const control = document.getElementById(id);
@@ -1359,6 +1368,7 @@ function setFiltroAsist(filtro, btn) {
     document.querySelectorAll('.asistencia-chips .chip:not(#chip-dia)')
         .forEach(c => c.classList.remove('active'));
     if (btn) btn.classList.add('active');
+    document.querySelectorAll('.asistencia-chips .chip').forEach(c => c.setAttribute('aria-pressed', String(c === btn)));
     renderAsistencia();
 }
 
@@ -1400,7 +1410,7 @@ function formatBioSummary(bio) {
 function renderAsistencia() {
     const listEl = document.getElementById('asistencia-list');
     const statsEl = document.getElementById('asistencia-stats');
-    if (!listEl) return;
+    if (!listEl || !rosterLoaded) return;
 
     const filters = {
         qSede: document.getElementById('filtro-ent-sede')?.value || '',
@@ -1425,76 +1435,82 @@ function renderAsistencia() {
 
     if (statsEl) {
         statsEl.innerHTML = `
-            <div class="stat-pill"><div class="stat-pill-num">${total}</div><div class="stat-pill-label">Total</div></div>
+            <div class="stat-pill"><div class="stat-pill-num">${total}</div><div class="stat-pill-label">En tu lista</div></div>
             <div class="stat-pill"><div class="stat-pill-num green">${presentes}</div><div class="stat-pill-label">Presentes</div></div>
-            <div class="stat-pill"><div class="stat-pill-num red">${ausentes}</div><div class="stat-pill-label">Ausentes</div></div>`;
+            <div class="stat-pill"><div class="stat-pill-num red">${ausentes}</div><div class="stat-pill-label">Por llegar</div></div>`;
     }
 
     updateCoachFilterBanner();
+    renderCoachFilterButtons();
 
     if (!datos.length) {
         listEl.innerHTML = '<div class="loading-msg">Sin alumnos para los filtros seleccionados.</div>';
         return;
     }
 
+    const lastFocus = document.activeElement?.dataset?.attId;
+    renderCoachFilterButtons();
     listEl.innerHTML = `<div class="asistencia-grid">${datos.map(a => {
-        const cls = a.present ? 'presente' : (a.debe ? 'debe' : 'ausente');
-        const emoji = a.present ? '✅' : (a.debe ? '🚫' : '❌');
-        const statusBadge = a.present
-            ? '<span class="alumno-badge badge-presente">PRESENTE</span>'
-            : (a.debe
-                ? '<span class="alumno-badge badge-debe">DEBE</span>'
-                : '<span class="alumno-badge badge-ausente">AUSENTE</span>');
-
-        const hora = a.time
-            ? new Date(a.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            : '';
-        const meta = [a.horario, a.turno, a.sede, a.grupo ? `Grupo ${a.grupo}` : ''].filter(Boolean).join(' · ') + (hora ? ` · ${hora}` : '');
-        const safeName = escapeCoachHtml(a.full_name);
         const safeId = escapeCoachHtml(a.id);
-
-        const trainsToday = doesHorarioTrainOnDate(a.horario, selectedDate);
-        const dayPill = trainsToday ? '<span class="alumno-day-tag">Toca hoy</span>' : '';
-        const bioSummary = formatBioSummary(a.last_bio);
-        const bioPill = bioSummary ? `<span class="alumno-bio-tag">Últ. ${escapeCoachHtml(bioSummary)}</span>` : '';
-
-        const attBtnClass = a.present
-            ? 'att-action is-present'
-            : (a.debe ? 'att-action is-debt' : 'att-action');
-        const attBtnText = a.present ? '✓ Presente' : 'Marcar';
-
-        return `<article class="alumno-card ${cls}">
-            <div class="alumno-avatar">${emoji}</div>
-            <div class="alumno-info">
-                <div class="alumno-nombre">${safeName}</div>
-                <div class="alumno-meta">${escapeCoachHtml(meta)}</div>
-                <div class="alumno-badges-row">${statusBadge}${dayPill}${bioPill}</div>
-            </div>
-            <div class="alumno-actions">
-                <button type="button" class="${attBtnClass}" data-att-id="${safeId}" aria-label="${a.present ? 'Quitar asistencia de ' : 'Marcar asistencia de '}${safeName}">${attBtnText}</button>
-                <button type="button" class="bio-action" data-student-id="${safeId}" data-student-name="${safeName}" aria-label="Medir a ${safeName}">⏱<span>MEDIR</span></button>
-            </div>
+        const safeName = escapeCoachHtml(a.full_name);
+        const meta = [a.grupo ? `Grupo ${a.grupo}` : '', a.sede, a.turno].filter(Boolean).join(' · ');
+        const isMedir = scanMode === 'medir';
+        const hora = a.time ? new Date(a.time).toLocaleTimeString('es-PE', {timeZone:'America/Lima',hour:'2-digit',minute:'2-digit'}) : '';
+        return `<article class="alumno-card ${a.present ? 'presente' : 'pendiente'}">
+            <span class="attendance-mark" aria-hidden="true">${a.present ? '✓' : '○'}</span>
+            <div class="alumno-info"><button class="student-history-link" type="button" data-history-id="${safeId}">${safeName}<span>Racha e historial ›</span></button><div class="alumno-meta">${escapeCoachHtml(meta)}</div>${a.debe ? '<span class="payment-note">Pago por revisar</span>' : ''}${a.pending_sync ? '<span class="payment-note">Pendiente de sincronizar</span>' : ''}</div>
+            <button type="button" class="${isMedir ? 'bio-action' : 'att-action'} ${a.present ? 'is-present' : ''}" ${isMedir ? 'data-measure-id' : 'data-att-id'}="${safeId}" ${attendanceBusy.has(String(a.id)) ? 'disabled' : ''} aria-label="${isMedir ? 'Medir a ' : a.present ? 'Quitar asistencia de ' : 'Marcar asistencia de '}${safeName}" ${!isMedir ? `aria-pressed="${a.present}"` : ''}>${isMedir ? '↔ Medir' : a.present ? `✓ Presente${hora ? `<small>${hora}</small>` : ''}` : 'Marcar'}</button>
         </article>`;
     }).join('')}</div>`;
+    listEl.querySelectorAll('[data-att-id]').forEach(button => button.addEventListener('click', () => {
+        const student = asistenciaData.find(s => String(s.id) === button.dataset.attId);
+        if (student) student.present ? solicitarQuitarAsistencia(student.id) : marcarAsistenciaManual(student.id);
+    }));
+    listEl.querySelectorAll('[data-history-id]').forEach(button => button.addEventListener('click', () => abrirHistorialAsistencia(button.dataset.historyId)));
+    listEl.querySelectorAll('[data-measure-id]').forEach(button => button.addEventListener('click', () => {
+        const student = asistenciaData.find(s => String(s.id) === button.dataset.measureId);
+        if (student) abrirBiometria(student.id, student.full_name, student);
+    }));
+    if (lastFocus) [...listEl.querySelectorAll('[data-att-id]')].find(b => b.dataset.attId === lastFocus)?.focus({preventScroll:true});
+}
 
-    listEl.querySelectorAll('.att-action').forEach(button => {
-        button.addEventListener('click', () => {
-            const student = asistenciaData.find(s => String(s.id) === String(button.dataset.attId));
-            if (!student) return;
-            if (student.present) {
-                quitarAsistenciaManual(student.id);
-            } else {
-                marcarAsistenciaManual(student.id);
-            }
-        });
-    });
+function renderCoachFilterButtons() {
+    const container = document.getElementById('coach-filter-buttons');
+    if (!container) return;
+    container.innerHTML = ['sede', 'horario', 'turno', 'grupo'].map(key => {
+        const select = document.getElementById('filtro-ent-' + key);
+        if (!select || select.options.length < 2) return '';
+        return `<fieldset><legend>${({sede:'Sede',horario:'Días',turno:'Turno',grupo:'Grupo'})[key]}</legend><div>${[...select.options].map(o => `<button type="button" class="chip ${o.value === select.value ? 'active' : ''}" aria-pressed="${o.value === select.value}" data-filter-key="${key}" data-filter-value="${escapeCoachHtml(o.value)}">${escapeCoachHtml(o.text)}</button>`).join('')}</div></fieldset>`;
+    }).join('');
+    container.querySelectorAll('[data-filter-key]').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('filtro-ent-' + btn.dataset.filterKey).value = btn.dataset.filterValue;
+        onManualFilterChange();
+    }));
+    document.getElementById('filter-summary').textContent = ['sede','horario','turno','grupo'].map(k => {
+        const select = document.getElementById('filtro-ent-' + k);
+        return select?.value ? select.selectedOptions[0]?.textContent : '';
+    }).filter(Boolean).join(' · ');
+}
 
-    listEl.querySelectorAll('.bio-action').forEach(button => {
-        button.addEventListener('click', () => {
-            const student = asistenciaData.find(s => String(s.id) === String(button.dataset.studentId));
-            abrirBiometria(button.dataset.studentId, button.dataset.studentName, student || null);
-        });
-    });
+let historyRequest = 0;
+async function abrirHistorialAsistencia(studentId) {
+    const student = asistenciaData.find(s => String(s.id) === String(studentId));
+    if (!student) return;
+    const dialog = document.getElementById('attendance-history');
+    const content = document.getElementById('attendance-history-content');
+    document.getElementById('history-student-name').textContent = student.full_name;
+    content.innerHTML = '<p class="loading-msg">Cargando asistencias…</p>';
+    if (!dialog.open) dialog.showModal();
+    const request = ++historyRequest;
+    try {
+        const {data,error} = await window.supabaseClient.rpc('entrenador_historial_asistencia', {p_token:token,p_student_id:student.id});
+        if (error) throw error;
+        if (request !== historyRequest || !dialog.open) return;
+        const sessions = data.sessions || [];
+        content.innerHTML = `<div class="streak-summary"><strong>${data.streak ?? '—'}</strong><span>asistencias seguidas</span></div><p class="history-explainer">Racha según su horario actual, desde su primera asistencia registrada (últimos 12 meses). Hoy no interrumpe la racha mientras la sesión está pendiente.</p><h3>Últimas sesiones</h3><ol class="session-history">${sessions.map(s => `<li><time>${escapeCoachHtml(formatDateBanner(s.date))}</time><span class="${s.present ? 'history-present' : ''}">${s.present ? '✓ Presente' : s.date === getLimaTodayISO() ? 'Por llegar' : 'Sin registro'}</span></li>`).join('') || '<li>Aún no hay asistencias registradas.</li>'}</ol><p class="history-explainer">El historial es de consulta. Solo puedes corregir la asistencia de hoy.</p>`;
+    } catch {
+        if (request === historyRequest) content.innerHTML = '<p class="loading-msg">No se pudo cargar el historial. Revisa tu conexión y vuelve a abrirlo.</p>';
+    }
 }
 
 function markLocalStudentAttendance(studentId, present, time = null, source = null) {
@@ -1508,68 +1524,56 @@ function markLocalStudentAttendance(studentId, present, time = null, source = nu
     }
 }
 
-async function marcarAsistenciaManual(studentId) {
-    const student = asistenciaData.find(s => String(s.id) === String(studentId));
-    if (!student) return;
-
-    if (student.debe) {
-        const ok = confirm(`${student.full_name} figura con mensualidad vencida. ¿Marcar asistencia de todas formas?`);
-        if (!ok) return;
-    }
-
-    if (!navigator.onLine) {
-        if (selectedDate !== getLimaTodayISO()) {
-            showCoachToast('Necesitas conexión para marcar asistencia en otra fecha.', 'error');
-            return;
-        }
-        queueScan(student.id);
-        markLocalStudentAttendance(student.id, true, new Date().toISOString(), 'manual');
-        playSuccess();
-        showCoachToast(`${student.full_name} marcado offline (en cola).`, 'success');
-        return;
-    }
-
-    try {
-        const res = await callMarcarAsistenciaRpc(student.id, null, selectedDate, 'manual');
-        markLocalStudentAttendance(student.id, true, res.time || new Date().toISOString(), 'manual');
-        playSuccess();
-        showCoachToast(
-            res.status === 'duplicado'
-                ? `${student.full_name} ya tenía asistencia en esta fecha.`
-                : `Asistencia marcada: ${student.full_name}`,
-            'success'
-        );
-    } catch (e) {
-        console.error(e);
-        showCoachToast('No se pudo marcar: ' + (e.message || 'error de conexión.'), 'error');
-    }
+function canEditAttendanceToday() {
+    if (selectedDate === getLimaTodayISO()) return true;
+    showCoachToast('Cambió el día. Actualiza la lista para continuar.', 'error');
+    return false;
 }
 
+async function marcarAsistenciaManual(studentId) {
+    const student = asistenciaData.find(s => String(s.id) === String(studentId));
+    const key = String(studentId);
+    if (!student || student.present || attendanceBusy.has(key) || !canEditAttendanceToday()) return;
+    // Manual attendance needs a server confirmation so the admin alert is never lost.
+    if (!navigator.onLine) { showCoachToast('Conéctate para confirmar la asistencia manual y el aviso de pago.', 'error'); return; }
+    attendanceBusy.add(key);
+    renderAsistencia();
+    try {
+        const res = await callMarcarAsistenciaRpc(student.id, null, selectedDate, 'manual');
+        student.pending_sync = false;
+        markLocalStudentAttendance(student.id, true, res.time, 'manual');
+        showCoachToast(res.admin_notified ? '✓ Presente · aviso de pago enviado al administrador.' : '✓ Asistencia guardada.', 'success');
+    } catch (e) { showCoachToast('No se pudo marcar: ' + (e.message || 'Revisa la conexión.'), 'error'); }
+    finally { attendanceBusy.delete(key); renderAsistencia(); }
+}
+
+let undoStudentId = null;
+function solicitarQuitarAsistencia(studentId) {
+    const student = asistenciaData.find(s => String(s.id) === String(studentId));
+    if (!student || !canEditAttendanceToday()) return;
+    undoStudentId = student.id;
+    document.getElementById('undo-student-name').textContent = student.full_name;
+    document.getElementById('attendance-undo').showModal();
+}
+function confirmarQuitarAsistencia() {
+    document.getElementById('attendance-undo').close();
+    const id = undoStudentId;
+    undoStudentId = null;
+    if (id) quitarAsistenciaManual(id);
+}
 async function quitarAsistenciaManual(studentId) {
     const student = asistenciaData.find(s => String(s.id) === String(studentId));
-    if (!student) return;
-
-    if (!confirm(`¿Quitar la asistencia de ${student.full_name} (${formatDateBanner(selectedDate)})?`)) return;
-
+    const key = String(studentId);
+    if (!student || attendanceBusy.has(key) || !canEditAttendanceToday()) return;
+    attendanceBusy.add(key);
+    renderAsistencia();
     try {
-        const { error } = await window.supabaseClient.rpc('entrenador_quitar_asistencia', {
-            p_token: token,
-            p_student_id: student.id,
-            p_fecha: selectedDate
-        });
-        if (error) {
-            if (isRpcMissingError(error)) {
-                showCoachToast('Falta aplicar la migración SQL 20261217_entrenador_panel_v2.sql para quitar asistencias.', 'error');
-                return;
-            }
-            throw error;
-        }
-        markLocalStudentAttendance(student.id, false, null, null);
-        showCoachToast(`Asistencia retirada: ${student.full_name}`, '');
-    } catch (e) {
-        console.error(e);
-        showCoachToast('No se pudo quitar la asistencia: ' + (e.message || 'error de conexión.'), 'error');
-    }
+        const {error} = await window.supabaseClient.rpc('entrenador_quitar_asistencia', {p_token:token,p_student_id:student.id,p_fecha:selectedDate});
+        if (error) throw error;
+        markLocalStudentAttendance(student.id, false);
+        showCoachToast('Asistencia de hoy retirada.');
+    } catch (e) { showCoachToast('No se pudo quitar: ' + (e.message || 'Revisa la conexión.'), 'error'); }
+    finally { attendanceBusy.delete(key); renderAsistencia(); }
 }
 
 // ── MODAL DE BIOMETRÍA ────────────────────────────────────
@@ -1612,6 +1616,7 @@ function abrirBiometria(id, nombre, studentObj = null, context = null) {
 
     modalBioOpen = true;
     pauseQrReader();
+    if (!modal.open) modal.showModal();
     modal.classList.add('show');
     setTimeout(() => document.getElementById('bio-talla')?.focus(), 60);
 }
@@ -1619,6 +1624,7 @@ function abrirBiometria(id, nombre, studentObj = null, context = null) {
 function cerrarBiometria() {
     const modal = document.getElementById('modal-biometria');
     modal?.classList.remove('show');
+    if (modal?.open) modal.close();
     modalBioOpen = false;
     lastBioContext = null;
     processing = false;
