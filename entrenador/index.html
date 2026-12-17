@@ -13,12 +13,12 @@
     <meta name="apple-mobile-web-app-title" content="JR Entrenador">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
-    <link rel="stylesheet" href="../css/entrenador.css?v=20260905">
+    <link rel="stylesheet" href="../css/entrenador.css?v=20261217a">
     <link rel="icon" href="../img/escudo.png" type="image/png">
     <script src="../js/lib/supabase-2.115.0.js"></script>
     <script src="../js/supabaseClient.js"></script>
     <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
-  <link rel="stylesheet" href="../css/tailwind.css">
+    <link rel="stylesheet" href="../css/tailwind.css">
 </head>
 
 <body>
@@ -27,7 +27,7 @@
     <header class="topbar">
         <a href="../" class="topbar-brand" aria-label="Volver al inicio de JR Stars">
             <div class="topbar-logo-circle">
-                <img src="../img/escudo.png" alt="Escudo JR Stars" class="logo-escudo" width="400" height="400" onerror="this.style.display='none'">
+                <img src="../img/escudo-128.webp" alt="Escudo JR Stars" class="logo-escudo" width="40" height="40" onerror="this.style.display='none'">
             </div>
             <span class="topbar-name">JR <span>STARS</span><small>CUERPO TÉCNICO</small></span>
         </a>
@@ -35,7 +35,7 @@
             <span class="offline-badge" id="offline-badge" role="status" aria-live="polite"></span>
             <div class="coach-profile">
                 <div class="coach-profile-copy">
-                    <span>ENTRENADOR JR STARS</span>
+                    <span id="coach-assignment">ENTRENADOR JR STARS</span>
                     <strong id="coach-email">Profe</strong>
                 </div>
                 <div class="coach-avatar" id="coach-avatar" aria-hidden="true">P</div>
@@ -55,32 +55,66 @@
     <!-- CONTENIDO PRINCIPAL -->
     <main class="coach-layout">
 
+        <!-- BARRA COMPARTIDA DE DÍA / SESIÓN -->
+        <section class="coach-date-bar" aria-label="Día de sesión">
+            <button type="button" class="date-step-btn" id="btn-date-prev" aria-label="Día anterior">‹</button>
+            <label class="coach-date-picker" for="coach-date">
+                <span class="coach-date-kicker">SESIÓN DEL DÍA</span>
+                <span class="coach-date-main">
+                    <strong id="coach-date-label">Hoy</strong>
+                    <span class="coach-day-schedule" id="coach-day-schedule" hidden></span>
+                </span>
+                <input type="date" id="coach-date" aria-label="Seleccionar fecha de asistencia y control">
+            </label>
+            <button type="button" class="date-step-btn" id="btn-date-next" aria-label="Día siguiente">›</button>
+            <button type="button" class="date-today-btn" id="btn-date-today" hidden>Hoy</button>
+        </section>
+
         <!-- ── TAB: SCANNER ── -->
         <section class="tab-page active" id="tab-scanner">
             <header class="page-header">
                 <div>
-                    <span class="section-kicker">CONTROL DE INGRESO</span>
-                    <h2 class="page-title">ESCANEA. <span>CONFIRMA.</span></h2>
-                    <p class="page-subtitle">La asistencia se registra al instante y queda en cola si pierdes conexión.</p>
+                    <span class="section-kicker">CONTROL DE CANCHA · QR / NFC</span>
+                    <h1 class="page-title">ESCANEA. <span id="scanner-title-accent">CONFIRMA.</span></h1>
+                    <p class="page-subtitle" id="scanner-subtitle">Elige si deseas registrar asistencia del día o abrir el control físico (talla, peso y sprint) al leer QR o NFC.</p>
                 </div>
-                <div class="nfc-badge" id="nfc-badge"><i></i> NFC</div>
+                <button type="button" class="nfc-badge" id="nfc-badge" aria-live="polite"><i></i> <span>NFC</span></button>
             </header>
 
+            <div class="scan-mode-switch" role="tablist" aria-label="Acción al escanear QR o NFC">
+                <button type="button" class="scan-mode-btn active" id="mode-asistencia" role="tab" aria-selected="true" onclick="setScanMode('asistencia')">
+                    <strong>Asistencia</strong>
+                    <span>Marca llegada del día</span>
+                </button>
+                <button type="button" class="scan-mode-btn" id="mode-medir" role="tab" aria-selected="false" onclick="setScanMode('medir')">
+                    <strong>Medir física</strong>
+                    <span>Abre talla, peso y sprint</span>
+                </button>
+            </div>
+
+            <div class="scan-date-banner" id="scan-date-banner" hidden role="status"></div>
+
             <article class="scanner-wrap">
-                <div class="scanner-box">
+                <div class="scanner-box" id="scanner-box">
                     <div class="scanner-box-head">
-                        <div><span class="scanner-live-dot"></span><strong>CÁMARA ACTIVA</strong></div>
-                        <small>QR / CREDENCIAL</small>
+                        <div><span class="scanner-live-dot" id="scanner-mode-dot"></span><strong id="scanner-mode-label">MODO ASISTENCIA · CÁMARA ACTIVA</strong></div>
+                        <button type="button" class="scanner-cam-toggle" id="btn-camera-toggle">Pausar cámara</button>
                     </div>
                     <div id="reader"></div>
-                    <p class="scan-hint">Acerca el QR o medallón NFC del alumno</p>
+                    <p class="scan-hint" id="scan-hint">Acerca el QR o medallón NFC del alumno para marcar asistencia</p>
+
+                    <form class="nfc-usb-row" id="scan-manual-form" autocomplete="off">
+                        <label class="sr-only" for="scan-manual-code">Código QR, lector NFC USB o DNI</label>
+                        <input type="text" id="scan-manual-code" class="input-jr" placeholder="Lector NFC USB, código QR, STU- o DNI">
+                        <button type="submit" class="btn" id="btn-scan-manual">Leer</button>
+                    </form>
                 </div>
                 <aside class="scan-history-panel">
                     <div class="history-heading">
                         <div><span>ACTIVIDAD</span><h3 class="history-title">ÚLTIMOS REGISTROS</h3></div>
-                        <span class="history-today">HOY</span>
+                        <span class="history-today" id="history-date-pill">HOY</span>
                     </div>
-                    <ul id="scan-history"><li class="history-empty">Los próximos ingresos aparecerán aquí.</li></ul>
+                    <ul id="scan-history"><li class="history-empty">Los próximos ingresos o mediciones aparecerán aquí.</li></ul>
                 </aside>
             </article>
         </section>
@@ -89,29 +123,45 @@
         <section class="tab-page" id="tab-asistencia">
             <header class="page-header">
                 <div>
-                    <span class="section-kicker">TU EQUIPO HOY</span>
-                    <h2 class="page-title">CONTROL DE <span>ASISTENCIA</span></h2>
-                    <p class="page-subtitle">Revisa quién llegó y registra sus controles físicos sin perder tiempo.</p>
+                    <span class="section-kicker">LISTA MANUAL Y MEDICIÓN</span>
+                    <h2 class="page-title">CONTROL DE <span>EQUIPO</span></h2>
+                    <p class="page-subtitle">Marca o quita asistencia manual según la fecha y registra talla, peso y sprint de cada alumno.</p>
                 </div>
                 <button type="button" class="btn btn-outline btn-refresh" onclick="loadAsistencia()" aria-label="Actualizar asistencia"><span aria-hidden="true">↻</span> Actualizar</button>
             </header>
 
+            <div class="coach-auto-filter-banner" id="coach-auto-filter-banner" hidden>
+                <span class="coach-auto-filter-text" id="coach-auto-filter-text"></span>
+                <div class="coach-auto-filter-actions">
+                    <button type="button" class="coach-banner-btn" id="btn-banner-my-filter" onclick="applyCoachDefaultFilters({ force: true })">Mi filtro</button>
+                    <button type="button" class="coach-banner-btn coach-banner-btn--ghost" id="btn-banner-show-all" onclick="resetAsistenciaFilters({ preserveCoachDefaults: false })">Ver todos</button>
+                </div>
+            </div>
+
             <div class="asistencia-stats" id="asistencia-stats"></div>
 
             <section class="attendance-tools" aria-label="Buscar y filtrar jugadores">
-                <div class="attendance-tools-head"><strong>ENCUENTRA A TU GRUPO</strong><button type="button" onclick="resetAsistenciaFilters()">Limpiar filtros</button></div>
+                <div class="attendance-tools-head">
+                    <strong>ENCUENTRA A TU GRUPO</strong>
+                    <div class="attendance-tools-actions">
+                        <button type="button" class="tools-link-btn" id="btn-apply-coach-defaults" hidden onclick="applyCoachDefaultFilters({ force: true })">Mi filtro</button>
+                        <button type="button" class="tools-link-btn tools-link-btn--danger" onclick="resetAsistenciaFilters({ preserveCoachDefaults: false })">Limpiar filtros</button>
+                    </div>
+                </div>
                 <nav class="asistencia-filtros asistencia-chips" aria-label="Filtrar asistencia por estado">
                     <button type="button" class="chip active" id="chip-todos" onclick="setFiltroAsist('todos', this)">Todos</button>
+                    <button type="button" class="chip" id="chip-dia" aria-pressed="false" onclick="toggleFiltroDia()">Entrenan hoy</button>
                     <button type="button" class="chip" id="chip-presentes" onclick="setFiltroAsist('presentes', this)">Presentes</button>
                     <button type="button" class="chip" id="chip-ausentes" onclick="setFiltroAsist('ausentes', this)">Ausentes</button>
                     <button type="button" class="chip chip-rojo" id="chip-deudores" onclick="setFiltroAsist('deudores', this)">Deben</button>
                 </nav>
 
                 <nav class="asistencia-filtros asistencia-controls" aria-label="Filtros de jugadores">
-                    <div class="filter-field"><label for="filtro-ent-nombre">Jugador</label><input type="search" id="filtro-ent-nombre" aria-label="Buscar jugador por nombre, código o DNI" class="input-jr input-search" placeholder="Nombre, código o DNI" oninput="renderAsistencia()"></div>
-                    <div class="filter-field"><label for="filtro-ent-turno">Turno</label><select id="filtro-ent-turno" aria-label="Filtrar por turno" class="input-jr select-jr select-filter" onchange="renderAsistencia()"><option value="">Todos</option></select></div>
-                    <div class="filter-field"><label for="filtro-ent-sede">Sede</label><select id="filtro-ent-sede" aria-label="Filtrar por sede" class="input-jr select-jr select-filter" onchange="renderAsistencia()"><option value="">Todas</option></select></div>
-                    <div class="filter-field"><label for="filtro-ent-grupo">Grupo</label><select id="filtro-ent-grupo" aria-label="Filtrar por grupo" class="input-jr select-jr select-filter" onchange="renderAsistencia()"><option value="">Todos</option></select></div>
+                    <div class="filter-field filter-field--search"><label for="filtro-ent-nombre">Jugador</label><input type="search" id="filtro-ent-nombre" aria-label="Buscar jugador por nombre, código o DNI" class="input-jr input-search" placeholder="Nombre, código o DNI" oninput="onManualFilterInput()"></div>
+                    <div class="filter-field"><label for="filtro-ent-sede">Sede</label><select id="filtro-ent-sede" aria-label="Filtrar por sede" class="input-jr select-jr select-filter" onchange="onManualFilterChange()"><option value="">Todas</option></select></div>
+                    <div class="filter-field"><label for="filtro-ent-horario">Horario</label><select id="filtro-ent-horario" aria-label="Filtrar por horario" class="input-jr select-jr select-filter" onchange="onManualFilterChange()"><option value="">Todos</option></select></div>
+                    <div class="filter-field"><label for="filtro-ent-turno">Turno</label><select id="filtro-ent-turno" aria-label="Filtrar por turno" class="input-jr select-jr select-filter" onchange="onManualFilterChange()"><option value="">Todos</option></select></div>
+                    <div class="filter-field"><label for="filtro-ent-grupo">Grupo</label><select id="filtro-ent-grupo" aria-label="Filtrar por grupo" class="input-jr select-jr select-filter" onchange="onManualFilterChange()"><option value="">Todos</option></select></div>
                 </nav>
             </section>
 
@@ -122,40 +172,52 @@
     </main>
 
     <!-- MODAL DE BIOMETRÍA -->
-    <div id="modal-biometria" class="flash-overlay modal-brutal-overlay">
+    <div id="modal-biometria" class="flash-overlay modal-brutal-overlay" role="dialog" aria-modal="true" aria-labelledby="bio-student-name">
         <article class="modal-brutal-box">
-            <button onclick="document.getElementById('modal-biometria').classList.remove('show')" class="btn-close">✕</button>
+            <button type="button" id="btn-close-bio" onclick="cerrarBiometria()" class="btn-close" aria-label="Cerrar control físico">✕</button>
             <h2 class="modal-title" id="bio-student-name">ALUMNO</h2>
-            <p class="modal-subtitle">Registrar Pruebas Físicas</p>
+            <p class="modal-subtitle" id="bio-student-meta">Registrar Pruebas Físicas</p>
+
+            <div class="bio-last-record" id="bio-last-record" hidden></div>
 
             <input type="hidden" id="bio-student-id">
 
-            <label class="brutal-label" for="bio-talla">Estatura (m)</label>
-            <input type="number" step="0.01" id="bio-talla" class="input-jr input-brutal">
+            <label class="brutal-label" for="bio-fecha">Periodo / Mes</label>
+            <input type="text" id="bio-fecha" class="input-jr input-brutal" placeholder="Ej. Dic 2026" maxlength="24">
 
-            <label class="brutal-label" for="bio-peso">Peso (kg)</label>
-            <input type="number" step="0.1" id="bio-peso" class="input-jr input-brutal">
+            <div class="bio-fields-grid">
+                <div>
+                    <label class="brutal-label" for="bio-talla">Estatura (m)</label>
+                    <input type="number" step="0.01" min="0.50" max="2.50" inputmode="decimal" id="bio-talla" class="input-jr input-brutal" placeholder="Ej. 1.45">
+                </div>
+                <div>
+                    <label class="brutal-label" for="bio-peso">Peso (kg)</label>
+                    <input type="number" step="0.1" min="10" max="200" inputmode="decimal" id="bio-peso" class="input-jr input-brutal" placeholder="Ej. 38.5">
+                </div>
+            </div>
 
             <label class="brutal-label" for="bio-sprint">Sprint 20m (Segundos)</label>
-            <input type="number" step="0.01" id="bio-sprint" class="input-jr input-brutal">
+            <input type="number" step="0.01" min="1" max="60" inputmode="decimal" id="bio-sprint" class="input-jr input-brutal" placeholder="Ej. 3.85">
 
-            <button class="btn-gold" onclick="guardarBiometria()">GUARDAR REGISTRO</button>
+            <p class="bio-hint" id="bio-hint">Puedes guardar una, dos o las tres mediciones.</p>
+
+            <button type="button" class="btn-gold" id="btn-save-bio" onclick="guardarBiometria()">GUARDAR MEDICIÓN</button>
         </article>
     </div>
 
     <!-- NAV INFERIOR -->
     <nav class="bottom-nav">
         <button type="button" class="bnav-btn active" id="bnav-scanner" onclick="goTab('scanner', this)" aria-selected="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h8v8H8z"/></svg><span class="bnav-label">Escanear</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h8v8H8z"/></svg><span class="bnav-label">QR / NFC</span>
         </button>
         <button type="button" class="bnav-btn" id="bnav-asistencia" onclick="goTab('asistencia', this)" aria-selected="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5zM8 4V2M16 4V2"/></svg><span class="bnav-label">Mi equipo</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4M5 4h14v16H5zM8 4V2M16 4V2"/></svg><span class="bnav-label">Lista / Medir</span>
         </button>
     </nav>
 
     <div class="coach-toast" id="coach-toast" role="status" aria-live="polite"></div>
 
-    <script src="../js/entrenador.js?v=20261029a"></script>
+    <script src="../js/entrenador.js?v=20261217a"></script>
 </body>
 
 </html>

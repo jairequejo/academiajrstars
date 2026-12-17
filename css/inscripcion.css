@@ -3,7 +3,7 @@
 .alumnos-description { margin-top: 0.35rem; color: #334155; font-size: 0.95rem; font-weight: 500; }
 #abrir-inscripcion { display: inline-flex; gap: 0.6rem; min-height: 52px; background: #da1212; color: #fff; border-color: #da1212 !important; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 1rem !important; font-weight: 800 !important; }
 #abrir-inscripcion:hover { background: #b90f0f; border-color: #b90f0f !important; }
-body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
+html.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 
 .inscripcion-dialog {
   position: relative;
@@ -1371,8 +1371,7 @@ body.inscripcion-open { overflow: hidden; overscroll-behavior: none; }
 }
 
 /* Bloqueo total de pantalla completa al tomar foto */
-html.is-foto-fullscreen-lock,
-html.is-foto-fullscreen-lock body {
+html.is-foto-fullscreen-lock {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }

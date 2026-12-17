@@ -71,12 +71,29 @@ function normalizeAdminSearch(value) {
 }
 
 // ── SIDEBAR MOBILE ────────────────────────────────────
+function syncAdminScrollLock() {
+  const sidebarOpen = Boolean(document.getElementById('sidebar')?.classList.contains('open'));
+  const editModal = document.getElementById('modal-editar-alumno');
+  const editOpen = Boolean(editModal && !editModal.classList.contains('hidden'));
+  document.documentElement.classList.toggle('admin-scroll-lock', sidebarOpen || editOpen);
+  if (document.body.style.overflow) document.body.style.overflow = '';
+}
+
+function syncAdminTopbarHeight() {
+  const topbar = document.querySelector('.topbar');
+  if (!topbar) return;
+  const height = Math.ceil(topbar.getBoundingClientRect().height);
+  if (height > 0) {
+    document.documentElement.style.setProperty('--admin-topbar-h', `${height}px`);
+  }
+}
+
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
   sidebar.classList.toggle('open');
   overlay.classList.toggle('visible');
-  document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+  syncAdminScrollLock();
 }
 
 function closeSidebar() {
@@ -84,7 +101,7 @@ function closeSidebar() {
   const overlay = document.getElementById('sidebar-overlay');
   sidebar.classList.remove('open');
   overlay.classList.remove('visible');
-  document.body.style.overflow = '';
+  syncAdminScrollLock();
 }
 
 // ── NAVEGACIÓN ────────────────────────────────────────
@@ -101,6 +118,7 @@ function goTo(page, ev) {
 
   paginaActual = targetPage;
   if (document.body) document.body.dataset.adminPage = targetPage;
+  syncAdminTopbarHeight();
   try { sessionStorage.setItem(ADMIN_LAST_PAGE_KEY, targetPage); } catch {}
   try { localStorage.setItem(ADMIN_LAST_PAGE_KEY, targetPage); } catch {}
   const nextHash = targetPage === 'stats' ? '' : `#${targetPage}`;
@@ -1331,12 +1349,12 @@ async function abrirModalEdicion(student_id) {
   window.adminAlumnoUI.actualizarEstado(a);
   window.adminAlumnoUI.cargarFotoEdicion?.(a);
   document.getElementById('modal-editar-alumno').classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
+  syncAdminScrollLock();
 }
 
 function cerrarModalEdicion() {
   document.getElementById('modal-editar-alumno').classList.add('hidden');
-  document.body.style.overflow = '';
+  syncAdminScrollLock();
   window.adminAlumnoUI?.limpiarFotoEdicion?.();
 }
 
@@ -2935,6 +2953,12 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('DOMContentLoaded', () => {
   initAdminNotificationsUi();
   updateInicioHeader();
+  syncAdminTopbarHeight();
+  window.addEventListener('resize', syncAdminTopbarHeight, { passive: true });
+  const topbarEl = document.querySelector('.topbar');
+  if (typeof ResizeObserver === 'function' && topbarEl) {
+    new ResizeObserver(syncAdminTopbarHeight).observe(topbarEl);
+  }
   requireAdminSession().then(isValid => {
     if (!isValid) return;
     window.adminSedes?.load(true);

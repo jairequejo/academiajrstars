@@ -175,7 +175,7 @@ function uniformErrorMessage(error) {
 function openUniformModal({ focusSearch = true } = {}) {
     const modal = document.getElementById('uniform-modal');
     if (!modal) return;
-    document.body.classList.add('uniform-modal-open');
+    document.documentElement.classList.add('uniform-modal-open');
     const editWrap = document.getElementById('uniform-edit-status-wrap');
     if (editWrap) editWrap.hidden = !uniformEditingOrder;
 
@@ -199,7 +199,7 @@ function closeUniformModal({ reset = true } = {}) {
         if (modal.open && typeof modal.close === 'function') modal.close();
         else modal.removeAttribute('open');
     }
-    document.body.classList.remove('uniform-modal-open');
+    document.documentElement.classList.remove('uniform-modal-open');
     if (reset) resetUniformForm();
 }
 

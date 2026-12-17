@@ -12,7 +12,7 @@
 //      de scanner o admin.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = '20261029d';
+const SW_VERSION = '20261217a';
 const CACHE_PREFIX = 'jr-entrenador-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -21,6 +21,7 @@ const assetUrl = path => new URL(path, self.location.href).href;
 const APP_SHELL = [
   './',
   './index.html',
+  './login',
   './login.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -28,10 +29,10 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-48.png',
-  '../css/entrenador.css?v=20260905',
+  '../css/entrenador.css?v=20261217a',
   '../css/login.css',
-  '../js/entrenador.js?v=20261029a',
-  '../js/login.js?v=20261029a',
+  '../js/entrenador.js?v=20261217a',
+  '../js/login.js?v=20261217a',
   '../js/supabaseClient.js',
   '../js/sync-worker.js',
   '../js/lib/supabase-2.115.0.js',

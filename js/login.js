@@ -3,6 +3,7 @@
 
 const TOKEN_KEY = 'jr_entrenador_token';
 const NAME_KEY = 'jr_entrenador_nombre';
+const PROFILE_KEY = 'jr_entrenador_profile';
 
 // ── PWA: registrar y mantener actualizado el service worker ────────────────
 if ('serviceWorker' in navigator) {
@@ -84,13 +85,24 @@ async function init() {
             // Token inválido o revocado
             localStorage.removeItem(TOKEN_KEY);
             localStorage.removeItem(NAME_KEY);
+            localStorage.removeItem(PROFILE_KEY);
             return showNoAccess();
         }
 
         // Acceso permitido
-        sessionStorage.setItem('jr_nombre', data.nombre || '');
-        localStorage.setItem(NAME_KEY, data.nombre || '');
-        document.getElementById('status-msg').textContent = `¡Hola, ${data.nombre}! Abriendo scanner...`;
+        const fullName = [data.nombre, data.apellidos].filter(Boolean).join(' ').trim() || data.nombre || '';
+        sessionStorage.setItem('jr_nombre', fullName);
+        localStorage.setItem(NAME_KEY, fullName);
+        try {
+            localStorage.setItem(PROFILE_KEY, JSON.stringify({
+                id: data.id || null,
+                nombre: data.nombre || '',
+                apellidos: data.apellidos || '',
+                sede: data.sede || '',
+                horarios: data.horarios || ''
+            }));
+        } catch {}
+        document.getElementById('status-msg').textContent = `¡Hola, ${data.nombre || fullName}! Abriendo panel...`;
         setTimeout(() => { window.location.href = './'; }, 600);
 
     } catch (e) {

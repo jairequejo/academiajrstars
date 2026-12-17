@@ -1,5 +1,5 @@
 /* Uniformes — flujo claro: botón Nuevo pedido en modal + paneles por etapa + lote mínimo 6. */
-body.uniform-modal-open { overflow: hidden; }
+html.uniform-modal-open { overflow: hidden; overscroll-behavior: none; }
 .uniform-shell { width: 100%; max-width: 1240px; margin: 0 auto; color: #17171a; }
 
 .uniform-hero {

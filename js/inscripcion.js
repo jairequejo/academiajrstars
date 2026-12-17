@@ -1200,7 +1200,7 @@
     showFormView();
     restoreDraftIfPresent();
     dialog.showModal();
-    document.body.classList.add('inscripcion-open');
+    document.documentElement.classList.add('inscripcion-open');
     syncMobileViewport();
     window.inscripcionCatalogo?.load().then(() => {
       const plan = document.getElementById('a-promocion');
@@ -1259,7 +1259,7 @@
     step = 0;
     maxReachedStep = panels.length - 1;
     dialog.showModal();
-    document.body.classList.add('inscripcion-open');
+    document.documentElement.classList.add('inscripcion-open');
     syncMobileViewport();
 
     Promise.allSettled([
@@ -1367,7 +1367,8 @@
   dialog.addEventListener('cancel', (event) => attemptCloseDialog(event));
   dialog.addEventListener('close', () => {
     window.clearTimeout(keyboardScrollTimer);
-    document.body.classList.remove('inscripcion-open', 'is-keyboard-open');
+    document.documentElement.classList.remove('inscripcion-open');
+    document.body.classList.remove('is-keyboard-open');
     dialog.classList.remove('is-keyboard-open', 'is-scrolled');
     dialog.style.removeProperty('--inscripcion-vh');
     if (closeConfirm) closeConfirm.hidden = true;

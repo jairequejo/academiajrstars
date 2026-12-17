@@ -26,6 +26,7 @@
   --admin-sidebar-bg: #111111;
   --admin-topbar-bg: #000000;
   --admin-content-bg: #ffffff;
+  --admin-topbar-h: 65px;
 }
 
 html[data-font-scale="large"] { font-size: 18px; }
@@ -155,6 +156,24 @@ body { font-size: 1rem; font-weight: 600; color: #0f172a; }
 .sidebar-item.active { color: #ffc107; border-left-color: #ffc107; background: #2a2413; font-weight: 800; }
 .sidebar-item--logout { color: #fecaca !important; }
 .sidebar-logout { border-top-color: #334155; }
+.admin-layout {
+  min-height: calc(100vh - var(--admin-topbar-h, 65px));
+  min-height: calc(100dvh - var(--admin-topbar-h, 65px));
+}
+.sidebar {
+  top: var(--admin-topbar-h, 65px);
+  height: calc(100vh - var(--admin-topbar-h, 65px));
+  height: calc(100dvh - var(--admin-topbar-h, 65px));
+  overscroll-behavior-y: contain;
+}
+@media (max-width: 700px) {
+  .sidebar {
+    top: 0;
+    bottom: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+}
 .bottom-nav-item { min-height: 52px; color: #e2e8f0; }
 .bottom-nav-item:focus-visible { outline: 3px solid #ffc107; outline-offset: -3px; }
 .bottom-nav-item.active { color: #ffc107; border-top-color: #ffc107; }
@@ -1119,6 +1138,13 @@ body { font-size: 1rem; font-weight: 600; color: #0f172a; }
 html, body {
   overflow-x: clip;
   overscroll-behavior-x: none;
+}
+
+html.admin-scroll-lock,
+html.inscripcion-open,
+html.uniform-modal-open {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 input[type="search"]::-webkit-search-cancel-button {
