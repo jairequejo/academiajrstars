@@ -40,7 +40,7 @@ Las diez rutas respondieron HTTP 200 en la comprobación de disponibilidad. El s
 15. Había criterios distintos de mora. La referencia es valid_until y 15 días posteriores. El marcado manual fuera de ese plazo registra presente y avisa al Admin; los avisos se guardan en la misma transacción.
 16. El portal podía quedar roto por respuestas concurrentes y por almacenamiento bloqueado al salir. Se descartan respuestas antiguas y se limpia la ficha y datos de compartir al volver a la búsqueda.
 17. Había texto sin escapar en calendario, recibos y salida de escáneres. Se escapan los campos interpolados o se usa textContent.
-18. Los QR administrativos enviaban credenciales a un generador externo. Ahora se generan localmente con qrcode-generator 1.4.4, MIT, vendorizado con su licencia.
+18. Los QR administrativos enviaban credenciales a un generador externo. Ahora se generan localmente con qrcode-generator 1.4.4, MIT, vendorizado con su licencia. La vista y descarga se abren en un diálogo local para evitar bloqueos del navegador al navegar a URLs de datos.
 19. Se retira el código/DNI de la URL del portal antes de cargar recursos y se establece no-referrer. El payload público deja de devolver el UUID interno del alumno.
 20. Se versionaron scripts y caches de Admin, entrenador y scanner para que las instalaciones reciban los cambios.
 

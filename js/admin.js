@@ -1287,7 +1287,15 @@ async function verQR(studentId, inline = false) {
     }
     const portalUrl = getPortalCredentialUrl(codeStr);
     const qrImageUrl = window.JrQrLocal.toDataUrl(portalUrl);
-    if (!inline) window.open(qrImageUrl, '_blank');
+    if (!inline) {
+      document.getElementById('admin-local-qr')?.remove();
+      const dialog=document.createElement('dialog');dialog.id='admin-local-qr';dialog.className='alumno-dialog';
+      dialog.innerHTML='<header class="alumno-dialog-header"><h2>Credencial QR</h2><button type="button" class="btn btn-outline" data-close-qr>Cerrar</button></header><div style="padding:20px;text-align:center"><img alt="QR de acceso al portal del jugador" style="display:block;width:min(100%,320px);height:auto;background:white;margin:0 auto 16px"><a class="btn btn-gold" download="jr-stars-qr.svg">Descargar QR</a></div>';
+      dialog.querySelector('img').src=qrImageUrl;dialog.querySelector('a').href=qrImageUrl;
+      dialog.querySelector('[data-close-qr]').addEventListener('click',()=>dialog.close());
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      document.body.appendChild(dialog);dialog.showModal();
+    }
     return qrImageUrl;
   } catch {
     showToast('Error al obtener el QR.', 'error');

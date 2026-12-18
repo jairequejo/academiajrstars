@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261218a';
+const ADMIN_VERSION = '20261218b';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -44,7 +44,7 @@ const ADMIN_SHELL = [
   '../js/admin-excel.js?v=20261210a',
   '../js/lib/qrcode-generator-1.4.4.js',
   '../js/qr-local.js?v=20261218a',
-  '../js/admin.js?v=20261218a',
+  '../js/admin.js?v=20261218b',
   '../js/inscripcion.js?v=20261217a',
   '../js/inscripcion-foto.js?v=20261210a',
   '../js/inscripcion-boleta.js?v=20261214f',
