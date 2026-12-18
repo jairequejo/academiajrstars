@@ -3,64 +3,45 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Caja — JR Stars</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="../css/caja.css">
+  <style>@font-face{font-family:Inter;src:url(../fonts/inter-latin-var.woff2);font-weight:100 900;font-display:swap}@font-face{font-family:"Bebas Neue";src:url(../fonts/bebas-neue-latin.woff2);font-display:swap}</style>
+  <link rel="stylesheet" href="../css/caja.css?v=20261218a">
   <link rel="icon" href="../img/escudo.png" type="image/png">
   <link rel="stylesheet" href="../css/tailwind.css">
 </head>
 
 <body>
 
-  <!-- ── PIN SCREEN ── -->
-  <section class="pin-screen" id="pin-screen">
-    <h1 class="pin-title">PIN DE CAJA</h1>
-    <div class="pin-dots" id="pin-dots">
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-      <span class="pin-dot"></span>
-    </div>
-    <div class="pin-pad">
-      <button class="pin-btn" onclick="addPin('1')">1</button>
-      <button class="pin-btn" onclick="addPin('2')">2</button>
-      <button class="pin-btn" onclick="addPin('3')">3</button>
-      <button class="pin-btn" onclick="addPin('4')">4</button>
-      <button class="pin-btn" onclick="addPin('5')">5</button>
-      <button class="pin-btn" onclick="addPin('6')">6</button>
-      <button class="pin-btn" onclick="addPin('7')">7</button>
-      <button class="pin-btn" onclick="addPin('8')">8</button>
-      <button class="pin-btn" onclick="addPin('9')">9</button>
-      <button class="pin-btn btn-borrar" onclick="clearPin()">BORRAR</button>
-      <button class="pin-btn" onclick="addPin('0')">0</button>
-    </div>
+  <section class="pin-screen" id="pin-screen" aria-labelledby="caja-auth-title">
+    <h1 class="pin-title" id="caja-auth-title">CAJA JR STARS</h1>
+    <p id="caja-auth-message" role="status">Comprobando tu sesión…</p>
+    <a class="caja-auth-link" href="../admin/login?next=%2Fcaja%2F">Ingresar con cuenta administrativa</a>
+    <button type="button" class="caja-tool-button" onclick="initCaja()">Volver a comprobar</button>
   </section>
-
   <!-- ── CAJA LAYOUT ── -->
-  <main class="caja-layout" id="caja-layout">
+  <main class="caja-layout" id="caja-layout" hidden>
 
     <!-- Topbar con escudo + nombre + badge -->
     <header class="caja-header" id="caja-header-topbar">
       <div class="caja-topbar-brand">
         <img src="../img/escudo.png" alt="JR Stars" onerror="this.style.display='none'">
         <span class="caja-topbar-name">JR STARS</span>
-        <span class="caja-topbar-badge">Caja</span>
+        <span class="caja-topbar-badge">Caja</span><a class="caja-admin-link" href="../admin/#batidos">Ver historial y saldos</a>
       </div>
+      <div class="caja-reader-tools"><button type="button" class="caja-tool-button" onclick="initQR()">⌗ Usar cámara QR</button><button type="button" class="caja-tool-button" id="caja-nfc-button" onclick="initNFC()" hidden>Activar NFC</button></div>
+      <form id="caja-manual-form" class="caja-manual-form"><label for="caja-code">Código o DNI del alumno</label><div><input id="caja-code" type="text" autocomplete="off" placeholder="Lee o escribe un código" required><button type="submit" class="caja-tool-button">Buscar</button></div></form>
       <div id="reader-container">
         <div id="reader"></div>
       </div>
-      <p class="status-nfc" id="status-nfc">📡 Esperando NFC o QR...</p>
+      <p class="status-nfc" id="status-nfc" role="status" aria-live="polite">📡 Esperando NFC o QR...</p>
     </header>
 
     <!-- Datos del cliente escaneado -->
     <section class="cliente-box" id="cliente-box">
-      <h2 class="c-nombre" id="c-nombre">JUAN PÉREZ</h2>
-      <p class="c-creditos">Créditos: <strong class="c-num" id="c-num">4</strong></p>
+      <h2 class="c-nombre" id="c-nombre">Alumno</h2>
+      <p class="c-creditos">Créditos: <strong class="c-num" id="c-num">0</strong></p>
     </section>
 
     <!-- Grid de productos -->
@@ -80,18 +61,14 @@
         <span class="i-name">Verde</span>
         <strong class="i-cost">-1 cr</strong>
       </button>
-      <button class="item-btn" onclick="cobrar('Proteína', 2, '💪')">
-        <span class="i-emoji">💪</span>
-        <span class="i-name">Proteína</span>
-        <strong class="i-cost">-2 cr</strong>
-      </button>
-    </section>
+</section>
+    <button type="button" class="caja-tool-button caja-reset" id="caja-next" onclick="resetCaja()">Otro alumno</button>
   </main>
 
   <script src="../js/lib/supabase-2.115.0.js"></script>
   <script src="../js/supabaseClient.js"></script>
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
-  <script src="../js/caja.js?v=20260905"></script>
+  <script src="../js/caja.js?v=20261218a"></script>
 </body>
 
 </html>

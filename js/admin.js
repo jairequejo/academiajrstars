@@ -546,13 +546,9 @@ async function onAdminQRScanned(code) {
     }
 
     try {
-        const res = await fetch('/attendance/scan', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code })
-        });
-
-        const data = await res.json();
+        const {data,error} = await window.supabaseClient.rpc('admin_marcar_asistencia',{p_code:extractAdminScanCode(code)});
+        if(error) throw error;
+        if(!data || !data.status) throw new Error('El servidor no confirmó la asistencia.');
         const nombre = data.student_name || 'Desconocido';
         const estado = data.status || 'error';
         const mensaje = data.message || data.detail || '';
@@ -560,11 +556,11 @@ async function onAdminQRScanned(code) {
         if (resultEl) {
             resultEl.className = `scan-result ${estado}`;
             if (estado === 'debe') {
-              resultEl.innerHTML = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> <strong>${nombre}</strong><br>
+              resultEl.innerHTML = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> <strong>${escapeAdminHtml(nombre)}</strong><br>
                 <span style="color:#ff6ec7;font-size:.85rem">MENSUALIDAD VENCIDA</span><br>
-                <span style="font-size:.8rem;opacity:.8">${data.detalle || ''}</span>`;
+                <span style="font-size:.8rem;opacity:.8">${escapeAdminHtml(data.message || data.detalle || '')}</span>`;
             } else {
-              resultEl.innerHTML = mensaje;
+              resultEl.textContent = mensaje;
             }
         }
 
@@ -573,7 +569,7 @@ async function onAdminQRScanned(code) {
             const li = document.createElement('li');
             li.style.cssText = 'padding:.5rem 0;border-bottom:1px solid var(--border);font-family:var(--font-cond);font-size:.9rem';
             const color = estado === 'debe' ? '#e91e8c' : 'var(--gold)';
-            li.innerHTML = `<strong style="color:${color}">${hora}</strong> — ${nombre || code}`;
+            li.innerHTML = `<strong style="color:${color}">${hora}</strong> — ${escapeAdminHtml(nombre || code)}`;
             historyEl.insertBefore(li, historyEl.firstChild);
             if (historyEl.children.length > 10) historyEl.removeChild(historyEl.lastChild);
         }
@@ -662,34 +658,35 @@ async function initNFC() {
 
 
 
+function extractAdminScanCode(value) {
+ const raw=String(value||'').trim();
+ try{const url=new URL(raw,location.origin);return url.searchParams.get('code')||url.searchParams.get('dni')||raw;}catch{return raw;}
+}
 async function processAdminScan(code) {
   try {
-    const res = await fetch('/attendance/scan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code })
-    });
-    const d = await res.json();
+    const {data:d,error} = await window.supabaseClient.rpc('admin_marcar_asistencia',{p_code:extractAdminScanCode(code)});
+    if(error) throw error;
+    if(!d || !d.status) throw new Error('El servidor no confirmó la asistencia.');
     const el = document.getElementById('scan-result');
     if (el) {
       el.style.display = 'block';
       el.className = `scan-result ${d.status}`;
       if (d.status === 'debe') {
-        el.innerHTML = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> <strong>${d.student_name}</strong><br>
+        el.innerHTML = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> <strong>${escapeAdminHtml(d.student_name)}</strong><br>
           <span style="color:#ff6ec7;font-size:.85rem">MENSUALIDAD VENCIDA</span><br>
-          <span style="font-size:.8rem;opacity:.8">${d.detalle || ''}</span>`;
+          <span style="font-size:.8rem;opacity:.8">${escapeAdminHtml(d.message || d.detalle || '')}</span>`;
       } else {
-        el.innerHTML = d.message;
+        el.textContent = d.message || 'No se confirmó la asistencia.';
       }
       setTimeout(() => { el.style.display = 'none'; }, 3000);
     }
     const li = document.createElement('li');
     li.style.cssText = 'padding:.5rem 0;border-bottom:1px solid var(--border);font-family:var(--font-cond);font-size:.9rem';
     const color = d.status === 'debe' ? '#e91e8c' : 'var(--gold)';
-    li.innerHTML = `<strong style="color:${color}">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong> <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#radio"></use></svg> — ${d.student_name || code}`;
+    li.innerHTML = `<strong style="color:${color}">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong> <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#radio"></use></svg> — ${escapeAdminHtml(d.student_name || code)}`;
     document.getElementById('scan-history')?.prepend(li);
   } catch (e) {
-    console.warn('Error procesando NFC en admin:', e);
+    showToast(e.message || 'No se pudo registrar la asistencia.', 'error');
   }
 }
 
@@ -1289,7 +1286,7 @@ async function verQR(studentId, inline = false) {
       console.warn('La credencial no es legible con la política actual; se usará el identificador seguro del alumno.');
     }
     const portalUrl = getPortalCredentialUrl(codeStr);
-    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(portalUrl)}`;
+    const qrImageUrl = window.JrQrLocal.toDataUrl(portalUrl);
     if (!inline) window.open(qrImageUrl, '_blank');
     return qrImageUrl;
   } catch {
@@ -1669,7 +1666,7 @@ async function notificarDesdeCaja(id) {
   let shouldLogHistory = false;
   if (!hasMonthPayment) {
     shouldLogHistory = true;
-    msg = `Hola ${a.parent_name || 'apoderado'}. Te recordamos que la mensualidad de ${monthName} de ${a.full_name} está pendiente (ciclo del 1 al 15).`;
+    msg = `Hola ${a.parent_name || 'apoderado'}. Te recordamos que la mensualidad de ${monthName} de ${a.full_name} está pendiente. El plazo de regularización es de 15 días desde el vencimiento registrado.`;
   } else if (totalDebt > 0) {
     msg = `Hola ${a.parent_name || 'apoderado'}. Confirmamos que la mensualidad de *${monthName}* de *${a.full_name}* ya figura al día. Te recordamos únicamente el saldo pendiente de *S/ ${totalDebt.toFixed(2)}*.`;
   } else {
@@ -2161,7 +2158,7 @@ async function loadHistorialPagos(student_id) {
       return `<div class="pago-historial-row">
             <span class="pago-historial-fecha">${fecha}</span>
             ${monto}
-            <span class="pago-historial-metodo">${metodo}</span>
+            <span class="pago-historial-metodo">${escapeAdminHtml(metodo)}</span>
           </div>`;
     }).join('')}
       </div>`;
@@ -2183,12 +2180,10 @@ async function pagarMensualidad(id) {
     const { data: res_alumno, error: err_alumno } = await window.supabaseClient.from('students').select('id, valid_until, created_at, full_name, parent_phone').eq('id', id).single();
     if (err_alumno || !res_alumno) { showToast('Alumno no encontrado', 'error'); return; }
 
-    let anchorStr = res_alumno.valid_until;
-    if (!anchorStr && res_alumno.created_at) anchorStr = res_alumno.created_at.split('T')[0];
-    let baseDate = anchorStr ? new Date(anchorStr + 'T12:00:00Z') : new Date();
-    baseDate.setMinutes(baseDate.getMinutes() + baseDate.getTimezoneOffset());
-
-    const formatter = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
+    const todayISO = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const anchorStr = res_alumno.valid_until || (res_alumno.created_at ? new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(res_alumno.created_at)) : todayISO);
+    const baseDate = new Date(anchorStr+'T12:00:00Z');
+    const formatter = new Intl.DateTimeFormat('es-PE',{timeZone:'UTC',month:'long',year:'numeric'});
     
     // Generar modal
     const modalId = 'modal-pago-meses';
@@ -2198,7 +2193,7 @@ async function pagarMensualidad(id) {
       <dialog id="${modalId}" class="alumno-dialog" style="display:block; z-index:99999;">
         <header class="alumno-dialog-header">
           <div>
-            <p class="ficha-eyebrow">Mensualidad · ${res_alumno.full_name}</p>
+            <p class="ficha-eyebrow">Mensualidad · ${escapeAdminHtml(res_alumno.full_name)}</p>
             <h2 id="cobro-modal-title">Registrar Cobro</h2>
           </div>
           <button type="button" class="alumno-dialog-close" id="cobro-btn-close" aria-label="Cerrar"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
@@ -2288,7 +2283,10 @@ async function pagarMensualidad(id) {
       
       let names = [];
       for(let i=0; i<qty; i++) {
-        tempDate.setMonth(tempDate.getMonth() + 1);
+        const wantedDay=tempDate.getUTCDate();
+        tempDate.setUTCDate(1);tempDate.setUTCMonth(tempDate.getUTCMonth()+1);
+        const monthEnd=new Date(Date.UTC(tempDate.getUTCFullYear(),tempDate.getUTCMonth()+1,0)).getUTCDate();
+        tempDate.setUTCDate(Math.min(wantedDay,monthEnd));
         let monthName = formatter.format(tempDate);
         names.push(monthName.charAt(0).toUpperCase() + monthName.slice(1));
         endDates.push(new Date(tempDate));
@@ -2307,48 +2305,41 @@ async function pagarMensualidad(id) {
     document.getElementById('cobro-btn-close').onclick = closeFn;
     document.getElementById('cobro-btn-cancel').onclick = closeFn;
     
+    const monthlyPendingKey='jr_monthly_pending_'+id;
+    let monthlyPending=null;
+    try { monthlyPending=JSON.parse(sessionStorage.getItem(monthlyPendingKey)||'null'); } catch {}
+    if(monthlyPending && (monthlyPending.p_student_id!==id || !monthlyPending.p_request_id)) monthlyPending=null;
+    if(monthlyPending) {
+      qty=monthlyPending.p_months;inputTotal.value=Number(monthlyPending.p_total).toFixed(2);
+      const methodControl=document.getElementById('cobro-metodo');if(methodControl) methodControl.value=monthlyPending.p_method;
+      updateUI(false);
+    }
     document.getElementById('cobro-btn-confirm').onclick = async () => {
+      if(document.getElementById('cobro-btn-confirm').disabled) return;
       const btn = document.getElementById('cobro-btn-confirm');
       btn.disabled = true;
       btn.textContent = 'Procesando...';
       
-      const currentTotal = parseFloat(inputTotal.value) || 0;
-      const montoMes = (currentTotal / qty).toFixed(2);
-
-      const metodo = esBecado ? 'Becado' : document.getElementById('cobro-metodo').value;
-      const finalDate = endDates[endDates.length - 1];
-      const fecha_str = finalDate.toISOString().split('T')[0];
-      
+      if(!monthlyPending) {
+        const total=esBecado?0:Number(inputTotal.value);
+        if(!Number.isFinite(total)||total<0||Math.abs(total*100-Math.round(total*100))>0.00001) {showToast('Ingresa un importe válido con dos decimales.','error');btn.disabled=false;btn.textContent='Confirmar Pago';return;}
+        monthlyPending={p_student_id:id,p_months:qty,p_total:total,p_method:esBecado?'Becado':document.getElementById('cobro-metodo').value,p_expected_valid_until:res_alumno.valid_until||null,p_request_id:crypto.randomUUID()};
+        try {sessionStorage.setItem(monthlyPendingKey,JSON.stringify(monthlyPending));}catch {monthlyPending=null;btn.disabled=false;btn.textContent='Confirmar Pago';showToast('Activa el almacenamiento de la pestaña antes de cobrar.','error');return;}
+      }
+      [inputTotal,document.getElementById('cobro-metodo'),document.getElementById('cobro-btn-minus'),document.getElementById('cobro-btn-plus')].forEach(el=>{if(el)el.disabled=true;});
+      const currentTotal=monthlyPending.p_total;
+      qty=monthlyPending.p_months;
+      let finalDate;
+      let paymentConfirmed=false;
       try {
-        const { error: err_upd } = await window.supabaseClient.from('students').update({valid_until: fecha_str}).eq('id', id);
-        if (err_upd) throw err_upd;
-        
-        try {
-          const nuevo_jrs_code = await generate_jrs_code(id, res_alumno.full_name, fecha_str);
-          const { data: cred_res } = await window.supabaseClient.from('credentials').select('id').eq('student_id', id).eq('is_active', true).limit(1);
-          if (cred_res && cred_res.length > 0) {
-              await window.supabaseClient.from('credentials').update({code: nuevo_jrs_code}).eq('id', cred_res[0].id);
-          } else {
-              await window.supabaseClient.from('credentials').insert({student_id: id, code: nuevo_jrs_code, is_active: true});
-          }
-        } catch (e) { console.warn(e); }
-        
-        let insertDate = new Date(baseDate);
-        for(let i=0; i<qty; i++) {
-          const m_inicio = insertDate.toISOString().split('T')[0];
-          insertDate.setMonth(insertDate.getMonth() + 1);
-          const m_vencimiento = insertDate.toISOString().split('T')[0];
-          
-          await window.supabaseClient.from('mensualidades').insert({
-              student_id: id,
-              monto: esBecado ? 0 : parseFloat(montoMes),
-              metodo_pago: metodo,
-              fecha_inicio: m_inicio,
-              fecha_vencimiento: m_vencimiento
-          });
-        }
-        
-        const phone = res_alumno.parent_phone ? res_alumno.parent_phone.replace(/\D/g, '') : '';
+        const {data:payment,error}=await window.supabaseClient.rpc('admin_registrar_mensualidad',monthlyPending);
+        if(error) throw error;
+        if(!payment?.valid_until||Number(payment.months)!==qty) throw new Error('No se confirmó el cobro. Reintenta con los mismos datos.');
+        paymentConfirmed=true;
+        finalDate=new Date(payment.valid_until+'T12:00:00Z');
+        try {sessionStorage.removeItem(monthlyPendingKey);}catch{}
+        monthlyPending=null;
+        const phone = String(res_alumno.parent_phone || '').replace(/\D/g, '');
         const phoneParam = (phone.length === 9) ? '51' + phone : phone;
         
         const formatterStr = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
@@ -2396,7 +2387,8 @@ async function pagarMensualidad(id) {
         };
       } catch (e) {
         console.error(e);
-        showToast('Error de conexión', 'error');
+        if(paymentConfirmed){btn.disabled=true;btn.textContent='Cobro guardado';showToast('El cobro está guardado. Actualiza el historial para consultar el recibo.');return;}
+        showToast(e.message || 'No se confirmó el cobro. Reintenta para consultar el mismo registro.', 'error');
         btn.disabled = false;
         btn.textContent = 'Procesar Pago';
       }
@@ -2441,36 +2433,32 @@ function syncCachedStudentCredits(id, newBalance) {
 
 async function ajustarCreditoAtomico(studentId, delta, movementType, concept) {
   try {
-    const { data, error } = await window.supabaseClient.rpc('admin_ajustar_credito', {
-      p_student_id: studentId,
-      p_delta: delta,
-      p_movement_type: movementType,
-      p_concept: concept,
+    const {data,error} = await window.supabaseClient.rpc('admin_ajustar_credito', {
+      p_student_id:studentId,p_delta:delta,p_movement_type:movementType,p_concept:concept
     });
-    if (!error && data && typeof data.balance === 'number') {
-      return { ok: true, balance: Number(data.balance), full_name: data.full_name || '' };
+    if (error) return {ok:false,errorMessage:error.message || 'No se pudieron actualizar los créditos.'};
+    if (!data || !Number.isInteger(Number(data.balance)) || Number(data.balance)<0) {
+      return {ok:false,errorMessage:'El servidor no confirmó el saldo. Actualiza antes de volver a intentar.'};
     }
-    const msg = String(error?.message || '');
-    const code = String(error?.code || '');
-    const rpcMissing = code === '42883' || code === 'PGRST202' || /could not find the function|function .* does not exist/i.test(msg);
-    if (!rpcMissing && error) {
-      return { ok: false, errorMessage: msg || 'No se pudo actualizar los créditos.' };
-    }
-  } catch (err) {
-    const msg = String(err?.message || '');
-    if (!/could not find the function|does not exist/i.test(msg)) {
-      console.warn('Error llamando admin_ajustar_credito:', err);
-    }
+    return {ok:true,balance:Number(data.balance),full_name:data.full_name || ''};
+  } catch {
+    return {ok:false,errorMessage:'No se confirmó la operación. Revisa el historial antes de volver a intentar.'};
   }
-  return { fallback: true };
 }
+const adminCreditOperations = new Set();
 
 async function recargar(id) {
-  const cantidad = Math.max(1, parseInt(document.getElementById(`cr-${id}`)?.value, 10) || 4);
+  const operationKey = String(id);
+  if (adminCreditOperations.has(operationKey)) return;
+  adminCreditOperations.add(operationKey);
+  try {
+  const rawQuantity = document.getElementById(`cr-${id}`)?.value;
+  const cantidad = rawQuantity == null || rawQuantity === '' ? 4 : Number(rawQuantity);
+  if (!Number.isInteger(cantidad) || cantidad<1 || cantidad>10000) { showToast('Ingresa una cantidad entera entre 1 y 10000.', 'error'); return; }
   const concept = (document.getElementById(`cr-concept-${id}`)?.value || '').trim() || 'Recarga en caja';
 
   const atomic = await ajustarCreditoAtomico(id, cantidad, 'recarga', concept);
-  if (atomic.errorMessage) {
+  if (!atomic.ok) {
     showToast(atomic.errorMessage, 'error');
     return;
   }
@@ -2478,15 +2466,7 @@ async function recargar(id) {
   let nuevo = atomic.balance;
   let fullName = atomic.full_name || '';
 
-  if (atomic.fallback) {
-    const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
-    if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
-    fullName = alumno.full_name || '';
-    nuevo = (alumno.batido_credits || 0) + cantidad;
-    const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
-    if (error) { showToast('Error al recargar', 'error'); return; }
-    await recordCreditMovement(id, cantidad, 'recarga', concept, nuevo);
-  }
+
 
   syncCachedStudentCredits(id, nuevo);
   showToast(`${fullName || 'Alumno'}: +${cantidad} cr. (Saldo: ${nuevo})`);
@@ -2495,16 +2475,23 @@ async function recargar(id) {
     updateCajaMetrics(todosPagosData);
     aplicarFiltrosPagos();
   }
+  } finally { adminCreditOperations.delete(operationKey); }
 }
 
 async function descontarCredito(id) {
-  const cantidad = Math.max(1, parseInt(document.getElementById(`cons-${id}`)?.value, 10) || 1);
+  const operationKey = String(id);
+  if (adminCreditOperations.has(operationKey)) return;
+  adminCreditOperations.add(operationKey);
+  try {
+  const rawQuantity = document.getElementById(`cons-${id}`)?.value;
+  const cantidad = rawQuantity == null || rawQuantity === '' ? 1 : Number(rawQuantity);
+  if (!Number.isInteger(cantidad) || cantidad<1 || cantidad>10000) { showToast('Ingresa una cantidad entera entre 1 y 10000.', 'error'); return; }
   const preset = (document.getElementById(`cons-preset-${id}`)?.value || '').trim();
   const detail = (document.getElementById(`cons-concept-${id}`)?.value || '').trim();
   const concept = [preset || 'Consumo en caja', detail].filter(Boolean).join(' · ');
 
   const atomic = await ajustarCreditoAtomico(id, -cantidad, 'canje', concept);
-  if (atomic.errorMessage) {
+  if (!atomic.ok) {
     showToast(atomic.errorMessage, 'error');
     return;
   }
@@ -2512,20 +2499,7 @@ async function descontarCredito(id) {
   let nuevo = atomic.balance;
   let fullName = atomic.full_name || '';
 
-  if (atomic.fallback) {
-    const { data: alumno } = await window.supabaseClient.from('students').select('id, full_name, batido_credits').eq('id', id).single();
-    if (!alumno) { showToast('Alumno no encontrado', 'error'); return; }
-    fullName = alumno.full_name || '';
-    const actual = Number(alumno.batido_credits || 0);
-    if (actual < cantidad) {
-      showToast(`Saldo insuficiente (${actual} cr. disponibles).`, 'error');
-      return;
-    }
-    nuevo = actual - cantidad;
-    const { error } = await window.supabaseClient.from('students').update({ batido_credits: nuevo }).eq('id', id);
-    if (error) { showToast('No se pudo descontar el consumo.', 'error'); return; }
-    await recordCreditMovement(id, -cantidad, 'canje', concept, nuevo);
-  }
+
 
   syncCachedStudentCredits(id, nuevo);
   showToast(`${fullName || 'Alumno'}: −${cantidad} cr. por ${concept}`);
@@ -2536,6 +2510,7 @@ async function descontarCredito(id) {
     updateCajaMetrics(todosPagosData);
     aplicarFiltrosPagos();
   }
+  } finally { adminCreditOperations.delete(operationKey); }
 }
 window.descontarCredito = descontarCredito;
 
@@ -3149,13 +3124,13 @@ function renderCalendario() {
     const schedule = CAL_SCHEDULE[s.horario] || null;
     let presentCount = 0, workdayCount = 0;
     const horarioBadge = s.horario
-      ? `<span style="font-size:.65rem;font-family:var(--font-cond);letter-spacing:.1em;color:var(--gold);margin-left:.4rem">${s.horario}</span>`
+      ? `<span style="font-size:.65rem;font-family:var(--font-cond);letter-spacing:.1em;color:var(--gold);margin-left:.4rem">${escapeAdminHtml(s.horario)}</span>`
       : '';
 
     html += `<tr>
       <td>
-        <div class="student-name">${s.full_name}${horarioBadge}</div>
-        ${s.sede ? `<div class="student-sede">${s.sede}</div>` : ''}
+        <div class="student-name">${escapeAdminHtml(s.full_name)}${horarioBadge}</div>
+        ${s.sede ? `<div class="student-sede">${escapeAdminHtml(s.sede)}</div>` : ''}
       </td>`;
 
     days.forEach(({ day, dow }) => {
@@ -4270,9 +4245,9 @@ async function imprimirPlanchaQRs() {
     <div class="grid">
       ${items.map(item => `
         <div class="sticker">
-          <img class="qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(item.portalUrl)}" />
-          <div class="name">${item.name}</div>
-          <div class="dni">${item.dni || ''}</div>
+          <img class="qr-img" src="${window.JrQrLocal.toDataUrl(item.portalUrl)}" />
+          <div class="name">${escapeAdminHtml(item.name)}</div>
+          <div class="dni">${escapeAdminHtml(item.dni || '')}</div>
         </div>
       `).join('')}
     </div>

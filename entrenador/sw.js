@@ -12,7 +12,7 @@
 //      de scanner o admin.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = '20261217b';
+const SW_VERSION = '20261218a';
 const CACHE_PREFIX = 'jr-entrenador-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -29,12 +29,12 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-48.png',
-  '../css/entrenador.css?v=20261217b',
+  '../css/entrenador.css?v=20261217c',
   '../css/login.css',
-  '../js/entrenador.js?v=20261217b',
-  '../js/login.js?v=20261217a',
+  '../js/entrenador.js?v=20261218a',
+  '../js/login.js?v=20261218a',
   '../js/supabaseClient.js',
-  '../js/sync-worker.js',
+  '../js/sync-worker.js?v=20261218a',
   '../js/lib/supabase-2.115.0.js',
   '../js/lib/html5-qrcode-2.3.8.min.js',
   '../img/escudo.png'

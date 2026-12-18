@@ -1618,7 +1618,9 @@ async function abrirNuevaDeudaModal(prefillStudentId = null, opts = {}) {
     dialog?.addEventListener('click', (e) => { if (e.target === dialog) closeModal(); });
     dialog?.addEventListener('cancel', (e) => { e.preventDefault(); closeModal(); });
 
+    if(pendingDebt){if(montoInput)montoInput.value=String(pendingDebt.p_amount);const m=document.getElementById('ab-metodo');if(m)m.value=pendingDebt.p_method;const r=document.getElementById('ab-record-mensualidad');if(r)r.checked=pendingDebt.p_record_mensualidad;const n=document.getElementById('ab-note');if(n)n.value=pendingDebt.p_notes||'';}
     saveBtn?.addEventListener('click', async () => {
+        if(saveBtn.disabled)return;
         errEl.style.display = 'none';
         const concept = document.getElementById('nd-concept')?.value.trim() || '';
         const total = parseFloat(document.getElementById('nd-total')?.value);
@@ -1798,6 +1800,8 @@ async function abrirAbonoDeudaModal(debtOrId, opts = {}) {
     dialog?.addEventListener('click', (e) => { if (e.target === dialog) closeModal(); });
     dialog?.addEventListener('cancel', (e) => { e.preventDefault(); closeModal(); });
 
+    const pendingDebtKey='jr_debt_pending_'+debt.id;
+    let pendingDebt=null;try {pendingDebt=JSON.parse(sessionStorage.getItem(pendingDebtKey)||'null');}catch{}
     saveBtn?.addEventListener('click', async () => {
         errEl.style.display = 'none';
         const abono = parseFloat(montoInput?.value);
@@ -1814,40 +1818,15 @@ async function abrirAbonoDeudaModal(debtOrId, opts = {}) {
         saveBtn.disabled = true;
         saveBtn.textContent = 'Guardando…';
         try {
-            const appliedAbono = Math.min(abono, remaining);
-            const newPaid = Math.min(total, Math.round((paidBefore + appliedAbono) * 100) / 100);
-            const settled = newPaid >= total - 0.009;
-            const todayKey = getLocalDateKey(new Date());
-            const updatedNotes = noteText
-                ? [debt.notes, `[${todayKey} · S/ ${appliedAbono.toFixed(2)} ${metodo}] ${noteText}`].filter(Boolean).join(' | ')
-                : debt.notes;
-
-            const { error: debtErr } = await window.supabaseClient
-                .from('student_debts')
-                .update({
-                    paid_amount: newPaid,
-                    status: settled ? 'pagado' : 'parcial',
-                    paid_at: settled ? new Date().toISOString() : null,
-                    notes: updatedNotes || null
-                })
-                .eq('id', debt.id);
-
-            if (debtErr) throw debtErr;
-
-            if (recordMensualidad && appliedAbono > 0) {
-                const { error: payErr } = await window.supabaseClient
-                    .from('mensualidades')
-                    .insert({
-                        student_id: debt.student_id,
-                        monto: appliedAbono,
-                        metodo_pago: metodo,
-                        fecha_inicio: todayKey,
-                        fecha_vencimiento: student.valid_until || todayKey
-                    });
-                if (payErr) {
-                    console.warn('Abono guardado en deuda, pero falló registro en mensualidades:', payErr);
-                }
+            if(!pendingDebt) {
+                pendingDebt={p_debt_id:debt.id,p_amount:abono,p_method:metodo,p_record_mensualidad:recordMensualidad,p_notes:noteText||null,p_expected_paid:paidBefore,p_request_id:crypto.randomUUID()};
+                sessionStorage.setItem(pendingDebtKey,JSON.stringify(pendingDebt));
             }
+            const {data:saved,error}=await window.supabaseClient.rpc('admin_abonar_deuda',pendingDebt);
+            if(error)throw error;
+            if(!saved||!Number.isFinite(Number(saved.remaining_amount)))throw Error('No se confirmó el abono. Reintenta con los mismos datos.');
+            const appliedAbono=pendingDebt.p_amount,settled=saved.settled===true;
+            try{sessionStorage.removeItem(pendingDebtKey);}catch{}pendingDebt=null;
 
             closeModal();
             showToast(settled ? 'Deuda saldada por completo.' : `Abono de S/ ${appliedAbono.toFixed(2)} registrado.`);

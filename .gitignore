@@ -21,3 +21,6 @@ test-results/
 coverage/
 .cache/
 *.tmp
+
+# Supabase CLI local cache
+supabase/.temp/

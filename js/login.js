@@ -59,8 +59,9 @@ async function init() {
 
     // Si llegó un token nuevo en la URL, guardarlo y limpiar la URL
     if (urlToken) {
-        localStorage.setItem(TOKEN_KEY, urlToken);
         history.replaceState({}, '', './login');
+        if(urlToken!==localStorage.getItem(TOKEN_KEY)) { [NAME_KEY,PROFILE_KEY].forEach(k=>localStorage.removeItem(k)); }
+        localStorage.setItem(TOKEN_KEY, urlToken);
     }
 
     const token = localStorage.getItem(TOKEN_KEY);
@@ -70,7 +71,10 @@ async function init() {
 
     // Sin red no se puede verificar: se usa el acceso ya guardado.
     if (navigator.onLine === false) {
-        return entrarSinConexion(nombreGuardado);
+        if(nombreGuardado) return entrarSinConexion(nombreGuardado);
+        document.getElementById('status-msg').textContent='Conéctate para validar este acceso por primera vez.';
+        document.getElementById('spinner').style.display='none';
+        return;
     }
 
     // La función SQL compara el hash; la tabla y los tokens no quedan expuestos al navegador.
@@ -123,4 +127,8 @@ function showNoAccess() {
 }
 
 // Ejecutar al cargar la página
-init();
+init().catch(()=>{
+    const msg=document.getElementById('status-msg');
+    if(msg)msg.textContent='No se pudo abrir el acceso. Permite el almacenamiento del sitio e intenta otra vez.';
+    const spinner=document.getElementById('spinner');if(spinner)spinner.style.display='none';
+});

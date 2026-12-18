@@ -3,8 +3,7 @@
 
 const FLASH_DURATION = 2200;
 
-window.history.pushState(null, null, window.location.href);
-window.onpopstate = function () { window.history.go(1); };
+// Navegación normal: el kiosko no bloquea volver al panel.
 
 async function requestWakeLock() {
     if ('wakeLock' in navigator) {
@@ -17,13 +16,14 @@ function updateClock() {
     const now = new Date();
     const clockEl = document.getElementById('clock');
     const dateEl = document.getElementById('date-display');
-    if (clockEl) clockEl.textContent = now.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-    if (dateEl) dateEl.textContent = now.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (clockEl) clockEl.textContent = now.toLocaleTimeString('es-PE', { timeZone:'America/Lima', hour: '2-digit', minute: '2-digit' });
+    if (dateEl) dateEl.textContent = now.toLocaleDateString('es-PE', { timeZone:'America/Lima', weekday: 'long', day: 'numeric', month: 'long' });
 }
 updateClock();
 setInterval(updateClock, 1000);
 
 function _dbg(msg) {
+    if (new URLSearchParams(location.search).get('debug') !== '1') return;
     let el = document.getElementById('_dbg_bar');
     if (!el) {
         el = document.createElement('div');
@@ -44,106 +44,24 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-// ── PIN ───────────────────────────────────────────────
-let _scannerPin = sessionStorage.getItem('scanner_pin') || '';
-let _pinBuffer = '';
-
-function getScannerHeaders() {
-    const h = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-    if (_scannerPin) h['X-Scanner-Pin'] = _scannerPin;
-    return h;
+// Solo se usa el acceso de entrenador ya verificado por Supabase.
+function scannerToken() { try{return localStorage.getItem('jr_entrenador_token') || localStorage.getItem('trainer_token') || '';}catch{return '';} }
+function scannerTodayISO(date = new Date()) { if(!Number.isFinite(new Date(date).getTime()))return null; return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(date); }
+function safeScannerJSON(key,fallback) { try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch { return fallback; } }
+function scannerAccessRequired() {
+    const text=document.getElementById('status-text');
+    if(text) text.textContent='Inicia sesión como entrenador para usar el scanner';
+    const link=document.getElementById('scanner-login-link');
+    if(link) link.hidden=false;
 }
-
-function pinUpdateDots() {
-    const dots = document.getElementById('pin-dots');
-    if (!dots) return;
-    dots.textContent = ('●'.repeat(_pinBuffer.length) + ' ' + '○'.repeat(Math.max(0, 4 - _pinBuffer.length))).trim() || '○ ○ ○ ○';
-}
-
-function pinKey(k) {
-    const errEl = document.getElementById('pin-err');
-    if (errEl) errEl.textContent = '';
-    if (k === 'DEL') _pinBuffer = _pinBuffer.slice(0, -1);
-    else if (_pinBuffer.length < 8) _pinBuffer += k;
-    pinUpdateDots();
-}
-
-async function pinSubmit() {
-    if (!_pinBuffer) return;
-    const errEl = document.getElementById('pin-err');
-    try {
-        const r = await fetch('/attendance/scanner/offline-data', { headers: { 'X-Scanner-Pin': _pinBuffer } });
-        if (r.ok) {
-            _scannerPin = _pinBuffer;
-            sessionStorage.setItem('scanner_pin', _scannerPin);
-            const data = await r.json();
-            _saveOfflineData(data);
-            const ind = document.getElementById('offline-queue-indicator');
-            if (ind) { ind.style.background = 'var(--gold)'; ind.style.color = '#000'; }
-            _startSyncLoop();
-            hidePinOverlay();
-        } else {
-            if (errEl) errEl.textContent = 'PIN incorrecto.';
-            _pinBuffer = ''; pinUpdateDots();
-        }
-    } catch {
-        if (errEl) errEl.textContent = 'Sin conexión — PIN almacenado.';
-        _scannerPin = _pinBuffer;
-        sessionStorage.setItem('scanner_pin', _scannerPin);
-        setTimeout(hidePinOverlay, 1500);
-    }
-}
-
-function showPinOverlay() { const ov = document.getElementById('pin-overlay'); if (ov) ov.style.display = 'flex'; }
-function hidePinOverlay() { const ov = document.getElementById('pin-overlay'); if (ov) ov.style.display = 'none'; }
-
-// ── OFFLINE DATA ──────────────────────────────────────
-function _saveOfflineData(data) {
-    if (data._META_SIGNING_KEY) {
-        localStorage.setItem('jr_signing_key', data._META_SIGNING_KEY);
-        _cryptoKey = null;
-        delete data._META_SIGNING_KEY;
-    }
-    localStorage.setItem('scanner_offline_db', JSON.stringify(data));
-}
-
-async function fetchOfflineData() {
-    try {
-        const r = await fetch('/attendance/scanner/offline-data',
-            { headers: _scannerPin ? { 'X-Scanner-Pin': _scannerPin } : {} });
-        if (r.ok) { const data = await r.json(); _saveOfflineData(data); }
-    } catch { }
-}
-
-window.addEventListener('load', async () => {
-    // Solo pedir PIN si hay internet Y el servidor dice 401
-    // Sin internet: arrancar directo con el PIN guardado (o sin PIN)
-    if (navigator.onLine) {
-        try {
-            const r = await fetch('/attendance/scanner/offline-data',
-                { headers: _scannerPin ? { 'X-Scanner-Pin': _scannerPin } : {} });
-            if (r.status === 401 && !_scannerPin) {
-                // Solo mostrar PIN si no tenemos ninguno guardado
-                _scannerPin = ''; sessionStorage.removeItem('scanner_pin'); _pinBuffer = '';
-                showPinOverlay();
-            } else if (r.ok) {
-                const data = await r.json(); _saveOfflineData(data); hidePinOverlay();
-            }
-        } catch { }
-    } else {
-        // Sin internet: no pedir PIN, arrancar con lo que hay en cache
-        hidePinOverlay();
-    }
-
-    if (localStorage.getItem('preferred_camera_id')) {
-        setTimeout(initScanner, 300);
-    }
+window.addEventListener('load',()=>{
+    if (!scannerToken()) { scannerAccessRequired(); return; }
+    if(localStorage.getItem('preferred_camera_id')) setTimeout(initScanner,300);
 });
 
-setInterval(fetchOfflineData, 5 * 60 * 1000);
-
 // ── COLA OFFLINE ──────────────────────────────────────
-let queuedScans = JSON.parse(localStorage.getItem('scanner_queued_scans') || '[]');
+let queuedScans = safeScannerJSON('scanner_queued_scans', []);
+if (!Array.isArray(queuedScans)) queuedScans = [];
 
 function updateQueueUI() {
     let ind = document.getElementById('offline-queue-indicator');
@@ -230,19 +148,11 @@ async function validateJRS(code) {
     const [short_id, valid_date, name_b64, sig] = parts;
     let name;
     try { name = b64uDecode(name_b64); } catch { return null; }
-    if (!localStorage.getItem(SIGNING_KEY_SK)) {
-        try {
-            const r = await fetch('/attendance/scanner/offline-data',
-                { headers: _scannerPin ? { 'X-Scanner-Pin': _scannerPin } : {} });
-            if (r.ok) { const d = await r.json(); _saveOfflineData(d); }
-        } catch { }
-    }
     const expected = await computeHmac(short_id, valid_date, name_b64);
-    if (!expected) return { short_id, name, valid_date, debe: false, skipLocalValidation: true };
+    if (!expected) return null;
     if (expected !== sig) return null;
-    const v = new Date(valid_date.slice(0, 4), valid_date.slice(4, 6) - 1, valid_date.slice(6, 8));
-    v.setHours(23, 59, 59);
-    return { short_id, name, valid_date, debe: v < new Date() };
+    const vencimiento = valid_date.slice(0,4)+'-'+valid_date.slice(4,6)+'-'+valid_date.slice(6,8);
+    return { short_id, name, valid_date, debe: Math.floor((Date.parse(scannerTodayISO())-Date.parse(vencimiento))/86400000)>15 };
 }
 
 // ── AUDIO ─────────────────────────────────────────────
@@ -308,12 +218,11 @@ function addHistory(status, name) {
 // ── OFFLINE SCAN ──────────────────────────────────────
 async function processOfflineScan(code) {
     try {
-        const db = JSON.parse(localStorage.getItem('scanner_offline_db') || '{}');
+        const db = safeScannerJSON('scanner_offline_db', {});
         let studentId = code, fallbackName = 'Desconocido';
         if (code.startsWith('JRS:')) {
             const parsed = await validateJRS(code);
-            if (!parsed) { playError(); showFlash('error', 'QR INVÁLIDO', 'Firma incorrecta.'); resume(); return; }
-            if (parsed.skipLocalValidation) { isProcessing = false; _doOnlineScan(code); return; }
+            if (!parsed) { playError(); showFlash('error', 'SIN CONEXIÓN', 'Conéctate para validar esta credencial. No se registró asistencia.'); resume(); return; }
             if (parsed.debe) { playWarning(); showFlash('debe', parsed.name, 'Mensualidad vencida (Offline)'); resume(); return; }
             studentId = parsed.short_id;
             fallbackName = parsed.name;
@@ -324,11 +233,11 @@ async function processOfflineScan(code) {
         }
         const info = db[studentId];
         if (info) {
-            queuedScans.push({ code, timestamp: new Date().toISOString() });
+            if (!queuedScans.some(s=>s.code===code && scannerTodayISO(new Date(s.timestamp))===scannerTodayISO())) queuedScans.push({ code, timestamp: new Date().toISOString() });
             localStorage.setItem('scanner_queued_scans', JSON.stringify(queuedScans));
             updateQueueUI();
             if (info.status === 'success') playSuccess(); else playWarning();
-            showFlash(info.status, info.name, info.status === 'success' ? '¡BIENVENIDO! (Guardado Offline)' : info.detalle);
+            showFlash('warning', info.name, 'Pendiente de sincronizar. Aún no es asistencia confirmada.');
             addHistory(info.status, info.name + ' (Offline)');
             resume();
         } else if (code.startsWith('JRS:')) {
@@ -336,7 +245,7 @@ async function processOfflineScan(code) {
             localStorage.setItem('scanner_queued_scans', JSON.stringify(queuedScans));
             updateQueueUI();
             playSuccess();
-            showFlash('success', fallbackName, 'Guardado Offline');
+            showFlash('warning', fallbackName, 'Pendiente de sincronizar. Aún no es asistencia confirmada.');
             addHistory('success', fallbackName + ' (Offline)');
             resume();
         } else {
@@ -345,7 +254,7 @@ async function processOfflineScan(code) {
             resume();
         }
     } catch (e) {
-        console.error('[Scanner] processOfflineScan:', e);
+        playError();showFlash('error','NO GUARDADO','No se pudo guardar la cola local. Conéctate antes de marcar.');
         resume();
     }
 }
@@ -355,35 +264,32 @@ let _syncIntervalId = null;
 function _stopSyncLoop() { if (_syncIntervalId !== null) { clearInterval(_syncIntervalId); _syncIntervalId = null; } }
 function _startSyncLoop() { if (_syncIntervalId !== null) return; _syncIntervalId = setInterval(syncOfflineQueue, 15000); }
 
-function syncOfflineQueue() {
-    if (!navigator.onLine || queuedScans.length === 0) return;
-    const token = localStorage.getItem('trainer_token') || '';
-    const db = JSON.parse(localStorage.getItem('scanner_offline_db') || '{}');
-    const records = queuedScans.map((s, i) => {
-        let sid = s.code.startsWith('JRS:')
-            ? (Object.keys(db).find(k => k.length === 36 && k.startsWith(s.code.split(':')[1])) || null)
-            : s.code;
-        return { student_id: sid || s.code, timestamp: s.timestamp, local_id: `sync-${i}-${s.timestamp}` };
-    }).filter(r => r.student_id);
-    fetch('/attendance/sync-batch', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ records, token })
-    }).then(res => {
-        if (res.ok) { queuedScans = []; localStorage.setItem('scanner_queued_scans', '[]'); updateQueueUI(); return; }
-        if (res.status === 401) {
-            _stopSyncLoop();
-            const ind = document.getElementById('offline-queue-indicator');
-            if (ind) { ind.style.background = '#c0392b'; ind.style.color = '#fff'; ind.textContent = `⚠️ ${queuedScans.length} pendientes — reintentando...`; ind.style.display = 'block'; }
-            // No mostrar PIN overlay automáticamente — solo limpiar el PIN para que
-            // el próximo fetch al cargar lo solicite. No interrumpir el scanner.
-            _scannerPin = ''; sessionStorage.removeItem('scanner_pin');
+let scannerSyncInFlight=false;
+async function syncOfflineQueue() {
+    if(!navigator.onLine || !queuedScans.length || scannerSyncInFlight || !scannerToken()) return;
+    scannerSyncInFlight=true;
+    try {
+        // Delete only records explicitly acknowledged by the server, retaining new arrivals.
+        for(const record of [...queuedScans]) {
+            if(!record.timestamp || scannerTodayISO(new Date(record.timestamp))!==scannerTodayISO()) continue;
+            const {data:look,error:lookupError}=await window.supabaseClient.rpc('entrenador_lookup',{p_token:scannerToken(),p_code:record.code});
+            if(lookupError || !look?.found || !look.student) continue;
+            const {data,error}=await window.supabaseClient.rpc('entrenador_marcar_asistencia',{p_token:scannerToken(),p_student_id:look.student.id,p_credential_id:look.credential_id || null,p_fecha:scannerTodayISO(new Date(record.timestamp)),p_source:'scanner'});
+            if(error || !['ok','duplicado'].includes(data?.status)) continue;
+            const index=queuedScans.indexOf(record);
+            if(index!==-1) queuedScans.splice(index,1);
+            localStorage.setItem('scanner_queued_scans',JSON.stringify(queuedScans));
         }
-        if (res.status === 413 || res.status === 400) _stopSyncLoop();
-    }).catch(e => console.log('[Sync] Error:', e));
+        updateQueueUI();
+        const expired=queuedScans.filter(s=>!s.timestamp || scannerTodayISO(new Date(s.timestamp))!==scannerTodayISO()).length;
+        if(expired) {
+            const indicator=document.getElementById('offline-queue-indicator');
+            if(indicator) indicator.textContent=expired+' registro(s) de días anteriores pendientes. Contacta al administrador; no se trasladarán a hoy.';
+        }
+    } catch (e) { console.warn('[Sync] No se pudo confirmar la cola.'); }
+    finally {scannerSyncInFlight=false;}
 }
-
-window.addEventListener('online', () => { fetchOfflineData(); _startSyncLoop(); syncOfflineQueue(); });
+window.addEventListener('online',()=>{_startSyncLoop();syncOfflineQueue();});
 _startSyncLoop();
 
 // ── SCAN CORE ─────────────────────────────────────────
@@ -407,7 +313,7 @@ function _armSafety() {
 async function _doOnlineScan(code) {
     isProcessing = true;
     _armSafety();
-    _dbg('SCAN: ' + code.slice(0, 30));
+    _dbg('Lectura recibida');
     const statusEl = document.getElementById('status-text');
     if (statusEl) statusEl.textContent = 'Procesando...';
 
@@ -418,19 +324,13 @@ async function _doOnlineScan(code) {
         let is_active = true;
         let cred_id = null;
 
-        if (code.startsWith("JRS:")) {
-            const parsed = await validateJRS(code);
-            if (!parsed) {
-                playError(); showFlash('error', 'QR INVÁLIDO', 'Firma incorrecta.'); resume(); return;
-            }
-            nombre_final = parsed.name;
-        }
-
         // Resolución vía RPC (sin acceso anónimo directo a students/credentials)
-        const scanToken = localStorage.getItem('jr_entrenador_token') || localStorage.getItem('trainer_token') || '';
-        const { data: look } = await window.supabaseClient
+        const scanToken = scannerToken();
+        if(!scanToken) { scannerAccessRequired(); throw new Error('Inicia sesión como entrenador.'); }
+        const { data: look, error: lookupError } = await window.supabaseClient
             .rpc('entrenador_lookup', { p_token: scanToken, p_code: code });
 
+        if(lookupError) throw lookupError;
         if (!look || !look.found || !look.student) {
             playError(); showFlash('error', 'RECHAZADO', 'Alumno o credencial no encontrada'); resume(); return;
         }
@@ -445,38 +345,19 @@ async function _doOnlineScan(code) {
             playWarning(); showFlash('debe', nombre_final, `${nombre_final} — Alumno inactivo`); addHistory('debe', nombre_final); resume(); return;
         }
 
-        const hoy = new Date();
-        hoy.setHours(0,0,0,0);
-        let debe = false;
-        let dias_vencido = 0;
-        if (valid_until) {
-            const parts = valid_until.split('-');
-            const validDate = new Date(parts[0], parts[1]-1, parts[2]);
-            if (validDate < hoy) {
-                debe = true;
-                const diffTime = Math.abs(hoy - validDate);
-                dias_vencido = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
-            }
-        } else {
-            debe = true;
-        }
+        const debe=!!valid_until && String(valid_until).slice(0,10)<scannerTodayISO();
+        const dias_vencido=debe ? Math.floor((Date.parse(scannerTodayISO())-Date.parse(String(valid_until).slice(0,10)))/86400000) : 0;
 
-        if (debe) {
+        if (debe && dias_vencido > 15) {
             playWarning(); showFlash('debe', nombre_final, `Mensualidad vencida. Venció hace ${dias_vencido} días.`); addHistory('debe', nombre_final); resume(); return;
         }
 
         // Dedup + registro vía RPC (el rol anónimo ya no lee/escribe attendance)
-        let marcado = { status: 'ok' };
-        try {
-            const { data } = await window.supabaseClient.rpc('entrenador_marcar_asistencia', {
-                p_token: scanToken,
-                p_student_id: student_id,
-                p_credential_id: cred_id
-            });
-            if (data) marcado = data;
-        } catch (e) {
-            console.error(e);
-        }
+        const {data:marcado,error:markError}=await window.supabaseClient.rpc('entrenador_marcar_asistencia',{
+            p_token:scanToken,p_student_id:student_id,p_credential_id:cred_id,p_fecha:scannerTodayISO(),p_source:'scanner'
+        });
+        if(markError) throw markError;
+        if(!marcado || !['ok','duplicado'].includes(marcado.status)) throw new Error('El servidor no confirmó la asistencia.');
 
         if (marcado.status === 'duplicado') {
             playWarning(); showFlash('warning', nombre_final, `Ya registrado hoy: ${nombre_final}`); addHistory('warning', nombre_final); resume(); return;
@@ -489,7 +370,7 @@ async function _doOnlineScan(code) {
 
     } catch (err) {
         console.error("Online scan error:", err);
-        processOfflineScan(code);
+        playError(); showFlash('error','NO CONFIRMADO',err.message || 'Revisa tu conexión e intenta de nuevo.'); resume();
     }
 }
 
@@ -623,7 +504,7 @@ function _showCameraSelector(cameras) {
         const label = cam.label || `Cámara ${i + 1}`;
         const btn = document.createElement('button');
         btn.style.cssText = 'display:block;width:100%;margin-bottom:.6rem;background:#1a1a1a;border:1px solid #333;color:#fff;border-radius:10px;padding:1rem;font-size:1rem;font-family:inherit;cursor:pointer;text-align:left;';
-        btn.innerHTML = `<span style="color:#d4a017;font-weight:700;margin-right:.6rem">${i + 1}.</span>${label}`;
+        btn.textContent = `${i + 1}. ${label}`;
         btn.ontouchstart = () => btn.style.background = '#2a2a1a';
         btn.ontouchend = () => btn.style.background = '#1a1a1a';
         btn.onmouseover = () => btn.style.background = '#2a2a1a';
@@ -691,6 +572,7 @@ function _showStartScreen(msg) {
 }
 
 function initScanner() {
+    if (!scannerToken()) { scannerAccessRequired(); return; }
     if (scannerStarted) return;
     scannerStarted = true;
     _scannerStartedAt = Date.now();
@@ -762,7 +644,9 @@ const NDEF_URI_PREFIXES = [
     'urn:epc:pat:', 'urn:epc:raw:', 'urn:epc:', 'urn:nfc:',
 ];
 
+let scannerNfcStarted=false;
 async function initNFC() {
+    if(scannerNfcStarted) return;
     if (!('NDEFReader' in window)) {
         _dbg('NFC API no disponible');
         return;
@@ -770,6 +654,7 @@ async function initNFC() {
     try {
         const ndef = new NDEFReader();
         await ndef.scan();
+        scannerNfcStarted=true;
         _dbg('NFC activo interceptando chips');
 
         const nfcEl = document.getElementById('nfc-indicator');
@@ -810,7 +695,7 @@ async function initNFC() {
                 }
 
                 if (!code) continue;
-                _dbg('NFC: ' + code.slice(0, 24));
+                _dbg('Lectura NFC recibida');
                 handleScan(code.trim());
                 break;
             }

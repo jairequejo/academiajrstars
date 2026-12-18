@@ -295,22 +295,27 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── WEB WORKER DE SYNC ────────────────────────────────────
 let syncWorker = null;
 let pendingCount = 0;
+let expiredPendingCount = 0;
+const pendingQueueWrites = new Map();
 
 function initSyncWorker() {
     if (!window.Worker) return;
-    syncWorker = new Worker('../js/sync-worker.js');
-    syncWorker.postMessage({ type: 'set_token', token });
+    syncWorker = new Worker('../js/sync-worker.js?v=20261218a');
+    syncWorker.postMessage({ type:'set_token',token,api_url:SUPABASE_URL,api_key:SUPABASE_ANON_KEY });
     syncWorker.postMessage({ type: 'count' });
 
     syncWorker.addEventListener('message', ({ data }) => {
-        if (data.type === 'sync_ok') {
-            console.log(`[sync] OK — insertados: ${data.inserted}, duplicados: ${data.duplicates}`);
+        if (data.type === 'sync_ok' && (data.inserted || data.duplicates)) loadAsistencia(getLimaTodayISO(),{silent:true});
+        if (data.type === 'queue_saved' || data.type === 'queue_error') {
+            const pending=pendingQueueWrites.get(data.local_id);
+            if(pending) { clearTimeout(pending.timer); pendingQueueWrites.delete(data.local_id); data.type==='queue_saved' ? pending.resolve() : pending.reject(new Error(data.error || 'No se guardó la asistencia pendiente.')); }
         }
         if (data.type === 'sync_error') {
             console.warn('[sync] Error:', data.error);
         }
         if (data.type === 'queue_count') {
             pendingCount = data.count;
+            expiredPendingCount = data.expired || 0;
             updateOfflineBadge();
         }
         if (data.type === 'offline') {
@@ -328,21 +333,21 @@ function updateOfflineBadge() {
             : 'Modo sin conexión';
         badge.classList.add('visible');
     } else if (pendingCount > 0) {
-        badge.textContent = `📡 ${pendingCount} pendiente${pendingCount !== 1 ? 's' : ''}`;
+        badge.textContent = expiredPendingCount ? `${expiredPendingCount} de días anteriores: avisar al admin` : `${pendingCount} pendiente${pendingCount !== 1 ? 's' : ''}`;
         badge.classList.add('visible');
     } else {
         badge.classList.remove('visible');
     }
 }
 
-function queueScan(student_id) {
-    if (!syncWorker) return;
-    const record = {
-        student_id,
-        timestamp: new Date().toISOString(),
-        local_id: `${student_id}_${Date.now()}`
-    };
-    syncWorker.postMessage({ type: 'queue', record });
+function queueScan(student_id,credential_id=null,source='qr') {
+    if (!syncWorker) return Promise.reject(new Error('Este dispositivo no pudo guardar la cola local. Conéctate para marcar.'));
+    const record={student_id,credential_id,source,timestamp:new Date().toISOString(),local_id:student_id+'_'+Date.now()};
+    return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>{pendingQueueWrites.delete(record.local_id);reject(new Error('No se pudo confirmar el guardado local.'));},5000);
+        pendingQueueWrites.set(record.local_id,{resolve,reject,timer});
+        syncWorker.postMessage({type:'queue',record});
+    });
 }
 
 window.addEventListener('online', () => {
@@ -401,17 +406,11 @@ async function validateJRS(code) {
     let name;
     try { name = b64uDecode(name_b64); } catch { return null; }
 
-    const expected = await computeHmac(student_id, valid_date, name);
+    const expected = await computeHmac(student_id, valid_date, name_b64);
     if (!expected || expected !== sig) return null;
 
-    const hoy = new Date();
-    const yyyy = valid_date.slice(0, 4);
-    const mm = valid_date.slice(4, 6) - 1;
-    const dd = valid_date.slice(6, 8);
-    const vencimiento = new Date(yyyy, mm, dd);
-    vencimiento.setHours(23, 59, 59);
-
-    return { student_id, name, valid_date, debe: vencimiento < hoy };
+    const vencimiento = valid_date.slice(0,4)+'-'+valid_date.slice(4,6)+'-'+valid_date.slice(6,8);
+    return {student_id,name,valid_date,debe:shiftISODate(vencimiento,15)<getLimaTodayISO()};
 }
 
 // ── AUDIO ─────────────────────────────────────────────────
@@ -614,51 +613,21 @@ async function callMarcarAsistenciaRpc(studentId, credentialId, fechaISO, source
 }
 
 async function resolveStudentForScan(code) {
-    // 1. Formato offline JRS:
-    if (code.startsWith('JRS:')) {
-        const parsed = await validateJRS(code);
-        if (!parsed) return { invalid: true, reason: 'Firma criptográfica incorrecta.' };
-        const local = findLocalStudentByCode(parsed.student_id);
-        return {
-            found: true,
-            offlineParsed: parsed,
-            student: local || {
-                id: parsed.student_id,
-                full_name: parsed.name,
-                debe: parsed.debe,
-                is_active: true
-            },
-            credential_id: null
-        };
-    }
-
-    // 2. Online: RPC entrenador_lookup
+    // Online resolution is authoritative for every format, including signed JRS.
+    // Never turn a revoked credential or an authorization failure into a cached match.
     if (navigator.onLine) {
-        const { data: look, error } = await window.supabaseClient
-            .rpc('entrenador_lookup', { p_token: token, p_code: code });
-        if (!error && look && look.found && look.student) {
-            const local = findLocalStudentByCode(look.student.id);
-            const merged = { ...(local || {}), ...look.student };
-            if (local && look.student.last_bio) local.last_bio = look.student.last_bio;
-            return {
-                found: true,
-                student: merged,
-                credential_id: look.credential_id || null
-            };
-        }
+        const {data:look,error}=await window.supabaseClient.rpc('entrenador_lookup',{p_token:token,p_code:code});
+        if(error)throw error;
+        if(!look?.found || !look.student)return {found:false};
+        const local=findLocalStudentByCode(look.student.id);
+        return {found:true,student:{...(local || {}),...look.student},credential_id:look.credential_id || null};
     }
-
-    // 3. Caché local (por UUID, DNI o código legacy)
-    const localMatch = findLocalStudentByCode(code);
-    if (localMatch) {
-        return { found: true, student: localMatch, credential_id: null };
-    }
-
-    if (!navigator.onLine) {
-        return { offlineNeed: true };
-    }
-
-    return { found: false };
+    if(!code.startsWith('JRS:'))return {offlineNeed:true};
+    const parsed=await validateJRS(code);
+    if(!parsed)return {offlineNeed:true};
+    const local=findLocalStudentByCode(parsed.student_id);
+    if(!local || !/^[0-9a-f-]{36}$/i.test(local.id))return {offlineNeed:true};
+    return {found:true,offlineParsed:parsed,student:local,credential_id:null};
 }
 
 function computeIsDebtor(student) {
@@ -746,7 +715,7 @@ async function handleScan(decodedText, source = 'qr') {
             return;
         }
 
-        const debe = resolved.offlineParsed ? resolved.offlineParsed.debe : computeIsDebtor(student);
+        const debe = resolved.offlineParsed ? resolved.offlineParsed.debe : !!student.valid_until && shiftISODate(String(student.valid_until).slice(0,10),15)<getLimaTodayISO();
         if (debe) {
             playDebe();
             showFlash('debe', nombreFinal, 'Mensualidad vencida. Contacta al administrador.');
@@ -763,10 +732,11 @@ async function handleScan(decodedText, source = 'qr') {
                 scheduleResume();
                 return;
             }
-            playSuccess();
-            showFlash('offline_ok', nombreFinal, '(sin internet — se sincronizará luego)');
+            await queueScan(student.id,resolved.credential_id,source);
+            student.pending_sync=true;
+            playWarning();
+            showFlash('offline_ok', nombreFinal, 'Pendiente de sincronizar; aún no es asistencia confirmada.');
             addHistory('success', nombreFinal, { method: methodLabel, action: 'Asistencia offline', student });
-            queueScan(student.id);
             markLocalStudentAttendance(student.id, true, new Date().toISOString(), source);
             scheduleResume();
             return;
@@ -864,8 +834,10 @@ async function refreshCoachProfileFromServer() {
     if (!navigator.onLine || !window.supabaseClient?.rpc) return;
     try {
         const { data, error } = await window.supabaseClient.rpc('verify_entrenador_access', { p_token: token });
-        if (!error && data?.valid) {
-            saveCoachProfile(data);
+        if (!error && data?.valid) { saveCoachProfile(data); }
+        else if(!error && data?.valid===false) {
+            [TOKEN_KEY,NAME_KEY,PROFILE_KEY].forEach(k=>localStorage.removeItem(k));
+            window.location.replace('./login');
         }
     } catch {}
 }
@@ -1293,6 +1265,7 @@ async function loadAsistencia(fechaISO = selectedDate, { silent = false } = {}) 
         renderAsistencia();
     } catch (e) {
         console.error(e);
+        if(e?.code==='42501') { [TOKEN_KEY,NAME_KEY,PROFILE_KEY].forEach(k=>localStorage.removeItem(k)); window.location.replace('./login'); return; }
         if (listEl && (!silent || !rosterLoaded)) {
             listEl.innerHTML = '<div class="loading-msg" style="color:var(--red2)">Error al cargar. ¿Hay conexión?</div>';
         }

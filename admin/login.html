@@ -427,6 +427,8 @@
   const capturedAuth = window.__jrInitialAuthParams || {};
   const fallbackHash = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
   const fallbackSearch = new URLSearchParams(window.location.search || '');
+  // Only this known local destination is permitted; never redirect to caller URLs.
+  const adminLoginDestination = fallbackSearch.get('next') === '/caja/' ? '../caja/' : './';
   const authType = capturedAuth.type || fallbackHash.get('type') || fallbackSearch.get('type') || '';
   const authErrorCode = capturedAuth.errorCode || fallbackHash.get('error_code') || fallbackSearch.get('error_code') || '';
   const authError = capturedAuth.error || fallbackHash.get('error') || fallbackSearch.get('error') || '';
@@ -531,7 +533,7 @@
       return;
     }
     if (!authError && !authErrorCode && data?.session) {
-      window.location.replace('./');
+      window.location.replace(adminLoginDestination);
     }
   }).catch(() => {});
 
@@ -597,7 +599,7 @@
       if (!window.supabaseClient) throw new Error('Supabase no cargó');
       const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      window.location.replace('./');
+      window.location.replace(adminLoginDestination);
     } catch (e) {
       console.error(e);
       const isLoadErr = e && e.message === 'Supabase no cargó';
@@ -680,7 +682,7 @@
 
       window.history.replaceState({}, '', window.location.pathname);
       showLoginSuccess('¡Contraseña guardada! Ingresando al panel…');
-      setTimeout(() => window.location.replace('./'), 700);
+      setTimeout(() => window.location.replace(adminLoginDestination), 700);
     } catch (e) {
       console.error(e);
       showLoginError(e?.message || 'No se pudo guardar la contraseña. Intenta pedir un enlace nuevo.', newPasswordInput);

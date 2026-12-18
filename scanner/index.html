@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -70,6 +71,7 @@
             <div class="date" id="date-display"></div>
             <div class="brand-divider"></div>
             <div class="status-idle" id="status-text">Acerca tu medallón</div>
+            <a id="scanner-login-link" hidden href="../entrenador/login" style="color:#d3151a;font-weight:700">Abrir acceso de entrenador</a>
             <div class="nfc-indicator" id="nfc-indicator">
                 <div class="nfc-icon">📡</div>
                 <span class="nfc-label">NFC Activo</span>
@@ -102,43 +104,8 @@
     <div class="history-strip" id="history-strip"></div>
 
     <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
-    <script>
-        (function () {
-            // Versión fija (no Date.now()): con un sello por carga el service
-            // worker nunca podía cachear scanner.js y el kiosko quedaba sin
-            // funcionar cuando se caía la red. Para publicar cambios, sube este
-            // valor y el de scanner/sw.js (SW_VERSION).
-            var s = document.createElement('script');
-            s.src = '../js/scanner.js?v=20261029a';
-            document.body.appendChild(s);
-        })();
-    </script>
-
-    <div id="pin-overlay" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(17,17,17,0.6);align-items:center;justify-content:center;font-family:'IBM Plex Mono',system-ui,sans-serif;">
-        <div style="background:#ffffff;border:2px solid #111111;border-bottom:4px solid #da1212;padding:2rem;width:300px;text-align:center;color:#111111;box-shadow:0 20px 40px rgba(0,0,0,0.15);position:relative;">
-            <!-- Barra roja izquierda — firma visual -->
-            <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:#da1212;"></div>
-            <div style="font-size:2rem;margin-bottom:.5rem">🔐</div>
-            <div style="font-family:'Bebas Neue',Impact,sans-serif;font-size:1.8rem;letter-spacing:0.08em;color:#111111;margin-bottom:.75rem;text-transform:uppercase;">Acceso Scanner</div>
-            <div id="pin-dots" style="font-size:1.8rem;letter-spacing:.6rem;color:#da1212;min-height:2.2rem;margin-bottom:.4rem;font-family:'IBM Plex Mono',monospace;">○ ○ ○ ○</div>
-            <div id="pin-err" style="color:#da1212;font-size:.82rem;min-height:1.1rem;margin-bottom:.5rem;font-family:'IBM Plex Mono',monospace;letter-spacing:0.05em;"></div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem">
-                <button class="pbn" onclick="pinKey('1')">1</button>
-                <button class="pbn" onclick="pinKey('2')">2</button>
-                <button class="pbn" onclick="pinKey('3')">3</button>
-                <button class="pbn" onclick="pinKey('4')">4</button>
-                <button class="pbn" onclick="pinKey('5')">5</button>
-                <button class="pbn" onclick="pinKey('6')">6</button>
-                <button class="pbn" onclick="pinKey('7')">7</button>
-                <button class="pbn" onclick="pinKey('8')">8</button>
-                <button class="pbn" onclick="pinKey('9')">9</button>
-                <button class="pbn" onclick="pinKey('DEL')" style="color:#da1212;border-color:#da1212;">⌫</button>
-                <button class="pbn" onclick="pinKey('0')">0</button>
-                <button class="pbn" onclick="pinSubmit()" style="background:#da1212;color:#fff;border-color:#da1212;font-weight:700;">✓</button>
-            </div>
-        </div>
-    </div>
     <script src="../js/lib/supabase-2.115.0.js"></script>
     <script src="../js/supabaseClient.js"></script>
+    <script src="../js/scanner.js?v=20261218a"></script>
 </body>
 </html>

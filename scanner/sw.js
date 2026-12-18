@@ -10,7 +10,7 @@
 //   4. Nada de `?_=Date.now()` para el JS: rompe el modo offline.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = '20261029d';
+const SW_VERSION = '20261218a';
 const CACHE_PREFIX = 'jr-scanner-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -23,7 +23,7 @@ const APP_SHELL = [
   '../css/theme.css',
   '../css/style.css',
   '../css/tailwind.css',
-  '../js/scanner.js?v=20261029a',
+  '../js/scanner.js?v=20261218a',
   '../js/supabaseClient.js',
   '../js/lib/supabase-2.115.0.js',
   '../js/lib/html5-qrcode-2.3.8.min.js',
