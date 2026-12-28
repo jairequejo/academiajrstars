@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,7 +58,7 @@
     <div class="kiosko-layout">
         <div class="left-panel">
             <div class="brand">
-                <img src="../img/escudo.png" alt="JR Stars"
+                <img src="../img/escudo-128.webp" alt="JR Stars" width="60" height="60"
                     style="width:60px;height:60px;object-fit:contain;"
                     onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
                 <div class="brand-logo" style="display:none">JR★</div>
@@ -101,6 +101,8 @@
 
     <div class="history-strip" id="history-strip"></div>
 
+    <script src="../js/lib/supabase-2.115.0.js"></script>
+    <script src="../js/supabaseClient.js"></script>
     <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
     <script>
         (function () {
@@ -109,7 +111,7 @@
             // funcionar cuando se caía la red. Para publicar cambios, sube este
             // valor y el de scanner/sw.js (SW_VERSION).
             var s = document.createElement('script');
-            s.src = '../js/scanner.js?v=20261029a';
+            s.src = '../js/scanner.js?v=20261129a';
             document.body.appendChild(s);
         })();
     </script>
@@ -138,7 +140,5 @@
             </div>
         </div>
     </div>
-    <script src="../js/lib/supabase-2.115.0.js"></script>
-    <script src="../js/supabaseClient.js"></script>
 </body>
 </html>

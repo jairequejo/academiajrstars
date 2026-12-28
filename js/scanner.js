@@ -23,15 +23,8 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 
-function _dbg(msg) {
-    let el = document.getElementById('_dbg_bar');
-    if (!el) {
-        el = document.createElement('div');
-        el.id = '_dbg_bar';
-        el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(0,0,0,0.85);color:#00ff88;font-size:12px;font-family:monospace;padding:4px 8px;pointer-events:none;';
-        document.body.appendChild(el);
-    }
-    el.textContent = new Date().toLocaleTimeString() + ' > ' + msg;
+function _dbg() {
+    // Barra de diagnóstico deshabilitada en producción.
 }
 
 document.addEventListener('visibilitychange', () => {

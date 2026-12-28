@@ -264,6 +264,7 @@ async function maybeNotifyCobranzas(rows = []) {
 
 function setCobranzasNavState(pendingCount = cobranzasPendingCount) {
     cobranzasPendingCount = pendingCount;
+    window.syncAdminNavBadges?.({ cobranzas: pendingCount });
     const button = document.getElementById('bnav-cobranzas');
     if (!button) return;
     button.classList.remove('has-pending', 'is-clear');
@@ -273,7 +274,7 @@ function setCobranzasNavState(pendingCount = cobranzasPendingCount) {
     button.classList.add(hasPending ? 'has-pending' : 'is-clear');
     button.setAttribute(
         'aria-label',
-        hasPending ? `${cobranzasPendingCount} cobros pendientes` : 'Cobranzas al día'
+        hasPending ? `Cobros, ${cobranzasPendingCount} pendientes` : 'Cobros, todo al día'
     );
 }
 
@@ -370,6 +371,19 @@ function formatCobranzasDateTime(value) {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function formatCobranzasShortTime(value) {
+    if (!value) return '';
+    const dt = new Date(value);
+    if (Number.isNaN(dt.getTime())) return '';
+    return dt.toLocaleString('es-PE', {
+        timeZone: 'America/Lima',
+        day: '2-digit',
+        month: 'short',
         hour: '2-digit',
         minute: '2-digit'
     });
@@ -589,39 +603,8 @@ async function sendSmartStudentWhatsApp(student, openDebts = null, options = {})
 window.sendSmartStudentWhatsApp = sendSmartStudentWhatsApp;
 
 function injectCobranzasExtraStyles() {
-    if (document.getElementById('jr-cobranzas-ext-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'jr-cobranzas-ext-styles';
-    style.textContent = `
-      .cobranza-card--paid { border-top-color: #15803d; }
-      .cobranza-card--debt { border-top-color: #dc2626; }
-      .cobranza-card--debt.is-debt-paid { border-top-color: #15803d; opacity: 0.78; }
-      .cobranza-status--paid { background: #dcfce7; color: #166534; }
-      .cobranza-status--partial { background: #fef3c7; color: #92400e; }
-      .cobranza-status--debt { background: #fee2e2; color: #991b1b; }
-      .cobranza-debt-pill {
-        display: inline-flex; align-items: center; padding: 0.2rem 0.55rem;
-        border-radius: 999px; font-size: 0.74rem; font-weight: 800;
-        background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
-      }
-      .cobranza-method-badge {
-        display: inline-block; margin-top: 0.25rem; padding: 0.16rem 0.55rem;
-        border-radius: 999px; font-size: 0.72rem; font-weight: 800;
-        background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1;
-      }
-      .cobranza-amount--paid { color: #15803d; }
-      .cobranza-debt-breakdown {
-        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem;
-        margin: 0.75rem 0; padding: 0.65rem 0.75rem;
-        background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-      }
-      .cobranza-debt-breakdown span { display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
-      .cobranza-debt-breakdown strong { font-size: 0.95rem; font-weight: 800; color: #0f172a; }
-      .cobranza-debt-breakdown > div:last-child strong { color: #b91c1c; }
-    `;
-    document.head.appendChild(style);
+    // Estilos unificados en css/admin.css (.jr-table)
 }
-injectCobranzasExtraStyles();
 
 // ── Tabs de Pagos y Cobranzas ─────────────────────────────────────────────
 function updateCobranzasTabUi() {
@@ -645,6 +628,9 @@ function updateCobranzasTabUi() {
     const metricsGrid = document.querySelector('#page-cobranzas .cobranzas-metrics');
     if (metricsGrid) metricsGrid.hidden = !isPending;
 
+    const noticeBar = document.getElementById('cobranzas-notice-bar');
+    if (noticeBar) noticeBar.hidden = !isPending;
+
     const selectBar = document.getElementById('cobranzas-select-bar');
     if (selectBar) selectBar.hidden = !isPending;
 
@@ -658,7 +644,7 @@ function updateCobranzasTabUi() {
     if (deudasBar) deudasBar.hidden = !isDebts;
 
     // En filtros avanzados ocultamos los chips exclusivos de pendientes cuando estamos en otra pestaña, conservando Sede
-    document.querySelectorAll('#cobranzas-filters [data-cobranzas-filter="due"], #cobranzas-filters [data-cobranzas-filter="notified"]').forEach(btn => {
+    document.querySelectorAll('#cobranzas-filters [data-cobranzas-filter="due"]').forEach(btn => {
         const group = btn.closest('.cobranzas-filter-group') || btn.parentElement;
         if (group) group.hidden = !isPending;
     });
@@ -879,11 +865,10 @@ async function loadCobranzas() {
     }
 }
 
-function getFilteredCobranzas() {
+function getBaseFilteredCobranzas() {
     const query = normalizeCobranzasSearch(document.getElementById('cobranzas-search')?.value);
     const sedeFilter = normalizeCobranzasSearch(document.getElementById('cobranzas-sede')?.value);
     const dueFilter = getActiveCobranzaFilter('due');
-    const notificationFilter = getActiveCobranzaFilter('notified');
 
     return cobranzasRows.filter(student => {
         const haystack = normalizeCobranzasSearch(`${student.full_name || ''} ${student.first_names || ''} ${student.last_names || ''} ${student.dni || ''} ${student.codigo_legacy || ''} ${student.parent_name || ''} ${student.parent_phone || ''} ${student.parent_phone_secondary || ''}`);
@@ -894,11 +879,17 @@ function getFilteredCobranzas() {
             || (dueFilter === 'today' && student._due.days === 0)
             || (dueFilter === 'tomorrow' && student._due.days === 1)
             || (dueFilter === 'upcoming' && student._due.days >= 0);
+        return matchesQuery && matchesSede && matchesDue;
+    });
+}
+
+function getFilteredCobranzas() {
+    const notificationFilter = getActiveCobranzaFilter('notified');
+    return getBaseFilteredCobranzas().filter(student => {
         const wasNotified = Boolean(student._last_notified_at);
-        const matchesNotification = notificationFilter === 'all'
+        return notificationFilter === 'all'
             || (notificationFilter === 'notified' && wasNotified)
             || (notificationFilter === 'pending' && !wasNotified);
-        return matchesQuery && matchesSede && matchesDue && matchesNotification;
     });
 }
 
@@ -971,14 +962,58 @@ function renderCobranzasActiveTab() {
     }
 }
 
+function updateCobranzasNoticeCounts(baseRows = [], visibleCount = 0) {
+    const allCount = baseRows.length;
+    const notifiedCount = baseRows.filter(s => Boolean(s._last_notified_at)).length;
+    const pendingCount = allCount - notifiedCount;
+
+    const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+    };
+    setTxt('cobranzas-pill-all', allCount);
+    setTxt('cobranzas-pill-pending', pendingCount);
+    setTxt('cobranzas-pill-notified', notifiedCount);
+
+    const statusEl = document.getElementById('cobranzas-table-status');
+    if (statusEl) {
+        statusEl.textContent = `Mostrando ${visibleCount} de ${allCount} pendientes`;
+    }
+}
+
+function syncCobranzasMetricActiveState() {
+    const due = getActiveCobranzaFilter('due');
+    const notified = getActiveCobranzaFilter('notified');
+    let activeMetric = '';
+    if (due === 'expired' && notified === 'all') activeMetric = 'expired';
+    else if (due === 'all' && notified === 'pending') activeMetric = 'pending';
+    else if (due === 'all' && notified === 'notified') activeMetric = 'notified';
+    else if (due === 'all' && notified === 'all') activeMetric = 'all';
+
+    document.querySelectorAll('#page-cobranzas .cobranza-metric[data-metric-filter]').forEach(card => {
+        card.classList.toggle('is-active', card.dataset.metricFilter === activeMetric);
+    });
+}
+
 function renderFilteredCobranzas() {
     const list = document.getElementById('cobranzas-list');
     if (!list) return;
     const emptyEl = document.getElementById('cobranzas-empty');
 
-    const rows = getFilteredCobranzas();
+    const baseRows = getBaseFilteredCobranzas();
+    const notificationFilter = getActiveCobranzaFilter('notified');
+    const rows = baseRows.filter(student => {
+        const wasNotified = Boolean(student._last_notified_at);
+        return notificationFilter === 'all'
+            || (notificationFilter === 'notified' && wasNotified)
+            || (notificationFilter === 'pending' && !wasNotified);
+    });
+
+    updateCobranzasNoticeCounts(baseRows, rows.length);
+    syncCobranzasMetricActiveState();
     updateCobranzasFilterSummary(rows.length, cobranzasRows.length, 'pendientes');
     updateCobranzasSelectionBar();
+
     if (!cobranzasRows.length) {
         if (emptyEl) emptyEl.hidden = true;
         list.innerHTML = `
@@ -991,19 +1026,56 @@ function renderFilteredCobranzas() {
     }
     if (emptyEl) emptyEl.hidden = true;
     if (!rows.length) {
+        const emptyMsg = notificationFilter === 'notified'
+            ? 'Todavía no hay avisos enviados con este filtro.'
+            : (notificationFilter === 'pending'
+                ? 'Todos los alumnos visibles ya recibieron su aviso este mes.'
+                : 'Prueba con otros filtros o limpia la búsqueda.');
         list.innerHTML = `
             <div class="cobranzas-state">
                 <strong>No hay coincidencias</strong>
-                <p>Prueba con otros filtros o limpia la búsqueda.</p>
+                <p>${emptyMsg}</p>
             </div>`;
         return;
     }
 
-    rows.sort((a, b) => {
-        if (Boolean(a._last_notified_at) !== Boolean(b._last_notified_at)) return a._last_notified_at ? 1 : -1;
-        return a._due.days - b._due.days;
-    });
-    list.innerHTML = rows.map(student => renderCobranzaCard(student, cobranzasReferenceNow)).join('');
+    if (notificationFilter === 'notified') {
+        rows.sort((a, b) => {
+            const ta = a._last_notified_at ? new Date(a._last_notified_at).getTime() : 0;
+            const tb = b._last_notified_at ? new Date(b._last_notified_at).getTime() : 0;
+            if (ta !== tb) return tb - ta;
+            return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'es');
+        });
+    } else {
+        rows.sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'es'));
+    }
+
+    const selectableRows = rows.filter(s => Boolean(normalizePeruPhone(s.parent_phone)));
+    const allSelectableChecked = selectableRows.length > 0 && selectableRows.every(s => cobranzasSelectedIds.has(String(s.id)));
+
+    list.innerHTML = `
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--wide" aria-label="Cobros pendientes">
+          <thead>
+            <tr>
+              <th class="jr-th-check">
+                <label class="jr-table-check" title="Seleccionar todos los visibles con teléfono">
+                  <input type="checkbox" data-cobranza-select-all ${allSelectableChecked ? 'checked' : ''} ${selectableRows.length ? '' : 'disabled'} aria-label="Seleccionar todos los cobros visibles">
+                </label>
+              </th>
+              <th>Alumno / Sede</th>
+              <th>Apoderado</th>
+              <th>Estado / Corte</th>
+              <th class="is-right">Monto</th>
+              <th>Aviso</th>
+              <th class="is-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(student => renderCobranzaRow(student, cobranzasReferenceNow)).join('')}
+          </tbody>
+        </table>
+      </div>`;
 }
 
 function renderPaidCobranzas() {
@@ -1051,10 +1123,27 @@ function renderPaidCobranzas() {
         return String(a.student.full_name || '').localeCompare(String(b.student.full_name || ''), 'es');
     });
 
-    list.innerHTML = rows.map(item => renderPaidCobranzaCard(item)).join('');
+    list.innerHTML = `
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--wide" aria-label="Alumnos al día">
+          <thead>
+            <tr>
+              <th>Alumno / Sede</th>
+              <th>Apoderado</th>
+              <th>Estado / Vigencia</th>
+              <th>Monto / Método</th>
+              <th>Fecha de pago</th>
+              <th class="is-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(item => renderPaidCobranzaRow(item)).join('')}
+          </tbody>
+        </table>
+      </div>`;
 }
 
-function renderPaidCobranzaCard({ student, payment, paidThisMonthAmount, isFromCurrentMonth }) {
+function renderPaidCobranzaRow({ student, payment, paidThisMonthAmount, isFromCurrentMonth }) {
     const id = escapeCobranzasHtml(student.id);
     const fullName = escapeCobranzasHtml(student.full_name || 'Alumno sin nombre');
     const parentName = escapeCobranzasHtml(student.parent_name || 'Apoderado no registrado');
@@ -1090,48 +1179,58 @@ function renderPaidCobranzaCard({ student, payment, paidThisMonthAmount, isFromC
     const creditos = Number(student.batido_credits ?? 0);
 
     return `
-        <article class="cobranza-card cobranza-card--paid ${hasDebt ? 'has-open-debt' : ''}">
-            <div class="cobranza-timing">
-                <div class="cobranza-timing-left">
-                    <span class="cobranza-status cobranza-status--paid">Al día</span>
-                    <strong>Vigente hasta ${escapeCobranzasHtml(validUntilLabel)}</strong>
+        <tr class="jr-row--ok">
+            <td>
+                <div class="jr-cell-person">
+                    ${renderCobranzaAvatar(student)}
+                    <div class="jr-cell-person-copy">
+                        <button type="button" class="jr-person-link" data-cobranza-action="view" data-student-id="${id}">${fullName}</button>
+                        <small class="jr-cell-sub">${escapeCobranzasHtml(datosAlumno)}</small>
+                    </div>
                 </div>
-                <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;">
-                    ${hasDebt ? `<span class="cobranza-debt-pill">Saldo: S/ ${smartPlan.totalDebt.toFixed(2)}</span>` : ''}
-                    <span class="cobranza-credits-pill">${creditos} cr.</span>
+            </td>
+            <td>
+                <div class="jr-cell-contact">
+                    <strong>${parentName}</strong>
+                    <small>${escapeCobranzasHtml(phoneDisplay)}</small>
                 </div>
-            </div>
-            <div class="cobranza-person">
-                ${renderCobranzaAvatar(student)}
-                <div class="cobranza-person-copy">
-                    <h2>${fullName}</h2>
-                    <p class="cobranza-alumno-meta">${escapeCobranzasHtml(datosAlumno)}</p>
-                    <p class="cobranza-notification-state">Pagó: ${escapeCobranzasHtml(paidDateLabel)}</p>
+            </td>
+            <td>
+                <div class="jr-cell-stack">
+                    <span class="jr-pill jr-pill--ok">Al día</span>
+                    <small class="jr-cell-sub">Hasta ${escapeCobranzasHtml(validUntilLabel)}</small>
+                    <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
+                        <span class="jr-pill jr-pill--info">${creditos} cr.</span>
+                        ${hasDebt ? `<span class="jr-pill jr-pill--danger">Saldo S/ ${smartPlan.totalDebt.toFixed(2)}</span>` : ''}
+                    </div>
                 </div>
-                <div style="text-align:right;">
-                    <strong class="cobranza-amount cobranza-amount--paid">${escapeCobranzasHtml(amountLabel)}</strong>
-                    <div class="cobranza-method-badge">${escapeCobranzasHtml(methodLabel)}</div>
+            </td>
+            <td>
+                <div class="jr-cell-stack">
+                    <strong class="jr-cell-money is-paid">${escapeCobranzasHtml(amountLabel)}</strong>
+                    <span class="jr-pill jr-pill--neutral">${escapeCobranzasHtml(methodLabel)}</span>
                 </div>
-            </div>
-            <div class="cobranza-contact">
-                <div><span>Apoderado</span><strong>${parentName}</strong></div>
-                <small>${escapeCobranzasHtml(phoneDisplay)}</small>
-            </div>
-            <div class="cobranza-actions cobranza-actions--unified">
-                <button class="cobranza-action cobranza-action--notify" type="button" data-cobranza-action="smart-wa" data-student-id="${id}" ${phone ? '' : 'disabled'}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
-                    <span>${phone ? escapeCobranzasHtml(smartPlan.buttonLabel) : 'Sin teléfono'}</span>
-                </button>
-                <button class="cobranza-action cobranza-action--view" type="button" data-cobranza-action="view" data-student-id="${id}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
-                    <span>Ver perfil</span>
-                </button>
-                <button class="cobranza-action cobranza-action--pay" type="button" data-cobranza-action="pay" data-student-id="${id}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#cash"></use></svg>
-                    <span>Caja</span>
-                </button>
-            </div>
-        </article>`;
+            </td>
+            <td>
+                <small class="jr-cell-sub">${escapeCobranzasHtml(paidDateLabel)}</small>
+            </td>
+            <td class="is-right">
+                <div class="jr-table-actions">
+                    <button class="jr-tbtn ${phone ? (hasDebt ? 'jr-tbtn--wa' : 'jr-tbtn--wa-sent') : 'jr-tbtn--outline'}" type="button" data-cobranza-action="smart-wa" data-student-id="${id}" ${phone ? '' : 'disabled'}>
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
+                        <span>${phone ? escapeCobranzasHtml(smartPlan.buttonLabel) : 'Sin teléfono'}</span>
+                    </button>
+                    <button class="jr-tbtn jr-tbtn--gold" type="button" data-cobranza-action="pay" data-student-id="${id}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg>
+                        <span>Caja</span>
+                    </button>
+                    <button class="jr-tbtn jr-tbtn--outline" type="button" data-cobranza-action="view" data-student-id="${id}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+                        <span>Perfil</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`;
 }
 
 function renderDebtsCobranzas() {
@@ -1183,10 +1282,27 @@ function renderDebtsCobranzas() {
         return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
     });
 
-    list.innerHTML = rows.map(debt => renderDebtCard(debt)).join('');
+    list.innerHTML = `
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--wide" aria-label="Deudas y saldos">
+          <thead>
+            <tr>
+              <th>Alumno / Sede</th>
+              <th>Concepto</th>
+              <th>Apoderado</th>
+              <th>Total / Pagado</th>
+              <th>Saldo / Estado</th>
+              <th class="is-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(debt => renderDebtRow(debt)).join('')}
+          </tbody>
+        </table>
+      </div>`;
 }
 
-function renderDebtCard(debt) {
+function renderDebtRow(debt) {
     const debtId = escapeCobranzasHtml(debt.id);
     const student = debt._student || { id: debt.student_id, full_name: 'Alumno' };
     const studentId = escapeCobranzasHtml(debt.student_id);
@@ -1210,54 +1326,67 @@ function renderDebtCard(debt) {
     const sourceLabels = { inscripcion: 'Inscripción', uniforme: 'Uniforme', manual: 'Manual' };
     const sourceText = sourceLabels[debt.source] || 'Saldo';
     const statusText = isPaid ? 'Saldada' : (isPartial ? 'Abono parcial' : 'Pendiente');
-    const statusClass = isPaid ? 'cobranza-status--paid' : (isPartial ? 'cobranza-status--partial' : 'cobranza-status--debt');
+    const pillClass = isPaid ? 'jr-pill--ok' : (isPartial ? 'jr-pill--warn' : 'jr-pill--danger');
+    const rowClass = isPaid ? 'jr-row--ok jr-row--inactive' : 'jr-row--mora';
     const dateLine = debt.due_date
         ? `Vence: ${formatCobranzasDate(debt.due_date, { day: '2-digit', month: 'short', year: 'numeric' })}`
         : `Creada: ${formatCobranzasDateTime(debt.created_at)}`;
 
     return `
-        <article class="cobranza-card cobranza-card--debt ${isPaid ? 'is-debt-paid' : 'is-expired'}">
-            <div class="cobranza-timing">
-                <div class="cobranza-timing-left">
-                    <span class="cobranza-status ${statusClass}">${statusText}</span>
-                    <strong>${escapeCobranzasHtml(sourceText)} · ${escapeCobranzasHtml(debt.concept || 'Saldo pendiente')}</strong>
+        <tr class="${rowClass}">
+            <td>
+                <div class="jr-cell-person">
+                    ${renderCobranzaAvatar(student)}
+                    <div class="jr-cell-person-copy">
+                        <button type="button" class="jr-person-link" data-cobranza-action="view" data-student-id="${studentId}">${fullName}</button>
+                        <small class="jr-cell-sub">${escapeCobranzasHtml(datosAlumno || 'Alumno registrado')}</small>
+                    </div>
                 </div>
-                <span class="cobranza-credits-pill">${escapeCobranzasHtml(dateLine)}</span>
-            </div>
-            <div class="cobranza-person">
-                ${renderCobranzaAvatar(student)}
-                <div class="cobranza-person-copy">
-                    <h2>${fullName}</h2>
-                    <p class="cobranza-alumno-meta">${escapeCobranzasHtml(datosAlumno || 'Alumno registrado')}</p>
-                    ${debt.notes ? `<p class="cobranza-notification-state">${escapeCobranzasHtml(debt.notes)}</p>` : ''}
+            </td>
+            <td>
+                <div class="jr-cell-stack">
+                    <span class="jr-pill jr-pill--neutral">${escapeCobranzasHtml(sourceText)}</span>
+                    <strong>${escapeCobranzasHtml(debt.concept || 'Saldo pendiente')}</strong>
+                    ${debt.notes ? `<small class="jr-cell-sub">${escapeCobranzasHtml(debt.notes)}</small>` : ''}
+                    <small class="jr-cell-sub">${escapeCobranzasHtml(dateLine)}</small>
                 </div>
-                <strong class="cobranza-amount">${isPaid ? 'Saldado' : `Debe S/ ${remaining.toFixed(2)}`}</strong>
-            </div>
-            <div class="cobranza-debt-breakdown">
-                <div><span>Total</span><strong>S/ ${total.toFixed(2)}</strong></div>
-                <div><span>Pagado</span><strong>S/ ${paid.toFixed(2)}</strong></div>
-                <div><span>Debe</span><strong>S/ ${remaining.toFixed(2)}</strong></div>
-            </div>
-            <div class="cobranza-contact">
-                <div><span>Apoderado</span><strong>${parentName}</strong></div>
-                <small>${escapeCobranzasHtml(phoneDisplay)}</small>
-            </div>
-            <div class="cobranza-actions cobranza-actions--unified">
-                ${!isPaid ? `
-                <button class="cobranza-action cobranza-action--pay" type="button" data-cobranza-action="pay-debt" data-debt-id="${debtId}" data-student-id="${studentId}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#cash"></use></svg>
-                    <span>Registrar abono</span>
-                </button>
-                <button class="cobranza-action cobranza-action--notify" type="button" data-cobranza-action="notify-debt" data-debt-id="${debtId}" data-student-id="${studentId}" ${phone ? '' : 'disabled'}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
-                    <span>${phone ? 'Avisar saldo' : 'Sin teléfono'}</span>
-                </button>` : ''}
-                <button class="cobranza-action cobranza-action--view" type="button" data-cobranza-action="view" data-student-id="${studentId}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
-                    <span>Ver perfil</span>
-                </button>
-            </div>
-        </article>`;
+            </td>
+            <td>
+                <div class="jr-cell-contact">
+                    <strong>${parentName}</strong>
+                    <small>${escapeCobranzasHtml(phoneDisplay)}</small>
+                </div>
+            </td>
+            <td>
+                <div class="jr-cell-stack">
+                    <strong class="jr-cell-money">Total S/ ${total.toFixed(2)}</strong>
+                    <small class="jr-cell-sub">Pagó: S/ ${paid.toFixed(2)}</small>
+                </div>
+            </td>
+            <td>
+                <div class="jr-cell-stack">
+                    <strong class="jr-cell-money ${isPaid ? 'is-paid' : 'is-debt'}">${isPaid ? 'Saldado' : `Debe S/ ${remaining.toFixed(2)}`}</strong>
+                    <span class="jr-pill ${pillClass}">${statusText}</span>
+                </div>
+            </td>
+            <td class="is-right">
+                <div class="jr-table-actions">
+                    ${!isPaid ? `
+                    <button class="jr-tbtn jr-tbtn--gold" type="button" data-cobranza-action="pay-debt" data-debt-id="${debtId}" data-student-id="${studentId}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg>
+                        <span>Abonar</span>
+                    </button>
+                    <button class="jr-tbtn ${phone ? 'jr-tbtn--wa' : 'jr-tbtn--outline'}" type="button" data-cobranza-action="notify-debt" data-debt-id="${debtId}" data-student-id="${studentId}" ${phone ? '' : 'disabled'}>
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
+                        <span>${phone ? 'Avisar saldo' : 'Sin teléfono'}</span>
+                    </button>` : ''}
+                    <button class="jr-tbtn jr-tbtn--outline" type="button" data-cobranza-action="view" data-student-id="${studentId}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+                        <span>Perfil</span>
+                    </button>
+                </div>
+            </td>
+        </tr>`;
 }
 
 function renderCobranzaAvatar(student) {
@@ -1268,7 +1397,7 @@ function renderCobranzaAvatar(student) {
     return `<span class="cobranza-avatar" aria-hidden="true">${initial}</span>`;
 }
 
-function renderCobranzaCard(student, now) {
+function renderCobranzaRow(student, now) {
     const id = escapeCobranzasHtml(student.id);
     const rawName = student.full_name || 'Alumno sin nombre';
     const fullName = escapeCobranzasHtml(rawName);
@@ -1276,16 +1405,13 @@ function renderCobranzaCard(student, now) {
     const phone = normalizePeruPhone(student.parent_phone);
     const phoneDisplay = phone ? `+${phone}` : 'Sin teléfono registrado';
     const parsedAmount = Number(student.tarifa_mensual ?? 80);
-    const amount = Number.isFinite(parsedAmount) ? parsedAmount.toFixed(2) : '80.00';
+    const amountText = parsedAmount === 0
+        ? 'Becado'
+        : `S/ ${(Number.isFinite(parsedAmount) ? parsedAmount : 80).toFixed(2)}`;
     const due = student._due || getCobranzaDueMeta(student.valid_until, now);
     const notificationAge = formatNotificationAge(student._last_notified_at, now);
+    const notificationShortTime = formatCobranzasShortTime(student._last_notified_at);
     const wasNotified = Boolean(student._last_notified_at);
-    const notificationText = wasNotified
-        ? `Avisado ${notificationAge}`
-        : 'Sin avisar este mes';
-    const notifyLabel = !phone
-        ? 'Sin teléfono'
-        : wasNotified ? `Avisado (${notificationAge})` : 'Avisar';
 
     const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(student.sede) : student.sede;
     const identificador = student.dni ? `DNI ${student.dni}` : (student.codigo_legacy ? `Cód. ${student.codigo_legacy}` : 'Sin DNI');
@@ -1302,70 +1428,109 @@ function renderCobranzaCard(student, now) {
     const openDebts = cobranzasOpenDebtsByStudent.get(String(student.id)) || [];
     const openDebtSum = openDebts.reduce((sum, d) => sum + getDebtRemainingAmount(d), 0);
 
+    const rowClasses = [
+        enMora ? 'jr-row--mora' : 'jr-row--pending',
+        wasNotified ? 'jr-row--notified' : '',
+        isSelected ? 'jr-row--selected' : ''
+    ].filter(Boolean).join(' ');
+
+    const obsHtml = observacion
+        ? `<div class="jr-cell-note-row">
+             <p class="jr-cell-note" title="${escapeCobranzasHtml(observacion)}">${escapeCobranzasHtml(observacion)}</p>
+             <button type="button" class="jr-icon-btn" data-cobranza-action="edit-obs" data-student-id="${id}" aria-label="Editar observación" title="Editar observación">
+               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#edit"></use></svg>
+             </button>
+           </div>`
+        : `<div class="jr-cell-note-row">
+             <button type="button" class="jr-note-add-btn" data-cobranza-action="edit-obs" data-student-id="${id}">+ Nota</button>
+           </div>`;
+
+    const avisoHtml = wasNotified
+        ? `<div class="jr-cell-stack">
+             <span class="jr-pill jr-pill--ok">✓ Avisado</span>
+             <small class="jr-cell-sub">${escapeCobranzasHtml(notificationAge)}${notificationShortTime ? ` · ${escapeCobranzasHtml(notificationShortTime)}` : ''}</small>
+           </div>`
+        : `<span class="jr-pill jr-pill--neutral">Sin avisar</span>`;
+
+    const notifyBtnClass = !phone
+        ? 'jr-tbtn--outline'
+        : (wasNotified ? 'jr-tbtn--wa-sent' : 'jr-tbtn--wa');
+    const notifyBtnLabel = !phone ? 'Sin tel.' : (wasNotified ? 'Reenviar' : 'Avisar');
+
     return `
-        <article class="cobranza-card is-${due.state} ${wasNotified ? 'is-notified' : ''} ${isSelected ? 'is-selected' : ''}">
-            <div class="cobranza-timing">
-                <div class="cobranza-timing-left">
-                    <label class="cobranza-select-check" title="Seleccionar para envío masivo">
-                        <input type="checkbox" data-cobranza-select="${id}" ${isSelected ? 'checked' : ''} ${phone ? '' : 'disabled'}>
-                    </label>
-                    <span class="cobranza-status">${due.days < 0 ? 'En mora' : 'Pendiente'}</span>
-                    <strong>${escapeCobranzasHtml(due.headline)}</strong>
+        <tr class="${rowClasses}" data-cobranza-row="${id}">
+            <td class="jr-td-check">
+                <label class="jr-table-check" title="Seleccionar para envío masivo">
+                    <input type="checkbox" data-cobranza-select="${id}" ${isSelected ? 'checked' : ''} ${phone ? '' : 'disabled'} aria-label="Seleccionar a ${fullName}">
+                </label>
+            </td>
+            <td>
+                <div class="jr-cell-person">
+                    ${renderCobranzaAvatar(student)}
+                    <div class="jr-cell-person-copy">
+                        <button type="button" class="jr-person-link" data-cobranza-action="view" data-student-id="${id}">${fullName}</button>
+                        <small class="jr-cell-sub">${escapeCobranzasHtml(datosAlumno)}</small>
+                        ${obsHtml}
+                    </div>
                 </div>
-                <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;">
-                    ${openDebtSum > 0 ? `<span class="cobranza-debt-pill">+Saldo S/ ${openDebtSum.toFixed(2)}</span>` : ''}
-                    <span class="cobranza-credits-pill">${creditos} cr.</span>
+            </td>
+            <td>
+                <div class="jr-cell-contact">
+                    <strong>${parentName}</strong>
+                    <small>${escapeCobranzasHtml(phoneDisplay)}</small>
                 </div>
-            </div>
-            <div class="cobranza-person">
-                ${renderCobranzaAvatar(student)}
-                <div class="cobranza-person-copy">
-                    <h2>${fullName}</h2>
-                    <p class="cobranza-alumno-meta">${escapeCobranzasHtml(datosAlumno)}</p>
-                    <p class="cobranza-notification-state">${escapeCobranzasHtml(notificationText)}</p>
+            </td>
+            <td>
+                <div class="jr-cell-stack">
+                    <span class="jr-pill ${enMora ? 'jr-pill--danger' : 'jr-pill--warn'}">${enMora ? 'En mora' : 'Pendiente'}</span>
+                    <small class="jr-cell-sub">${escapeCobranzasHtml(due.headline)}</small>
+                    <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
+                        <span class="jr-pill jr-pill--info">${creditos} cr.</span>
+                        ${openDebtSum > 0 ? `<span class="jr-pill jr-pill--danger">+Saldo S/ ${openDebtSum.toFixed(2)}</span>` : ''}
+                    </div>
                 </div>
-                <strong class="cobranza-amount">S/ ${amount}</strong>
-            </div>
-            <div class="cobranza-contact">
-                <div><span>Apoderado</span><strong>${parentName}</strong></div>
-                <small>${escapeCobranzasHtml(phoneDisplay)}</small>
-            </div>
-            <div class="cobranza-obs">
-                <span>Obs.</span>
-                <p>${observacion ? escapeCobranzasHtml(observacion) : '<i>Sin observaciones</i>'}</p>
-                <button type="button" data-cobranza-action="edit-obs" data-student-id="${id}" aria-label="Editar observación">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#edit"></use></svg>
-                </button>
-            </div>
-            <div class="cobranza-actions cobranza-actions--unified">
-                <button class="cobranza-action cobranza-action--pay" type="button" data-cobranza-action="pay" data-student-id="${id}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="../img/admin-icons.svg#cash"></use></svg>
-                    <span>Cobrar</span>
-                </button>
-                <button class="cobranza-action cobranza-action--notify ${wasNotified ? 'is-sent' : ''}" type="button" data-cobranza-action="${wasNotified ? 'review-notify' : 'notify'}" data-student-id="${id}" ${phone ? '' : 'disabled'}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
-                    <span>${escapeCobranzasHtml(notifyLabel)}</span>
-                </button>
-                <button class="cobranza-action cobranza-action--view" type="button" data-cobranza-action="view" data-student-id="${id}">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
-                    <span>Ver perfil</span>
-                </button>
-                ${enMora ? `<button class="cobranza-action cobranza-action--disable" type="button" data-cobranza-action="disable" data-student-id="${id}">
-                    <span>Inhabilitar</span>
-                </button>` : ''}
-            </div>
-            ${wasNotified ? `
-                <div class="cobranza-renotify" data-renotify-for="${id}" hidden>
+            </td>
+            <td class="is-right">
+                <strong class="jr-cell-money">${escapeCobranzasHtml(amountText)}</strong>
+            </td>
+            <td>
+                ${avisoHtml}
+            </td>
+            <td class="is-right">
+                <div class="jr-table-actions">
+                    <button class="jr-tbtn jr-tbtn--gold" type="button" data-cobranza-action="pay" data-student-id="${id}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg>
+                        <span>Cobrar</span>
+                    </button>
+                    <button class="jr-tbtn ${notifyBtnClass}" type="button" data-cobranza-action="${wasNotified ? 'review-notify' : 'notify'}" data-student-id="${id}" ${phone ? '' : 'disabled'}>
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-1.7-.8-2.9-1.7-3.8-3.5-.3-.5.3-.5.8-1.5.1-.2 0-.4 0-.5L9.3 6.7c-.2-.6-.5-.5-.7-.5H8c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5 4.5 1.9.8 2.6.9 3.6.8.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1 0-.4-.1-.7-.2ZM12 22a10 10 0 0 1-5-1.3L2 22l1.3-4.9A10 10 0 1 1 12 22Z"/></svg>
+                        <span>${notifyBtnLabel}</span>
+                    </button>
+                    <button class="jr-tbtn jr-tbtn--outline" type="button" data-cobranza-action="view" data-student-id="${id}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+                        <span>Perfil</span>
+                    </button>
+                    ${enMora ? `<button class="jr-tbtn jr-tbtn--danger" type="button" data-cobranza-action="disable" data-student-id="${id}">
+                        <span>Inhabilitar</span>
+                    </button>` : ''}
+                </div>
+            </td>
+        </tr>
+        ${wasNotified ? `
+        <tr class="jr-table-subrow" data-renotify-for="${id}" hidden>
+            <td colspan="7">
+                <div class="jr-renotify-inline">
                     <div>
-                        <strong>Ya fue avisado ${escapeCobranzasHtml(notificationAge)}</strong>
-                        <p>Si el primer mensaje no llegó, puedes reenviar el recordatorio.</p>
+                        <strong>Ya fue avisado ${escapeCobranzasHtml(notificationAge)}${notificationShortTime ? ` (${escapeCobranzasHtml(notificationShortTime)})` : ''}</strong>
+                        <p>Si el primer mensaje no llegó o necesitas insistir, puedes reenviar el recordatorio.</p>
                     </div>
-                    <div class="cobranzas-renotify-actions">
-                        <button type="button" data-cobranza-action="cancel-renotify" data-student-id="${id}">Cancelar</button>
-                        <button type="button" data-cobranza-action="confirm-renotify" data-student-id="${id}">Volver a avisar</button>
+                    <div style="display:flex;gap:.45rem;flex-wrap:wrap;">
+                        <button type="button" class="jr-tbtn jr-tbtn--outline" data-cobranza-action="cancel-renotify" data-student-id="${id}">Cancelar</button>
+                        <button type="button" class="jr-tbtn jr-tbtn--wa" data-cobranza-action="confirm-renotify" data-student-id="${id}">Volver a avisar</button>
                     </div>
-                </div>` : ''}
-        </article>`;
+                </div>
+            </td>
+        </tr>` : ''}`;
 }
 
 function toggleCobranzaRenotify(studentId, forceClose = false) {
@@ -1421,10 +1586,16 @@ async function sendCobranzaWhatsApp(studentId, resend = false) {
         return;
     }
 
+    const currentNoticeFilter = getActiveCobranzaFilter('notified');
     student._last_notified_at = new Date().toISOString();
     setCobranzasMetrics(cobranzasRows);
     renderFilteredCobranzas();
-    showToast(resend ? 'Nuevo recordatorio registrado.' : 'Recordatorio registrado.');
+    refreshCobranzasNavState();
+    if (currentNoticeFilter === 'pending') {
+        showToast('Aviso registrado · Ver en «Ya avisados»');
+    } else {
+        showToast(resend ? 'Nuevo recordatorio registrado.' : 'Recordatorio registrado.');
+    }
 }
 
 async function cobrarDesdeCobranzas(studentId) {
@@ -1890,13 +2061,34 @@ function resetCobranzasFilters() {
     renderCobranzasActiveTab();
 }
 
-function selectCobranzaFilter(button) {
-    const group = button.dataset.cobranzasFilter;
+function setCobranzasFilterGroupValue(group, value) {
     document.querySelectorAll(`[data-cobranzas-filter="${group}"]`).forEach(option => {
-        const isActive = option === button;
+        const isActive = option.dataset.value === value;
         option.classList.toggle('is-active', isActive);
         option.setAttribute('aria-pressed', String(isActive));
     });
+}
+
+function selectCobranzaFilter(button) {
+    const group = button.dataset.cobranzasFilter;
+    setCobranzasFilterGroupValue(group, button.dataset.value || 'all');
+    renderCobranzasActiveTab();
+}
+
+function applyCobranzasMetricFilter(metric) {
+    if (metric === 'expired') {
+        setCobranzasFilterGroupValue('due', 'expired');
+        setCobranzasFilterGroupValue('notified', 'all');
+    } else if (metric === 'pending') {
+        setCobranzasFilterGroupValue('due', 'all');
+        setCobranzasFilterGroupValue('notified', 'pending');
+    } else if (metric === 'notified') {
+        setCobranzasFilterGroupValue('due', 'all');
+        setCobranzasFilterGroupValue('notified', 'notified');
+    } else {
+        setCobranzasFilterGroupValue('due', 'all');
+        setCobranzasFilterGroupValue('notified', 'all');
+    }
     renderCobranzasActiveTab();
 }
 
@@ -1916,13 +2108,46 @@ document.getElementById('cobranzas-filters')?.addEventListener('click', event =>
     const button = event.target.closest('[data-cobranzas-filter]');
     if (button) selectCobranzaFilter(button);
 });
+document.getElementById('cobranzas-notice-bar')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-cobranzas-filter="notified"]');
+    if (button) selectCobranzaFilter(button);
+});
+document.querySelector('#page-cobranzas .cobranzas-metrics')?.addEventListener('click', event => {
+    const card = event.target.closest('[data-metric-filter]');
+    if (card) applyCobranzasMetricFilter(card.dataset.metricFilter);
+});
+document.querySelector('#page-cobranzas .cobranzas-metrics')?.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const card = event.target.closest('[data-metric-filter]');
+    if (!card) return;
+    event.preventDefault();
+    applyCobranzasMetricFilter(card.dataset.metricFilter);
+});
 document.getElementById('cobranzas-list')?.addEventListener('change', event => {
+    const master = event.target.closest('[data-cobranza-select-all]');
+    if (master) {
+        const visible = getFilteredCobranzas().filter(s => Boolean(normalizePeruPhone(s.parent_phone)));
+        if (master.checked) {
+            visible.forEach(s => cobranzasSelectedIds.add(String(s.id)));
+        } else {
+            visible.forEach(s => cobranzasSelectedIds.delete(String(s.id)));
+        }
+        renderFilteredCobranzas();
+        return;
+    }
+
     const checkbox = event.target.closest('[data-cobranza-select]');
     if (!checkbox) return;
     const id = String(checkbox.dataset.cobranzaSelect);
     if (checkbox.checked) cobranzasSelectedIds.add(id);
     else cobranzasSelectedIds.delete(id);
-    checkbox.closest('.cobranza-card')?.classList.toggle('is-selected', checkbox.checked);
+    checkbox.closest('tr')?.classList.toggle('jr-row--selected', checkbox.checked);
+
+    const masterBox = document.querySelector('#cobranzas-list [data-cobranza-select-all]');
+    if (masterBox) {
+        const visible = getFilteredCobranzas().filter(s => Boolean(normalizePeruPhone(s.parent_phone)));
+        masterBox.checked = visible.length > 0 && visible.every(s => cobranzasSelectedIds.has(String(s.id)));
+    }
     updateCobranzasSelectionBar();
 });
 document.getElementById('cobranzas-list')?.addEventListener('click', event => {

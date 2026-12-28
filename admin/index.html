@@ -8,8 +8,8 @@
   <title>JR Stars — Admin Panel</title>
   <link rel="stylesheet" href="../css/theme.css?v=20261210a">
   <link rel="stylesheet" href="../css/admin_original.css?v=20261210a">
-  <link rel="stylesheet" href="../css/admin.css?v=20261217a">
-  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261217a">
+  <link rel="stylesheet" href="../css/admin.css?v=20261217b">
+  <link rel="stylesheet" href="../css/admin-uniformes.css?v=20261217b">
   <link rel="stylesheet" href="../css/inscripcion.css?v=20261217a">
   <link rel="stylesheet" href="../css/alumno-ficha.css?v=20261214a">
   <meta name="theme-color" content="#E30D13">
@@ -33,6 +33,7 @@
   <script src="../js/supabaseClient.js"></script>
   <link rel="stylesheet" href="../css/admin-icons.css?v=20261210a">
   <link rel="stylesheet" href="../css/tailwind.css">
+  <link rel="stylesheet" href="../css/admin-ux.css?v=20261228a">
 </head>
 
 <body data-admin-page="stats">
@@ -47,6 +48,11 @@
       <span class="topbar-name">JR <span>STARS</span></span>
     </a>
     <div class="topbar-right">
+      <button type="button" class="topbar-search-btn" data-open-buscador aria-label="Buscar alumno o sección" aria-haspopup="dialog">
+        <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
+        <span>Buscar alumno</span>
+        <kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
       <button type="button" class="topbar-notif-btn" id="topbar-notif-btn" aria-label="Notificaciones" aria-haspopup="dialog" aria-expanded="false">
         <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#bell"></use></svg>
         <span class="topbar-notif-label">Avisos</span>
@@ -70,17 +76,15 @@
       <div class="sidebar-close-row">
         <button class="sidebar-close-btn" type="button" aria-label="Cerrar menú" onclick="closeSidebar()"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
       </div>
-      <div class="sidebar-section">Principal</div>
-      <button type="button" class="sidebar-item active" id="nav-stats" onclick="goTo('stats', event)">
+      <button type="button" class="sidebar-item active" aria-current="page" id="nav-stats" onclick="goTo('stats', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#chart"></use></svg></span>
         <span>Inicio</span>
       </button>
+      <div class="sidebar-section">Día a día</div>
       <button type="button" class="sidebar-item" id="nav-scanner" onclick="goTo('scanner', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg></span>
-        <span>Scanner</span>
+        <span>Tomar asistencia</span>
       </button>
-
-      <div class="sidebar-section">Gestión</div>
       <button type="button" class="sidebar-item" id="nav-alumnos" onclick="goTo('alumnos', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg></span>
         <span>Alumnos</span>
@@ -90,13 +94,15 @@
         <span>Solicitudes</span>
         <span class="nav-badge" id="nav-preinscripciones-badge" hidden>0</span>
       </button>
+      <div class="sidebar-section">Dinero</div>
       <button type="button" class="sidebar-item" id="nav-cobranzas" onclick="goTo('cobranzas', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg></span>
-        <span>Pagos y Cobros</span>
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg></span>
+        <span>Cobros</span>
+        <span class="nav-badge" id="nav-cobranzas-badge" hidden>0</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-batidos" onclick="goTo('batidos', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg></span>
-        <span>Caja / Batidos</span>
+        <span>Caja y batidos</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-uniformes" onclick="goTo('uniformes', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#shirt"></use></svg></span>
@@ -106,34 +112,34 @@
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#clock"></use></svg></span>
         <span>Historial</span>
       </button>
-
-      <div class="sidebar-section">Métricas</div>
+      <div class="sidebar-section">Seguimiento</div>
+      <button type="button" class="sidebar-item" id="nav-calendario" onclick="goTo('calendario', event)">
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg></span>
+        <span>Asistencia del mes</span>
+      </button>
       <button type="button" class="sidebar-item" id="nav-rendimiento" onclick="goTo('rendimiento', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ruler"></use></svg></span>
-        <span>Rendimiento</span>
+        <span>Talla y peso</span>
       </button>
       <button type="button" class="sidebar-item" id="nav-ranking" onclick="goTo('ranking', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#medal"></use></svg></span>
         <span>Ranking</span>
       </button>
-      <button type="button" class="sidebar-item" id="nav-calendario" onclick="goTo('calendario', event)">
-        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg></span>
-        <span>Asistencia Global</span>
-      </button>
-
-      <div class="sidebar-section">Equipo</div>
+      <div class="sidebar-section">Academia</div>
       <button type="button" class="sidebar-item" id="nav-entrenadores" onclick="goTo('entrenadores', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg></span>
         <span>Entrenadores</span>
       </button>
-
-      <div class="sidebar-section">Sistema</div>
       <button type="button" class="sidebar-item" id="nav-configuracion" onclick="goTo('configuracion', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#settings"></use></svg></span>
         <span>Configuración</span>
       </button>
 
       <div class="sidebar-logout">
+        <button type="button" class="sidebar-item sidebar-item--text" onclick="cycleAdminFontScale()">
+          <span class="sidebar-icon" aria-hidden="true">A+</span>
+          <span>Tamaño de texto</span>
+        </button>
         <button type="button" class="sidebar-item sidebar-item--logout" onclick="logout()">
           <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#logout"></use></svg></span>
           <span>Cerrar sesión</span>
@@ -149,118 +155,99 @@
           <header class="inicio-header">
             <div>
               <p class="inicio-date" id="inicio-fecha">Cargando fecha…</p>
-              <h1 class="inicio-greeting" id="inicio-saludo">¡Hola! ¿Qué deseas hacer hoy?</h1>
+              <h1 class="inicio-greeting" id="inicio-saludo">¡Hola!</h1>
             </div>
-            <button type="button" class="btn btn-gold inicio-refresh-btn" onclick="loadStats()">
+            <button type="button" class="btn btn-outline inicio-refresh-btn" id="inicio-refresh" onclick="loadStats()">
               <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
               <span>Actualizar</span>
             </button>
           </header>
 
-          <button type="button" class="inicio-cta-card" id="inicio-registrar-alumno" data-open-inscripcion>
-            <span class="inicio-cta-icon" aria-hidden="true">
-              <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg>
-            </span>
-            <span class="inicio-cta-copy">
-              <strong>+ Registrar nuevo alumno</strong>
-              <span>Paso a paso: datos del niño, apoderado y pago</span>
-            </span>
-            <span class="inicio-cta-arrow" aria-hidden="true">
-              <svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#right"></use></svg>
-            </span>
+          <button type="button" class="inicio-search" data-open-buscador aria-haspopup="dialog">
+            <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
+            <span>Busca un alumno por nombre, DNI o código</span>
           </button>
 
-          <section aria-labelledby="inicio-accesos-title">
-            <h2 class="inicio-section-title" id="inicio-accesos-title">Accesos rápidos</h2>
-            <div class="inicio-quick-grid">
-              <button type="button" class="inicio-quick-card" onclick="goTo('alumnos', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg></span>
-                <strong>Alumnos</strong>
-                <span>Ver lista, buscar y editar fichas</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('preinscripciones', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#clipboard"></use></svg></span>
-                <strong>Solicitudes</strong>
-                <span>Revisar DNI y aprobar matrículas web</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('cobranzas', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg></span>
-                <strong>Pagos y Cobros</strong>
-                <span>Faltan pagar, ya pagaron y deudas</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('batidos', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg></span>
-                <strong>Caja / Batidos</strong>
-                <span>Cobrar mensualidad o recargar batidos</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('scanner', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg></span>
-                <strong>Scanner QR</strong>
-                <span>Tomar asistencia con cámara o NFC</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('uniformes', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#shirt"></use></svg></span>
-                <strong>Uniformes</strong>
-                <span>Pedidos, tallas y lote proveedor</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('calendario', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg></span>
-                <strong>Asistencia</strong>
-                <span>Calendario mensual por alumno</span>
-              </button>
-              <button type="button" class="inicio-quick-card" onclick="goTo('entrenadores', event)">
-                <span class="inicio-quick-icon" aria-hidden="true"><svg class="admin-icon" viewBox="0 0 24 24"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg></span>
-                <strong>Entrenadores</strong>
-                <span>Nómina, pagos y enlaces de acceso</span>
-              </button>
+          <div class="inicio-actions" role="group" aria-label="Acciones frecuentes">
+            <button type="button" class="inicio-action inicio-action--primary" id="inicio-registrar-alumno" data-open-inscripcion>
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg><span>Registrar alumno</span>
+            </button>
+            <button type="button" class="inicio-action" onclick="goTo('scanner', event)">
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg><span>Tomar asistencia</span>
+            </button>
+            <button type="button" class="inicio-action" onclick="goTo('batidos', event)">
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg><span>Registrar un pago</span>
+            </button>
+            <button type="button" class="inicio-action" onclick="goTo('preinscripciones', event)">
+              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#clipboard"></use></svg><span>Ver solicitudes</span>
+            </button>
+          </div>
+
+          <div class="inicio-error" id="inicio-error" role="alert" hidden></div>
+
+          <section class="dash-section" aria-labelledby="dash-alerts-title">
+            <h2 class="inicio-section-title" id="dash-alerts-title">Por atender</h2>
+            <div class="dash-alerts-list" id="dash-alerts-list" aria-live="polite">
+              <div class="dash-empty-note">Revisando pendientes…</div>
+            </div>
+          </section>
+
+          <section class="dash-section" aria-labelledby="inicio-resumen-title">
+            <h2 class="inicio-section-title" id="inicio-resumen-title">Hoy en la cancha</h2>
+            <div class="stats-row inicio-hoy" id="stats-row">
+              <div class="stat-box">
+                <div class="stat-box-num green" id="s-presentes">—</div>
+                <div class="stat-box-label">Asistencias registradas</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-num white" id="s-ausentes">—</div>
+                <div class="stat-box-label">Sin registro hoy</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-num white" id="s-total">—</div>
+                <div class="stat-box-label">Alumnos activos en sistema</div>
+              </div>
             </div>
           </section>
 
           <section class="dash-section" aria-labelledby="dash-kpi-title">
-            <h2 class="inicio-section-title" id="dash-kpi-title">Control financiero y operativo del mes</h2>
+            <h2 class="inicio-section-title" id="dash-kpi-title">Este mes</h2>
             <div class="dash-kpi-grid">
-              <article class="dash-kpi-card dash-kpi-card--ok">
+              <button type="button" class="dash-kpi-card dash-kpi-card--ok" onclick="openCobranzasTab('pagados')">
                 <span class="dash-kpi-label">Al día este mes</span>
                 <strong class="dash-kpi-value" id="dash-al-dia">—</strong>
                 <small class="dash-kpi-sub">Mensualidad cubierta</small>
-              </article>
-              <article class="dash-kpi-card dash-kpi-card--warn">
+              </button>
+              <button type="button" class="dash-kpi-card dash-kpi-card--warn" onclick="openCobranzasTab('pendientes')">
                 <span class="dash-kpi-label">Pendientes de pago</span>
                 <strong class="dash-kpi-value" id="dash-pendientes">—</strong>
                 <small class="dash-kpi-sub">Por cobrar este mes</small>
-              </article>
-              <article class="dash-kpi-card dash-kpi-card--navy">
+              </button>
+              <button type="button" class="dash-kpi-card dash-kpi-card--navy" onclick="openCobranzasTab('pagados')">
                 <span class="dash-kpi-label">Recaudado del mes</span>
                 <strong class="dash-kpi-value" id="dash-recaudado-mes">—</strong>
                 <small class="dash-kpi-sub">Ingresos registrados</small>
-              </article>
-              <article class="dash-kpi-card dash-kpi-card--danger">
+              </button>
+              <button type="button" class="dash-kpi-card dash-kpi-card--danger" onclick="openCobranzasTab('deudas')">
                 <span class="dash-kpi-label">Deudas y saldos</span>
                 <strong class="dash-kpi-value" id="dash-deudas-monto">—</strong>
                 <small class="dash-kpi-sub" id="dash-deudas-count">0 pendientes</small>
-              </article>
-              <article class="dash-kpi-card dash-kpi-card--gold">
+              </button>
+              <button type="button" class="dash-kpi-card dash-kpi-card--gold" onclick="goTo('uniformes')">
                 <span class="dash-kpi-label">Uniformes por pedir</span>
                 <strong class="dash-kpi-value" id="dash-uniformes-pend">—</strong>
                 <small class="dash-kpi-sub" id="dash-uniformes-estado">Lote proveedor (mín. 6)</small>
-              </article>
-              <article class="dash-kpi-card dash-kpi-card--slate">
+              </button>
+              <button type="button" class="dash-kpi-card dash-kpi-card--slate" onclick="goTo('entrenadores')">
                 <span class="dash-kpi-label">Entrenadores activos</span>
                 <strong class="dash-kpi-value" id="dash-entrenadores-count">—</strong>
                 <small class="dash-kpi-sub" id="dash-entrenadores-nomina">Cargando nómina…</small>
-              </article>
-            </div>
-          </section>
-
-          <section class="dash-section" aria-labelledby="dash-alerts-title">
-            <h2 class="inicio-section-title" id="dash-alerts-title">Alertas y pendientes rápidos</h2>
-            <div class="dash-alerts-list" id="dash-alerts-list" aria-live="polite">
-              <div class="dash-empty-note">Cargando alertas del día…</div>
+              </button>
             </div>
           </section>
 
           <section class="dash-section" aria-labelledby="dash-sedes-title">
-            <h2 class="inicio-section-title" id="dash-sedes-title">Resumen por sede</h2>
+            <h2 class="inicio-section-title" id="dash-sedes-title">Por sede</h2>
             <div class="dash-sedes-grid" id="dash-sedes-grid" aria-live="polite">
               <div class="dash-empty-note">Cargando resumen por sede…</div>
             </div>
@@ -268,33 +255,11 @@
 
           <section class="dash-section" aria-labelledby="dash-historial-title">
             <div class="dash-section-head">
-              <h2 class="inicio-section-title" id="dash-historial-title">Historial reciente</h2>
-              <button type="button" class="btn btn-outline dash-section-link" onclick="goTo('historial')">Ver historial completo →</button>
+              <h2 class="inicio-section-title" id="dash-historial-title">Últimos movimientos</h2>
+              <button type="button" class="btn btn-outline dash-section-link" onclick="goTo('historial')">Ver todo</button>
             </div>
             <div class="dash-historial-list" id="dash-historial-list" aria-live="polite">
               <div class="dash-empty-note">Cargando últimos movimientos…</div>
-            </div>
-          </section>
-
-          <section aria-labelledby="inicio-resumen-title">
-            <h2 class="inicio-section-title" id="inicio-resumen-title">Resumen de hoy</h2>
-            <div class="stats-row" id="stats-row">
-              <div class="stat-box">
-                <div class="stat-box-num white" id="s-total">—</div>
-                <div class="stat-box-label">Alumnos activos</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-box-num green" id="s-presentes">—</div>
-                <div class="stat-box-label">Presentes hoy</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-box-num red" id="s-ausentes">—</div>
-                <div class="stat-box-label">Ausentes hoy</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-box-num inicio-stat-date" id="s-fecha">—</div>
-                <div class="stat-box-label">Hoy</div>
-              </div>
             </div>
           </section>
         </section>
@@ -302,7 +267,7 @@
 
       <div class="page" id="page-scanner">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg> <span>Scanner</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#camera"></use></svg> <span>Tomar asistencia</span></div>
           <span id="nfc-badge-admin"
             style="display:none;align-items:center;gap:.4rem;background:rgba(0,255,136,.12);border:1px solid rgba(0,255,136,.35);color:#00ff88;font-family:var(--font-cond);font-size:.78rem;padding:.3rem .8rem;border-radius:20px;letter-spacing:.05em">
             <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#radio"></use></svg> NFC Activo
@@ -329,7 +294,7 @@
           <header class="cobranzas-hero">
             <div>
               <span class="cobranzas-eyebrow">Control de mensualidades</span>
-              <h1 id="cobranzas-title">Cobros por atender</h1>
+              <h1 id="cobranzas-title">Cobros</h1>
               <p>Contacta al apoderado, registra el pago y mantén la cartera al día desde un solo lugar.</p>
             </div>
             <div class="cobranzas-hero-actions">
@@ -368,16 +333,16 @@
           </div>
 
           <div class="cobranzas-metrics cobranzas-metrics--4" aria-label="Resumen de cobranzas">
-            <article class="cobranza-metric cobranza-metric--total">
+            <article class="cobranza-metric cobranza-metric--total" data-metric-filter="all" role="button" tabindex="0" title="Ver todos los pendientes">
               <span>Pendientes mes</span><strong id="cobranzas-total">0</strong>
             </article>
-            <article class="cobranza-metric cobranza-metric--warning">
+            <article class="cobranza-metric cobranza-metric--warning" data-metric-filter="pending" role="button" tabindex="0" title="Filtrar sin avisar">
               <span>Sin avisar (1–15)</span><strong id="cobranzas-sin-avisar">0</strong>
             </article>
-            <article class="cobranza-metric cobranza-metric--ok">
+            <article class="cobranza-metric cobranza-metric--ok" data-metric-filter="notified" role="button" tabindex="0" title="Filtrar ya avisados">
               <span>Avisados</span><strong id="cobranzas-avisados">0</strong>
             </article>
-            <article class="cobranza-metric cobranza-metric--danger">
+            <article class="cobranza-metric cobranza-metric--danger" data-metric-filter="expired" role="button" tabindex="0" title="Filtrar en mora">
               <span>En mora (&gt;15)</span><strong id="cobranzas-vencidos">0</strong>
             </article>
             <strong id="cobranzas-proximos" hidden>0</strong>
@@ -409,18 +374,28 @@
                 <button type="button" data-cobranzas-filter="due" data-value="expired" aria-pressed="false">En mora (&gt;15)</button>
               </div>
             </div>
-            <div class="cobranzas-filter-group" role="group" aria-label="Filtrar por recordatorio">
-              <span>Aviso este mes</span>
-              <div class="cobranzas-filter-options">
-                <button class="is-active" type="button" data-cobranzas-filter="notified" data-value="all" aria-pressed="true">Todos</button>
-                <button type="button" data-cobranzas-filter="notified" data-value="pending" aria-pressed="false">Sin avisar</button>
-                <button type="button" data-cobranzas-filter="notified" data-value="notified" aria-pressed="false">Avisados</button>
-              </div>
-            </div>
             <div class="cobranzas-filter-footer">
               <p id="cobranzas-filter-results" role="status" aria-live="polite"></p>
               <button id="cobranzas-filter-reset" type="button" hidden>Limpiar filtros</button>
             </div>
+          </div>
+
+          <div class="cobranzas-notice-bar" id="cobranzas-notice-bar">
+            <div class="cobranzas-notice-pills" role="group" aria-label="Filtrar por aviso este mes">
+              <button class="cobranzas-notice-pill is-active" type="button" data-cobranzas-filter="notified" data-value="all" aria-pressed="true">
+                <span>Todos</span>
+                <span class="cobranzas-notice-count" id="cobranzas-pill-all">0</span>
+              </button>
+              <button class="cobranzas-notice-pill" type="button" data-cobranzas-filter="notified" data-value="pending" aria-pressed="false">
+                <span>Sin avisar</span>
+                <span class="cobranzas-notice-count" id="cobranzas-pill-pending">0</span>
+              </button>
+              <button class="cobranzas-notice-pill" type="button" data-cobranzas-filter="notified" data-value="notified" aria-pressed="false">
+                <span>Ya avisados</span>
+                <span class="cobranzas-notice-count" id="cobranzas-pill-notified">0</span>
+              </button>
+            </div>
+            <p class="cobranzas-table-status" id="cobranzas-table-status" role="status" aria-live="polite"></p>
           </div>
 
           <div class="cobranzas-select-bar" id="cobranzas-select-bar">
@@ -468,7 +443,7 @@
               <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
               <span>Descargar Excel por sede</span>
             </button>
-            <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg></span> Agregar inscripción</button>
+            <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg></span> Registrar alumno</button>
           </div>
         </div>
 
@@ -494,8 +469,8 @@
               <label class="form-label" for="filtro-estado">Estado</label>
               <select class="select-jr select-sm" id="filtro-estado" onchange="aplicarFiltros()">
                 <option value="">Todos</option>
-                <option value="al-dia">Al Día</option>
-                <option value="vencido">Vencido</option>
+                <option value="al-dia">Al día</option>
+                <option value="vencido">Por pagar</option>
                 <option value="inactivo">Inactivo</option>
               </select>
             </div>
@@ -526,6 +501,12 @@
               </select>
             </div>
           </div>
+          <div class="alumnos-estado-chips" id="alumnos-estado-chips" role="group" aria-label="Filtrar por estado">
+            <button type="button" data-estado="" aria-pressed="true">Todos <b>0</b></button>
+            <button type="button" data-estado="al-dia" aria-pressed="false">Al día <b>0</b></button>
+            <button type="button" data-estado="vencido" aria-pressed="false">Por pagar <b>0</b></button>
+            <button type="button" data-estado="inactivo" aria-pressed="false">Inactivos <b>0</b></button>
+          </div>
           <div class="alumnos-filter-footer">
             <span id="alumnos-filter-results" role="status" aria-live="polite">Cargando alumnos…</span>
             <button type="button" id="alumnos-filter-reset" onclick="limpiarFiltrosAlumnos()" hidden>Limpiar filtros</button>
@@ -541,7 +522,7 @@
           <header class="cobranzas-hero pre-admin-hero">
             <div>
               <span class="cobranzas-eyebrow">Formulario web para padres</span>
-              <h1 id="pre-admin-title">Pre-inscripciones</h1>
+              <h1 id="pre-admin-title">Solicitudes</h1>
               <p>Comparte el link con las familias, valida el DNI en 5 segundos y matricula con 1 clic.</p>
             </div>
             <div class="pre-admin-hero-actions">
@@ -577,8 +558,8 @@
       <!-- ── CAJA / BATIDOS ── -->
       <div class="page" id="page-batidos">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg> <span>Caja &amp; Batidos</span></div>
-          <button type="button" class="btn btn-outline caja-goto-cobranzas" onclick="goTo('cobranzas', event)">Ver estado de pagos →</button>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#wallet"></use></svg> <span>Caja y batidos</span></div>
+          <button type="button" class="btn btn-outline caja-goto-cobranzas" onclick="goTo('cobranzas', event)">Ir a Cobros</button>
         </div>
 
         <div class="caja-metrics" aria-label="Resumen de caja">
@@ -740,7 +721,7 @@
       <!-- ── RENDIMIENTO FÍSICO ── -->
       <div class="page" id="page-rendimiento">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ruler"></use></svg> <span>Rendimiento Físico</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ruler"></use></svg> <span>Talla y peso</span></div>
           <p style="font-family:var(--font-cond);font-size:.85rem;color:var(--gray);margin-top:.3rem">Registro mensual
             de mediciones — talla y peso por atleta.</p>
         </div>
@@ -829,7 +810,7 @@
       <!-- ── ASISTENCIA GLOBAL (CALENDARIO MAESTRO) ── -->
       <div class="page" id="page-calendario">
         <div class="page-header">
-          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg> <span>Asistencia Global</span></div>
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#calendar"></use></svg> <span>Asistencia del mes</span></div>
           <div class="calendar-navigation">
             <button class="month-btn" aria-label="Mes anterior" onclick="calChangeMonth(-1)"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#left"></use></svg></button>
             <div class="month-label" id="cal-month-label">—</div>
@@ -1069,7 +1050,7 @@
                 <div class="config-card-copy">
                   <span class="config-card-kicker">Accesos rápidos</span>
                   <h2>Menú inferior del celular</h2>
-                  <p>Elige las cinco secciones que aparecerán abajo y ordénalas por posición.</p>
+                  <p>Elige las cuatro secciones que aparecerán abajo. El resto queda siempre en «Más».</p>
                 </div>
               </div>
               <div class="config-nav-fields" id="config-nav-fields"></div>
@@ -1107,6 +1088,16 @@
 
     </main>
   </div>
+
+  <dialog id="admin-buscador" class="buscador" aria-label="Buscar alumno o sección">
+    <div class="buscador-head">
+      <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
+      <input type="search" id="buscador-input" placeholder="Nombre, DNI o código" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar alumno o sección" aria-controls="buscador-results">
+      <button type="button" class="buscador-close" id="buscador-close">Cerrar</button>
+    </div>
+    <p class="buscador-status" id="buscador-status" role="status"></p>
+    <div class="buscador-results" id="buscador-results"></div>
+  </dialog>
 
   <nav class="bottom-nav" id="bottom-nav" aria-label="Accesos rápidos del panel"></nav>
 
@@ -1403,7 +1394,8 @@
     </header>
     <div class="alumno-dialog-content" id="ficha-content"></div>
     <footer class="alumno-dialog-footer">
-      <button type="button" class="btn btn-gold" id="ficha-ver-qr"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#qr"></use></svg> Ver QR</button>
+      <button type="button" class="btn btn-gold" id="ficha-cobrar"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#cash"></use></svg> Cobrar</button>
+      <button type="button" class="btn btn-outline" id="ficha-ver-qr"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#qr"></use></svg> Ver QR</button>
       <button type="button" class="btn btn-outline" id="ficha-editar-alumno"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#edit"></use></svg> Editar / Foto</button>
       <button type="button" class="btn btn-outline" data-cerrar-ficha>Cerrar</button>
     </footer>
@@ -2415,16 +2407,17 @@
   <script src="../js/admin-sedes.js?v=20261210a"></script>
   <script src="../js/admin-select.js?v=20261210a"></script>
   <script src="../js/admin-excel.js?v=20261210a"></script>
-  <script src="../js/admin.js?v=20261217a"></script>
-  <script src="../js/alumno-ficha.js?v=20261214f"></script>
+  <script src="../js/admin.js?v=20261228a"></script>
+  <script src="../js/alumno-ficha.js?v=20261228a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261214f"></script>
   <script src="../js/inscripcion.js?v=20261217a"></script>
-  <script src="../js/admin-configuracion.js?v=20261214b"></script>
-  <script src="../js/admin-cobranzas.js?v=20261210c"></script>
-  <script src="../js/admin-uniformes.js?v=20261217a"></script>
-  <script src="../js/admin-preinscripciones.js?v=20261214a"></script>
-  <script src="../js/admin-historial.js?v=20261214h"></script>
+  <script src="../js/admin-configuracion.js?v=20261228a"></script>
+  <script src="../js/admin-cobranzas.js?v=20261228a"></script>
+  <script src="../js/admin-uniformes.js?v=20261217b"></script>
+  <script src="../js/admin-preinscripciones.js?v=20261228a"></script>
+  <script src="../js/admin-historial.js?v=20261228a"></script>
+  <script src="../js/admin-ux.js?v=20261228a"></script>
 </body>
 
 </html>

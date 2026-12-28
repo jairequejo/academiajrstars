@@ -106,25 +106,30 @@ function closeSidebar() {
 
 // ── NAVEGACIÓN ────────────────────────────────────────
 let paginaActual = 'stats';
+let adminNavLista = false;
 
 function goTo(page, ev) {
   const targetPage = document.getElementById(`page-${page}`) ? page : 'stats';
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i => { i.classList.remove('active'); i.removeAttribute('aria-current'); });
   document.getElementById(`page-${targetPage}`).classList.add('active');
   const navItem = document.getElementById(`nav-${targetPage}`);
-  if (navItem) navItem.classList.add('active');
+  if (navItem) { navItem.classList.add('active'); navItem.setAttribute('aria-current', 'page'); }
   setBottomNav(targetPage);
 
+  const cambioDeSeccion = paginaActual !== targetPage;
   paginaActual = targetPage;
+  if (cambioDeSeccion) window.scrollTo({ top: 0, behavior: 'instant' });
   if (document.body) document.body.dataset.adminPage = targetPage;
   syncAdminTopbarHeight();
   try { sessionStorage.setItem(ADMIN_LAST_PAGE_KEY, targetPage); } catch {}
   try { localStorage.setItem(ADMIN_LAST_PAGE_KEY, targetPage); } catch {}
   const nextHash = targetPage === 'stats' ? '' : `#${targetPage}`;
   if (window.location.hash !== nextHash) {
+    // Con pushState, el botón Atrás del celular vuelve a la sección anterior en vez de salir del panel.
+    const metodo = adminNavLista && cambioDeSeccion ? 'pushState' : 'replaceState';
     try {
-      window.history.replaceState(null, '', window.location.pathname + nextHash);
+      window.history[metodo](null, '', window.location.pathname + nextHash);
     } catch {}
   }
   closeSidebar();
@@ -156,9 +161,10 @@ function goTo(page, ev) {
 
 // Barra de navegación inferior (móvil)
 function setBottomNav(page) {
-  document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
-  const btn = document.getElementById(`bnav-${page}`);
-  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.bottom-nav-item').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
+  // Si la sección no está en la barra, se marca «Más», que es donde vive.
+  const btn = document.getElementById(`bnav-${page}`) || document.getElementById('bnav-mas');
+  if (btn) { btn.classList.add('active'); btn.setAttribute('aria-current', 'page'); }
 }
 
 // ── TOAST ─────────────────────────────────────────────
@@ -225,7 +231,7 @@ function updateInicioHeader(now = new Date()) {
   const saludoEl = document.getElementById('inicio-saludo');
   const fechaEl = document.getElementById('inicio-fecha');
   const statFechaEl = document.getElementById('s-fecha');
-  if (saludoEl) saludoEl.textContent = `${getSaludoPorHora(now)} ¿Qué deseas hacer hoy?`;
+  if (saludoEl) saludoEl.textContent = getSaludoPorHora(now);
   if (fechaEl) fechaEl.textContent = formatFechaLargaEs(now);
   if (statFechaEl) statFechaEl.textContent = formatFechaCortaEs(now);
 }
@@ -267,7 +273,8 @@ async function loadStats() {
       debtsRes,
       uniformsRes,
       coachesRes,
-      sedesRes
+      sedesRes,
+      solicitudes
     ] = await Promise.all([
       safeQuery(window.supabaseClient.from('students').select('id, full_name, sede, valid_until, is_active').eq('is_active', true)),
       safeQuery(window.supabaseClient.from('attendance').select('id', { count: 'exact', head: true }).gte('created_at', `${hoyStr}T00:00:00-05:00`).lte('created_at', `${hoyStr}T23:59:59-05:00`)),
@@ -275,26 +282,43 @@ async function loadStats() {
       safeQuery(window.supabaseClient.from('student_debts').select('id, total_amount, paid_amount, remaining_amount, status').in('status', ['pendiente', 'parcial'])),
       safeQuery(window.supabaseClient.from('uniform_orders').select('id').eq('status', 'pendiente')),
       safeQuery(window.supabaseClient.rpc('admin_list_entrenadores')),
-      safeQuery(window.supabaseClient.from('sedes').select('nombre, alias').eq('is_active', true).order('nombre'))
+      safeQuery(window.supabaseClient.from('sedes').select('nombre, alias').eq('is_active', true).order('nombre')),
+      Promise.resolve(window.refreshPreinscripcionesBadge?.()).catch(() => null)
     ]);
+
+    // Un fallo de conexión no debe leerse como «0 pendientes».
+    const fallos = [
+      [studentsRes, 'alumnos'], [attRes, 'asistencia'], [mensualidadesRes, 'pagos'],
+      [debtsRes, 'deudas'], [uniformsRes, 'uniformes'], [coachesRes, 'entrenadores']
+    ].filter(([res]) => res?.error).map(([, nombre]) => nombre);
+    if (typeof solicitudes !== 'number') fallos.push('solicitudes');
+    const errorEl = document.getElementById('inicio-error');
+    if (errorEl) {
+      errorEl.hidden = !fallos.length;
+      errorEl.innerHTML = fallos.length
+        ? `<div><strong>No se pudo cargar: ${escapeAdminHtml(fallos.join(', '))}</strong><span>Los datos con «—» no están disponibles. Revisa tu conexión y vuelve a intentar.</span></div><button type="button" class="btn btn-outline" onclick="loadStats()">Reintentar</button>`
+        : '';
+    }
 
     const activos = Array.isArray(studentsRes?.data) ? studentsRes.data : [];
     const totalAlumnos = activos.length;
     const presentesHoy = attRes?.count || 0;
 
-    setDashText('s-total', totalAlumnos);
-    setDashText('s-presentes', presentesHoy);
-    setDashText('s-ausentes', Math.max(0, totalAlumnos - presentesHoy));
+    const sinAlumnos = Boolean(studentsRes?.error);
+    const sinAsistencia = Boolean(attRes?.error);
+    setDashText('s-total', sinAlumnos ? '—' : totalAlumnos);
+    setDashText('s-presentes', sinAsistencia ? '—' : presentesHoy);
+    setDashText('s-ausentes', sinAlumnos || sinAsistencia ? '—' : Math.max(0, totalAlumnos - presentesHoy));
     setDashText('s-fecha', formatFechaCortaEs(hoy));
 
     const alDiaCount = activos.filter(s => isCajaPaidThisMonth(s, hoy)).length;
     const pendientesCount = Math.max(0, totalAlumnos - alDiaCount);
-    setDashText('dash-al-dia', alDiaCount);
-    setDashText('dash-pendientes', pendientesCount);
+    setDashText('dash-al-dia', sinAlumnos ? '—' : alDiaCount);
+    setDashText('dash-pendientes', sinAlumnos ? '—' : pendientesCount);
 
     const pagosMes = Array.isArray(mensualidadesRes?.data) ? mensualidadesRes.data : [];
     const recaudadoMes = pagosMes.reduce((sum, row) => sum + (Number(row.monto) || 0), 0);
-    setDashText('dash-recaudado-mes', `S/ ${recaudadoMes.toFixed(2)}`);
+    setDashText('dash-recaudado-mes', mensualidadesRes?.error ? '—' : `S/ ${recaudadoMes.toFixed(2)}`);
 
     // Deudas abiertas (tolerante si la tabla aún no existe)
     const debtsErrMsg = String(debtsRes?.error?.message || '').toLowerCase();
@@ -317,15 +341,17 @@ async function loadStats() {
         : Math.max(0, Number(d.total_amount || 0) - Number(d.paid_amount || 0));
       return sum + (Number.isFinite(rem) ? rem : 0);
     }, 0);
-    setDashText('dash-deudas-monto', debtsMissing ? '—' : `S/ ${deudasMonto.toFixed(2)}`);
+    setDashText('dash-deudas-monto', debtsRes?.error ? '—' : `S/ ${deudasMonto.toFixed(2)}`);
     setDashText('dash-deudas-count', debtsMissing
       ? 'Migración pendiente'
-      : `${openDebts.length} ${openDebts.length === 1 ? 'pendiente' : 'pendientes'}`);
+      : debtsRes?.error ? 'No disponible' : `${openDebts.length} ${openDebts.length === 1 ? 'pendiente' : 'pendientes'}`);
 
     // Uniformes por pedir (lote mínimo 6)
     const uniformesPend = (!uniformsRes?.error && Array.isArray(uniformsRes?.data)) ? uniformsRes.data.length : 0;
-    setDashText('dash-uniformes-pend', uniformesPend);
-    if (uniformesPend >= 6) {
+    setDashText('dash-uniformes-pend', uniformsRes?.error ? '—' : uniformesPend);
+    if (uniformsRes?.error) {
+      setDashText('dash-uniformes-estado', 'No disponible');
+    } else if (uniformesPend >= 6) {
       setDashText('dash-uniformes-estado', `Lote listo (${uniformesPend}/6+)`);
     } else if (uniformesPend > 0) {
       setDashText('dash-uniformes-estado', `Faltan ${6 - uniformesPend} para lote de 6`);
@@ -346,7 +372,7 @@ async function loadStats() {
     }, 0);
     const coachesPactadoTotal = activeCoaches.reduce((sum, c) => sum + Math.max(0, Number(c.pago_mensual || 0)), 0);
 
-    setDashText('dash-entrenadores-count', activeCoaches.length);
+    setDashText('dash-entrenadores-count', coachesRes?.error ? '—' : activeCoaches.length);
     if (coachesRes?.error) {
       setDashText('dash-entrenadores-nomina', 'Nómina no disponible');
     } else if (coachesPorPagarTotal > 0) {
@@ -361,12 +387,21 @@ async function loadStats() {
     const alertsEl = document.getElementById('dash-alerts-list');
     if (alertsEl) {
       const alerts = [];
+      if (solicitudes > 0) {
+        alerts.push({
+          tone: '',
+          title: `${solicitudes} ${solicitudes === 1 ? 'solicitud por revisar' : 'solicitudes por revisar'}`,
+          desc: 'Familias que llenaron el formulario web y esperan respuesta.',
+          btnLabel: 'Revisar',
+          action: "goTo('preinscripciones')"
+        });
+      }
       if (pendientesCount > 0) {
         alerts.push({
           tone: 'is-danger',
           title: `${pendientesCount} ${pendientesCount === 1 ? 'alumno falta pagar' : 'alumnos faltan pagar'} este mes`,
-          desc: 'Revisa el ciclo del 1 al 15, cobra directo o envía recordatorio por WhatsApp.',
-          btnLabel: 'Ir a Cobranzas',
+          desc: 'Registra el pago o envía un recordatorio por WhatsApp.',
+          btnLabel: 'Cobrar',
           action: "window.openCobranzasTab ? window.openCobranzasTab('pendientes') : goTo('cobranzas')"
         });
       }
@@ -384,7 +419,7 @@ async function loadStats() {
           tone: 'is-ok',
           title: `Lote de uniformes listo (${uniformesPend} prendas)`,
           desc: 'Ya alcanzaste el mínimo de 6 prendas para enviar el pedido al proveedor.',
-          btnLabel: 'Enviar lote',
+          btnLabel: 'Ver lote',
           action: "goTo('uniformes')"
         });
       } else if (uniformesPend > 0) {
@@ -401,17 +436,19 @@ async function loadStats() {
           tone: 'is-danger',
           title: `${coachesPorPagar.length} ${coachesPorPagar.length === 1 ? 'entrenador por pagar' : 'entrenadores por pagar'} (S/ ${coachesPorPagarTotal.toFixed(2)})`,
           desc: 'Registra pagos de nómina del mes y consulta su historial.',
-          btnLabel: 'Ir a Entrenadores',
+          btnLabel: 'Ver nómina',
           action: "goTo('entrenadores')"
         });
       }
 
-      if (!alerts.length) {
+      if (!alerts.length && fallos.length) {
+        alertsEl.innerHTML = '<div class="dash-empty-note">No se pudieron revisar todos los pendientes.</div>';
+      } else if (!alerts.length) {
         alertsEl.innerHTML = `
           <div class="dash-alert-card is-ok">
             <div class="dash-alert-copy">
-              <strong>Todo en orden hoy</strong>
-              <span>No hay cobranzas urgentes, saldos abiertos ni nómina pendiente este mes.</span>
+              <strong>Todo al día</strong>
+              <span>No hay solicitudes, cobros, saldos ni nómina pendientes.</span>
             </div>
           </div>`;
       } else {
@@ -421,7 +458,7 @@ async function loadStats() {
               <strong>${escapeAdminHtml(item.title)}</strong>
               <span>${escapeAdminHtml(item.desc)}</span>
             </div>
-            <button type="button" class="btn btn-outline" onclick="${item.action}">${escapeAdminHtml(item.btnLabel)} →</button>
+            <button type="button" class="btn btn-outline" onclick="${item.action}">${escapeAdminHtml(item.btnLabel)}</button>
           </div>`).join('');
       }
     }
@@ -450,7 +487,9 @@ async function loadStats() {
       });
 
       const sedeRows = [...sedeMap.values()].filter(b => b.total > 0 || b.raw !== '');
-      if (!sedeRows.length) {
+      if (sinAlumnos) {
+        sedesGrid.innerHTML = '<div class="dash-empty-note">No se pudo cargar el resumen por sede.</div>';
+      } else if (!sedeRows.length) {
         sedesGrid.innerHTML = '<div class="dash-empty-note">Aún no hay alumnos activos asignados a sedes.</div>';
       } else {
         sedesGrid.innerHTML = sedeRows.map(b => {
@@ -465,14 +504,13 @@ async function loadStats() {
                 <div><strong style="color:${faltan > 0 ? '#b91c1c' : '#0f172a'};">${faltan}</strong><span>Faltan pagar</span></div>
               </div>
               <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.openCobranzasForSede ? window.openCobranzasForSede('${safeArg}') : goTo('cobranzas')">
-                Ver cobranzas →
+                Ver cobros
               </button>
             </article>`;
         }).join('');
       }
     }
 
-    window.refreshPreinscripcionesBadge?.();
     if (typeof window.loadHistorial === 'function') window.loadHistorial();
   } catch (e) { console.error(e); }
 }
@@ -749,13 +787,28 @@ async function loadAlumnos() {
 }
 
 
+// Única regla de estado para tarjetas, tabla, filtros y buscador.
+// El último día de vigencia todavía cuenta como al día.
+function getAlumnoEstado(a, now = new Date()) {
+  if (!a?.is_active) return { key: 'inactivo', label: 'Inactivo', pill: 'jr-pill--neutral', row: 'jr-row--inactive', vence: '—' };
+  const iso = String(a.valid_until || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { key: 'vencido', label: 'Sin pago', pill: 'jr-pill--warn', row: 'jr-row--pending', vence: '—' };
+  const { year, month, day } = getAdminLimaParts(now);
+  const hoy = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const vence = iso.split('-').reverse().join('/');
+  return iso >= hoy
+    ? { key: 'al-dia', label: 'Al día', pill: 'jr-pill--ok', row: 'jr-row--ok', vence }
+    : { key: 'vencido', label: 'Vencido', pill: 'jr-pill--warn', row: 'jr-row--pending', vence };
+}
+window.getAlumnoEstado = getAlumnoEstado;
+
 function aplicarFiltros() {
   const estado = document.getElementById('filtro-estado')?.value || '';
   const horario = document.getElementById('filtro-horario')?.value || '';
   const sede = document.getElementById('filtro-sede')?.value || '';
   const grupo = document.getElementById('filtro-grupo')?.value || '';
   const busqueda = normalizeAdminSearch(document.getElementById('filtro-busqueda')?.value);
-  const hoy = new Date();
+  const conteo = { '': 0, 'al-dia': 0, vencido: 0, inactivo: 0 };
 
   const filtrados = alumnosData.filter(a => {
     // Filtro búsqueda de texto
@@ -767,24 +820,18 @@ function aplicarFiltros() {
     if (sede && (a.sede || '').toLowerCase() !== sede.toLowerCase()) return false;
     // Filtro grupo
     if (grupo && (a.grupo || '').toLowerCase() !== grupo.toLowerCase()) return false;
-    // Filtro estado
-    if (estado) {
-      if (estado === 'inactivo' && a.is_active !== false) return false;
-      if (estado !== 'inactivo' && !a.is_active) return false;
-      if (estado === 'al-dia') {
-        if (!a.valid_until) return false;
-        const f = new Date(a.valid_until); f.setMinutes(f.getMinutes() + f.getTimezoneOffset());
-        if (f < hoy) return false;
-      }
-      if (estado === 'vencido') {
-        if (!a.valid_until) return true;
-        const f = new Date(a.valid_until); f.setMinutes(f.getMinutes() + f.getTimezoneOffset());
-        if (f >= hoy) return false;
-      }
-    }
+    // Filtro estado (el conteo respeta los demás filtros)
+    const { key } = getAlumnoEstado(a);
+    conteo['']++;
+    conteo[key]++;
+    if (estado && key !== estado) return false;
     return true;
   });
 
+  document.querySelectorAll('#alumnos-estado-chips [data-estado]').forEach(chip => {
+    chip.setAttribute('aria-pressed', String(chip.dataset.estado === estado));
+    chip.querySelector('b').textContent = conteo[chip.dataset.estado];
+  });
   renderAlumnos(filtrados);
   actualizarResumenFiltrosAlumnos(filtrados.length);
 }
@@ -823,6 +870,12 @@ function limpiarBusquedaAlumnos() {
   search.focus();
 }
 
+function limpiarBusquedaYFiltros() {
+  const search = document.getElementById('filtro-busqueda');
+  if (search) search.value = '';
+  limpiarFiltrosAlumnos();
+}
+
 function limpiarFiltrosAlumnos() {
   ['filtro-estado', 'filtro-horario', 'filtro-sede', 'filtro-grupo'].forEach(id => {
     const field = document.getElementById(id);
@@ -831,39 +884,36 @@ function limpiarFiltrosAlumnos() {
   aplicarFiltros();
 }
 
-function accionesAlumno(a) {
+function accionesAlumno(a, compact = false) {
   const id = encodeURIComponent(a.id);
+  if (compact) {
+    return `<button class="jr-tbtn jr-tbtn--outline" type="button" data-alumno-action="editar" data-alumno-id="${id}">${adminIcon("edit")}<span>Editar</span></button>
+      <button class="jr-tbtn jr-tbtn--gold" type="button" data-alumno-action="ver" data-alumno-id="${id}">${adminIcon("user")}<span>Ver ficha</span></button>`;
+  }
   return `<button class="btn btn-outline" type="button" data-alumno-action="editar" data-alumno-id="${id}">${adminIcon("edit")} Editar</button>
-    <button class="btn btn-gold" type="button" data-alumno-action="ver" data-alumno-id="${id}">${adminIcon("user")} Ver</button>`;
+    <button class="btn btn-gold" type="button" data-alumno-action="ver" data-alumno-id="${id}">${adminIcon("user")} Ver ficha</button>`;
 }
 
 function renderAlumnos(data) {
   const container = document.getElementById('alumnos-list');
   if (!data.length) {
-    container.innerHTML = '<p style="color:var(--gray);font-family:var(--font-cond);padding:1rem 0">No se encontraron alumnos con esos filtros.</p>';
+    container.innerHTML = `<div class="ux-empty"><strong>${alumnosData.length ? 'Ningún alumno coincide' : 'Aún no hay alumnos registrados'}</strong>
+      <p>${alumnosData.length ? 'Prueba con otro nombre o quita los filtros.' : 'Registra al primero para empezar.'}</p>
+      ${alumnosData.length ? '<button type="button" class="btn btn-outline" onclick="limpiarBusquedaYFiltros()">Quitar búsqueda y filtros</button>' : ''}</div>`;
     return;
   }
-  const hoy = new Date();
 
   // Vista mobile: cards en lugar de tabla
   const esMobile = window.innerWidth <= 700;
 
   if (esMobile) {
     container.innerHTML = data.map(a => {
-      let estadoColor = 'var(--red2)', estadoTexto = 'Inactivo', vencimiento = '—';
-      if (a.is_active) {
-        if (a.valid_until) {
-          const fv = new Date(a.valid_until); fv.setMinutes(fv.getMinutes() + fv.getTimezoneOffset());
-          vencimiento = fv.toLocaleDateString('es-PE');
-          if (fv >= hoy) { estadoColor = '#00ff88'; estadoTexto = 'Al Día'; }
-          else { estadoColor = 'var(--gold)'; estadoTexto = 'Vencido'; }
-        } else { estadoColor = 'var(--gold)'; estadoTexto = 'Sin Pago'; }
-      }
+      const est = getAlumnoEstado(a);
       const safeName = escapeAdminHtml(a.full_name || '');
       const safeDoc = a.dni ? `DNI: ${escapeAdminHtml(a.dni)}` : a.codigo_legacy ? `Código: ${escapeAdminHtml(a.codigo_legacy)}` : 'Sin DNI ni código';
       const safeHorario = escapeAdminHtml(a.horario || 'Por asignar');
       return `
-      <div class="alumno-card" style="opacity:${a.is_active ? '1' : '0.55'}">
+      <div class="alumno-card">
         <div class="alumno-card-header">
           <div class="alumno-card-identity">
             ${renderAlumnoAvatarHtml(a)}
@@ -872,64 +922,52 @@ function renderAlumnos(data) {
               <div class="alumno-card-sub">${safeDoc}</div>
             </div>
           </div>
-          <span class="alumno-card-status" style="color:${estadoColor}">${estadoTexto}</span>
+          <span class="jr-pill ${est.pill}">${est.label}</span>
         </div>
         <div class="alumno-card-row">
           <span class="badge badge-gold">${safeHorario}</span>
-          <span style="font-family:var(--font-mono);font-size:.8rem;color:var(--gray)">Vence: ${vencimiento}</span>
+          <span style="font-family:var(--font-mono);font-size:.8rem;color:var(--gray)">Vence: ${est.vence}</span>
         </div>
         <div class="alumno-card-actions alumno-actions">${accionesAlumno(a)}</div>
       </div>`;
     }).join('');
   } else {
     container.innerHTML = `
-    <table class="admin-table">
-      <thead><tr>
-        <th>Alumno</th><th>Estado</th><th>Vence</th><th>Horario</th><th>Acciones</th>
-      </tr></thead>
-      <tbody>
-        ${data.map(a => {
-      let estadoColor = 'var(--red2)', estadoTexto = 'Inactivo', vencimiento = '—';
-      if (a.is_active) {
-        let baseDateStr = a.valid_until;
-        let isFallback = false;
-        if (!baseDateStr && a.created_at) {
-            baseDateStr = a.created_at.split('T')[0];
-            isFallback = true;
-        }
-
-        if (baseDateStr) {
-          const fv = new Date(baseDateStr + 'T12:00:00Z');
-          fv.setMinutes(fv.getMinutes() + fv.getTimezoneOffset());
-          if (isFallback) fv.setMonth(fv.getMonth() + 1);
-
-          vencimiento = fv.toLocaleDateString('es-PE');
-          if (fv >= hoy) { estadoColor = '#00ff88'; estadoTexto = 'Al Día'; }
-          else { estadoColor = 'var(--gold)'; estadoTexto = 'Vencido'; }
-        } else { estadoColor = 'var(--gold)'; estadoTexto = 'Sin Pago'; }
-      }
+    <div class="jr-table-wrap">
+      <table class="jr-table jr-table--md admin-table" aria-label="Directorio de alumnos">
+        <thead><tr>
+          <th>Alumno</th><th>Sede / Grupo</th><th>Estado</th><th>Vence</th><th>Horario</th><th class="is-right">Acciones</th>
+        </tr></thead>
+        <tbody>
+          ${data.map(a => {
+      const est = getAlumnoEstado(a);
+      const idEnc = encodeURIComponent(a.id);
       const safeName = escapeAdminHtml(a.full_name || '');
       const safeDoc = a.dni ? `DNI: ${escapeAdminHtml(a.dni)}` : a.codigo_legacy ? `Código: ${escapeAdminHtml(a.codigo_legacy)}` : 'Sin DNI ni código';
+      const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(a.sede) : a.sede;
+      const sedeGrupo = [displaySede || 'Sin sede', a.grupo ? `Grupo ${a.grupo}` : null].filter(Boolean).map(escapeAdminHtml).join(' · ');
       const safeHorario = escapeAdminHtml(a.horario || 'Por asignar');
       return `
-          <tr style="opacity:${a.is_active ? '1' : '0.5'}">
+          <tr class="${est.row}">
             <td>
-              <div class="alumno-table-identity">
+              <div class="jr-cell-person">
                 ${renderAlumnoAvatarHtml(a)}
-                <div class="alumno-table-meta">
-                  <strong>${safeName}</strong>
-                  <span>${safeDoc}</span>
+                <div class="jr-cell-person-copy">
+                  <button type="button" class="jr-person-link" data-alumno-action="ver" data-alumno-id="${idEnc}">${safeName}</button>
+                  <small class="jr-cell-sub">${safeDoc}</small>
                 </div>
               </div>
             </td>
-            <td><span style="color:${estadoColor};font-weight:bold;font-size:.85rem">${estadoTexto}</span></td>
-            <td style="font-family:var(--font-mono);font-size:.85rem">${vencimiento}</td>
-            <td><span class="badge badge-gold">${safeHorario}</span></td>
-            <td><div class="alumno-actions">${accionesAlumno(a)}</div></td>
+            <td><span class="jr-cell-sub" style="color:#334155">${sedeGrupo}</span></td>
+            <td><span class="jr-pill ${est.pill}">${est.label}</span></td>
+            <td style="font-family:var(--font-mono);font-size:.82rem;white-space:nowrap">${est.vence}</td>
+            <td><span class="jr-pill jr-pill--neutral">${safeHorario}</span></td>
+            <td class="is-right"><div class="jr-table-actions alumno-actions">${accionesAlumno(a, true)}</div></td>
           </tr>`;
     }).join('')}
-      </tbody>
-    </table>`;
+        </tbody>
+      </table>
+    </div>`;
   }
 }
 
@@ -1711,7 +1749,7 @@ function renderListaPagos(lista) {
   const now = new Date();
   const pastCutoff = now.getDate() > 15;
 
-  container.innerHTML = `<div class="caja-list">${lista.map(a => {
+  const rowsHtml = lista.map(a => {
     const id = encodeURIComponent(a.id);
     const safeId = escapeAdminHtml(a.id);
     const safeName = escapeAdminHtml(a.full_name || 'Alumno');
@@ -1731,13 +1769,16 @@ function renderListaPagos(lista) {
       else waBtnLabel = 'Confirmar al día';
     }
 
-    let statusClass = 'is-ok';
+    let rowClass = 'jr-row--ok';
+    let pillClass = 'jr-pill--ok';
     let statusLabel = 'Al día';
     if (!a.is_active) {
-      statusClass = 'is-off';
+      rowClass = 'jr-row--inactive';
+      pillClass = 'jr-pill--neutral';
       statusLabel = 'Inactivo';
     } else if (!paid) {
-      statusClass = pastCutoff ? 'is-mora' : 'is-pending';
+      rowClass = pastCutoff ? 'jr-row--mora' : 'jr-row--pending';
+      pillClass = pastCutoff ? 'jr-pill--danger' : 'jr-pill--warn';
       statusLabel = pastCutoff ? 'En mora (>15)' : 'Pendiente (1–15)';
     }
 
@@ -1748,44 +1789,73 @@ function renderListaPagos(lista) {
       a.horario || null,
     ].filter(Boolean).map(escapeAdminHtml).join(' · ');
 
-    const parentLine = a.parent_name
-      ? `${escapeAdminHtml(a.parent_name)}${phone ? ` · +${phone}` : ''}`
-      : (phone ? `Apoderado · +${phone}` : 'Sin teléfono registrado');
+    const parentName = escapeAdminHtml(a.parent_name || (phone ? 'Apoderado' : 'Apoderado no registrado'));
+    const parentPhoneDisplay = phone ? `+${phone}` : 'Sin teléfono registrado';
+    const waBtnClass = phone ? (!paid || totalDebt > 0 ? 'jr-tbtn--wa' : 'jr-tbtn--wa-sent') : 'jr-tbtn--outline';
 
     return `
-    <article class="caja-card ${statusClass}" style="opacity:${a.is_active ? '1' : '0.62'}">
-      <div class="caja-card-top">
-        <div class="caja-card-identity">
+    <tr class="${rowClass}">
+      <td>
+        <div class="jr-cell-person">
           ${renderAlumnoAvatarHtml(a)}
-          <div class="caja-card-copy">
-            <strong>${safeName}</strong>
-            <span class="caja-card-meta">${metaParts}</span>
-            <span class="caja-card-parent">${parentLine}</span>
+          <div class="jr-cell-person-copy">
+            <button type="button" class="jr-person-link" data-caja-action="ver" data-student-id="${id}" data-raw-id="${safeId}">${safeName}</button>
+            <small class="jr-cell-sub">${metaParts}</small>
           </div>
         </div>
-        <div class="caja-card-badges">
-          <span class="caja-status-pill ${statusClass}">${statusLabel}</span>
-          ${totalDebt > 0 ? `<span class="caja-status-pill is-mora">Debe S/ ${totalDebt.toFixed(2)}</span>` : ''}
-          <span class="caja-fee-pill">${tarifaText}</span>
-          <span class="caja-credit-pill ${creditos > 0 ? 'has-credits' : ''}">${creditos} cr.</span>
+      </td>
+      <td>
+        <div class="jr-cell-contact">
+          <strong>${parentName}</strong>
+          <small>${escapeAdminHtml(parentPhoneDisplay)}</small>
         </div>
-      </div>
-      <div class="caja-card-actions">
-        <button class="btn btn-gold btn-cobrar" type="button" data-caja-action="pagar" data-student-id="${id}" ${a.is_active ? '' : 'disabled'}>
-          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg>
-          <span>Cobrar / Créditos</span>
-        </button>
-        <button class="btn btn-outline" type="button" data-caja-action="notificar" data-student-id="${id}" ${phone ? '' : 'disabled'}>
-          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#message"></use></svg>
-          <span>${escapeAdminHtml(waBtnLabel)}</span>
-        </button>
-        <button class="btn btn-outline" type="button" data-caja-action="ver" data-student-id="${id}" data-raw-id="${safeId}">
-          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
-          <span>Ver perfil</span>
-        </button>
-      </div>
-    </article>`;
-  }).join('')}</div>`;
+      </td>
+      <td>
+        <div class="jr-cell-stack">
+          <span class="jr-pill ${pillClass}">${statusLabel}</span>
+          ${totalDebt > 0 ? `<span class="jr-pill jr-pill--danger">Debe S/ ${totalDebt.toFixed(2)}</span>` : ''}
+        </div>
+      </td>
+      <td>
+        <div class="jr-cell-stack">
+          <strong class="jr-cell-money">${tarifaText}</strong>
+          <span class="jr-pill ${creditos > 0 ? 'jr-pill--warn' : 'jr-pill--info'}">${creditos} cr.</span>
+        </div>
+      </td>
+      <td class="is-right">
+        <div class="jr-table-actions">
+          <button class="jr-tbtn jr-tbtn--gold" type="button" data-caja-action="pagar" data-student-id="${id}" ${a.is_active ? '' : 'disabled'}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#cash"></use></svg>
+            <span>Cobrar / Créditos</span>
+          </button>
+          <button class="jr-tbtn ${waBtnClass}" type="button" data-caja-action="notificar" data-student-id="${id}" ${phone ? '' : 'disabled'}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#message"></use></svg>
+            <span>${escapeAdminHtml(waBtnLabel)}</span>
+          </button>
+          <button class="jr-tbtn jr-tbtn--outline" type="button" data-caja-action="ver" data-student-id="${id}" data-raw-id="${safeId}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#user"></use></svg>
+            <span>Perfil</span>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="jr-table-wrap">
+      <table class="jr-table jr-table--wide" aria-label="Caja y batidos">
+        <thead>
+          <tr>
+            <th>Alumno / Sede</th>
+            <th>Apoderado</th>
+            <th>Estado</th>
+            <th>Tarifa / Créditos</th>
+            <th class="is-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
 }
 
 document.getElementById('creditos-result')?.addEventListener('click', (event) => {
@@ -2963,6 +3033,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!isValid) return;
     window.adminSedes?.load(true);
     const initialPage = resolveInitialAdminPage();
+    setTimeout(() => { adminNavLista = true; }, 0);
     if (initialPage !== 'stats') {
       goTo(initialPage);
       setTimeout(refreshAdminNotifications, 800);
@@ -3280,24 +3351,27 @@ async function cargarHistorialBio(sid) {
 
     wrap.innerHTML = `
       <div style="font-family:var(--font-cond);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:.6rem">// HISTORIAL BIOMÉTRICO</div>
-      <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-family:var(--font-cond)">
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--sm" aria-label="Historial biométrico">
           <thead>
-            <tr style="border-bottom:1px solid var(--border)">
-              <th style="text-align:left;padding:.4rem .6rem;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Mes</th>
-              <th style="padding:.4rem .6rem;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Talla</th>
-              <th style="padding:.4rem .6rem;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Peso</th>
-              <th style="padding:.4rem .6rem"></th>
+            <tr>
+              <th>Mes</th>
+              <th class="is-center">Talla</th>
+              <th class="is-center">Peso</th>
+              <th class="is-right">Acciones</th>
             </tr>
           </thead>
           <tbody>
             ${data.map(r => `
-              <tr style="border-bottom:1px solid rgba(255,255,255,.04)">
-                <td style="padding:.4rem .6rem;color:var(--gray);font-size:.85rem">${r.fecha}</td>
-                <td style="padding:.4rem .6rem;text-align:center;font-size:1rem;font-weight:700;color:var(--white)">${r.talla != null ? r.talla + 'm' : '—'}</td>
-                <td style="padding:.4rem .6rem;text-align:center;font-size:1rem;font-weight:700;color:var(--white)">${r.peso != null ? r.peso + 'kg' : '—'}</td>
-                <td style="padding:.4rem .6rem;text-align:right">
-                  <button aria-label="Eliminar medición" onclick="eliminarBio('${r.id}')" style="background:none;border:none;color:var(--red2);cursor:pointer;font-size:.9rem"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#close"></use></svg></button>
+              <tr>
+                <td><span class="jr-cell-sub" style="color:#475569">${escapeAdminHtml(r.fecha)}</span></td>
+                <td class="is-center"><strong>${r.talla != null ? `${r.talla} m` : '—'}</strong></td>
+                <td class="is-center"><strong>${r.peso != null ? `${r.peso} kg` : '—'}</strong></td>
+                <td class="is-right">
+                  <button type="button" class="jr-tbtn jr-tbtn--danger" aria-label="Eliminar medición" onclick="eliminarBio('${r.id}')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg>
+                    <span>Quitar</span>
+                  </button>
                 </td>
               </tr>`).join('')}
           </tbody>
@@ -3457,29 +3531,34 @@ async function cargarRanking() {
       const hasMeasurement = row.valor !== null;
       const rank = hasMeasurement ? ++rankPosition : null;
       const isFirst = rank === 1;
+      const displaySede = row.sede ? (window.adminSedes?.getAlias?.(row.sede) || row.sede) : '—';
       return `
-        <tr style="border-bottom:1px solid rgba(255,255,255,.04);${isFirst ? 'background:rgba(212,160,23,.07)' : ''}">
-          <td style="padding:.5rem .7rem;text-align:center;font-family:var(--font-display);font-size:${isFirst ? '1.4rem' : '1.1rem'};color:${isFirst ? 'var(--gold)' : 'var(--gray)'}">${rank || '—'}</td>
-          <td style="padding:.5rem .7rem;font-weight:700;color:var(--white)">${escapeAdminHtml(row.full_name)}</td>
-          <td style="padding:.5rem .7rem;text-align:center;color:var(--gray);font-size:.88rem">${escapeAdminHtml(row.sede || '—')}</td>
-          <td style="padding:.5rem .7rem;text-align:center;color:var(--gray);font-size:.88rem">${escapeAdminHtml(row.horario || '—')}</td>
-          <td style="padding:.5rem .7rem;text-align:center;font-size:${hasMeasurement ? '1.1rem' : '.82rem'};font-weight:700;color:${hasMeasurement ? 'var(--white)' : 'var(--gray)'}">${hasMeasurement ? `${row.valor}${unit}` : 'Sin registro'}</td>
-          <td style="padding:.5rem .7rem;text-align:center;color:var(--gray);font-size:.82rem">${escapeAdminHtml(row.fecha || '—')}</td>
+        <tr class="${isFirst ? 'jr-row--highlight' : ''}">
+          <td class="is-center">
+            <span class="jr-pill ${isFirst ? 'jr-pill--warn' : 'jr-pill--neutral'}">${rank || '—'}</span>
+          </td>
+          <td><strong>${escapeAdminHtml(row.full_name)}</strong></td>
+          <td class="is-center"><span class="jr-cell-sub" style="color:#475569">${escapeAdminHtml(displaySede)}</span></td>
+          <td class="is-center"><span class="jr-pill jr-pill--neutral">${escapeAdminHtml(row.horario || '—')}</span></td>
+          <td class="is-center">
+            ${hasMeasurement ? `<strong class="jr-cell-money">${row.valor} ${unit}</strong>` : '<span class="jr-cell-sub">Sin registro</span>'}
+          </td>
+          <td class="is-center"><span class="jr-cell-sub">${escapeAdminHtml(row.fecha || '—')}</span></td>
         </tr>`;
     }).join('');
 
     wrap.innerHTML = `
       <p style="font-family:var(--font-cond);color:var(--gray);margin:0 0 .7rem">${data.length} alumnos · ${measuredCount} con ${label.toLocaleLowerCase('es')} registrada</p>
-      <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;font-family:var(--font-cond)">
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--sm" aria-label="Ranking físico">
           <thead>
-            <tr style="border-bottom:2px solid var(--border)">
-              <th style="padding:.5rem .7rem;text-align:center;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">#</th>
-              <th style="padding:.5rem .7rem;text-align:left;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Atleta</th>
-              <th style="padding:.5rem .7rem;text-align:center;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Sede</th>
-              <th style="padding:.5rem .7rem;text-align:center;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Horario</th>
-              <th style="padding:.5rem .7rem;text-align:center;font-size:.72rem;letter-spacing:.12em;color:var(--gold)">${measurementIcon} ${label}</th>
-              <th style="padding:.5rem .7rem;text-align:center;font-size:.72rem;letter-spacing:.12em;color:var(--gray)">Mes</th>
+            <tr>
+              <th class="is-center">#</th>
+              <th>Atleta</th>
+              <th class="is-center">Sede</th>
+              <th class="is-center">Horario</th>
+              <th class="is-center">${measurementIcon} ${label}</th>
+              <th class="is-center">Mes</th>
             </tr>
           </thead>
           <tbody>
@@ -3562,7 +3641,7 @@ function renderEntrenadores() {
     return;
   }
 
-  el.innerHTML = _entrenadoresData.map(e => {
+  const rowsHtml = _entrenadoresData.map(e => {
     const fullName = [e.nombre, e.apellidos].filter(Boolean).join(' ') || 'Entrenador';
     const safeId = escapeAdminHtml(e.id);
     const safeName = escapeAdminHtml(fullName);
@@ -3576,86 +3655,86 @@ function renderEntrenadores() {
     const faltaMes = pactado > 0 ? Math.max(0, pactado - pagadoMes) : 0;
     const pct = pactado > 0 ? Math.min(100, Math.round((pagadoMes / pactado) * 100)) : (pagadoMes > 0 ? 100 : 0);
     const ultimoPagoText = e.ultimo_pago_at
-      ? `Último pago: ${new Date(e.ultimo_pago_at).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}`
-      : 'Sin pagos registrados aún';
+      ? `Últ. pago: ${new Date(e.ultimo_pago_at).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}`
+      : 'Sin pagos aún';
 
     const waUrl = phone
       ? `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(`Hola profesor ${e.nombre || ''}, te escribimos de JR Stars.`)}`
       : '';
 
+    const progressColor = faltaMes <= 0 && (pactado > 0 || pagadoMes > 0) ? '#15803d' : '#eab308';
+
     return `
-    <article class="alumno-card" style="opacity:${e.is_active ? '1' : '0.62'};flex-direction:column;align-items:stretch;gap:1rem;padding:1.15rem;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap;">
-        <div style="min-width:0;flex:1;">
-          <div class="alumno-card-name" style="font-size:1.1rem;font-weight:800;color:#0f172a;">
-            <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#activity"></use></svg>
-            ${safeName}
+    <tr class="${e.is_active ? 'jr-row--ok' : 'jr-row--inactive'}">
+      <td>
+        <div class="jr-cell-stack">
+          <strong>${safeName}</strong>
+          <div style="display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;">
+            <span class="jr-pill ${e.is_active ? 'jr-pill--ok' : 'jr-pill--danger'}">${e.is_active ? 'Acceso habilitado' : 'Acceso revocado'}</span>
+            <span class="jr-pill jr-pill--neutral">${escapeAdminHtml(displaySede)}</span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem;align-items:center;">
-            <span style="display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:800;background:${e.is_active ? '#dcfce7' : '#fee2e2'};color:${e.is_active ? '#166534' : '#991b1b'};">
-              ${e.is_active ? 'Acceso habilitado' : 'Acceso revocado'}
-            </span>
-            <span style="display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1;">
-              Sede: ${escapeAdminHtml(displaySede)}
-            </span>
-            <span style="display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1;">
-              Horario: ${horarios}
-            </span>
-            <span style="display:inline-flex;align-items:center;padding:.2rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;background:#fef3c7;color:#92400e;">
-              ${escapeAdminHtml(modalidad)}
-            </span>
-            ${phone ? `<span style="font-size:.78rem;color:#475569;font-weight:700;">+${phone}</span>` : ''}
-          </div>
+          ${phone ? `<small class="jr-cell-sub">+${phone}</small>` : ''}
         </div>
-        <div class="alumno-card-actions" style="display:flex;gap:.45rem;flex-wrap:wrap;">
-          ${waUrl ? `<a class="btn btn-outline" href="${waUrl}" target="_blank" rel="noopener noreferrer" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;text-decoration:none;">WhatsApp</a>` : ''}
-          <button class="btn btn-outline" type="button" data-ent-action="edit" data-ent-id="${safeId}" data-ent-name="${safeName}" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;">Editar</button>
+      </td>
+      <td>
+        <div class="jr-cell-stack">
+          <span class="jr-pill jr-pill--warn">${escapeAdminHtml(modalidad)}</span>
+          <small class="jr-cell-sub">${horarios}</small>
+        </div>
+      </td>
+      <td>
+        <strong class="jr-cell-money">${pactado > 0 ? `S/ ${pactado.toFixed(2)}` : 'Sin definir'}</strong>
+      </td>
+      <td>
+        <div class="jr-cell-stack">
+          <strong class="jr-cell-money is-paid">Pagado: S/ ${pagadoMes.toFixed(2)}</strong>
+          <small class="jr-cell-sub" style="color:${faltaMes > 0 ? '#b91c1c' : '#15803d'};font-weight:700;">
+            ${pactado > 0 ? (faltaMes > 0 ? `Falta: S/ ${faltaMes.toFixed(2)}` : 'Al día') : '—'}
+          </small>
+          <div class="jr-ent-progress" aria-label="Progreso de pago del mes ${pct}%">
+            <span style="width:${pct}%;background:${progressColor};"></span>
+          </div>
+          <small class="jr-cell-sub">${escapeAdminHtml(ultimoPagoText)}</small>
+        </div>
+      </td>
+      <td>
+        ${e.is_active ? `
+          <button class="jr-tbtn jr-tbtn--dark" type="button" data-ent-action="rotate" data-ent-id="${safeId}" data-ent-name="${safeName}" title="El enlace de acceso es secreto y solo se muestra al crearlo o rotarlo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="../img/admin-icons.svg#clipboard"></use></svg>
+            <span>Rotar enlace</span>
+          </button>` : '<span class="jr-cell-sub">—</span>'}
+      </td>
+      <td class="is-right">
+        <div class="jr-table-actions">
+          <button class="jr-tbtn jr-tbtn--gold" type="button" data-ent-action="pay" data-ent-id="${safeId}">+ Pago</button>
+          <button class="jr-tbtn jr-tbtn--outline" type="button" data-ent-action="history" data-ent-id="${safeId}">Historial</button>
+          ${waUrl ? `<a class="jr-tbtn jr-tbtn--wa" href="${waUrl}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
+          <button class="jr-tbtn jr-tbtn--outline" type="button" data-ent-action="edit" data-ent-id="${safeId}" data-ent-name="${safeName}">Editar</button>
           ${e.is_active
-            ? `<button class="btn btn-red" type="button" data-ent-action="toggle" data-ent-id="${safeId}" data-ent-name="${safeName}" data-ent-active="false" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;">Revocar</button>`
-            : `<button class="btn btn-outline" type="button" data-ent-action="toggle" data-ent-id="${safeId}" data-ent-name="${safeName}" data-ent-active="true" style="min-height:38px;padding:.35rem .8rem;font-size:.82rem;border-color:#15803d;color:#15803d;">Reactivar</button>`
+            ? `<button class="jr-tbtn jr-tbtn--danger" type="button" data-ent-action="toggle" data-ent-id="${safeId}" data-ent-name="${safeName}" data-ent-active="false">Revocar</button>`
+            : `<button class="jr-tbtn jr-tbtn--wa-sent" type="button" data-ent-action="toggle" data-ent-id="${safeId}" data-ent-name="${safeName}" data-ent-active="true">Reactivar</button>`
           }
         </div>
-      </div>
-
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:.85rem 1rem;display:grid;gap:.65rem;">
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;">
-          <div>
-            <span style="display:block;font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;">Pactado mes</span>
-            <strong style="font-size:1.02rem;color:#0f172a;">${pactado > 0 ? `S/ ${pactado.toFixed(2)}` : 'Sin definir'}</strong>
-          </div>
-          <div>
-            <span style="display:block;font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;">Pagado este mes</span>
-            <strong style="font-size:1.02rem;color:#15803d;">S/ ${pagadoMes.toFixed(2)}</strong>
-          </div>
-          <div>
-            <span style="display:block;font-size:.7rem;font-weight:800;color:#64748b;text-transform:uppercase;">Falta pagar</span>
-            <strong style="font-size:1.02rem;color:${faltaMes > 0 ? '#b91c1c' : '#15803d'};">${pactado > 0 ? (faltaMes > 0 ? `S/ ${faltaMes.toFixed(2)}` : 'Al día') : '—'}</strong>
-          </div>
-        </div>
-        <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;" aria-label="Progreso de pago del mes ${pct}%">
-          <span style="display:block;height:100%;width:${pct}%;background:${faltaMes <= 0 && (pactado > 0 || pagadoMes > 0) ? '#15803d' : '#eab308'};transition:width .25s ease;"></span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;">
-          <small style="color:#475569;font-size:.78rem;font-weight:600;">${escapeAdminHtml(ultimoPagoText)}</small>
-          <div style="display:flex;gap:.45rem;flex-wrap:wrap;">
-            <button class="btn btn-gold" type="button" data-ent-action="pay" data-ent-id="${safeId}" style="min-height:38px;padding:.35rem .85rem;font-size:.84rem;">+ Registrar pago</button>
-            <button class="btn btn-outline" type="button" data-ent-action="history" data-ent-id="${safeId}" style="min-height:38px;padding:.35rem .85rem;font-size:.84rem;">Historial de pagos</button>
-          </div>
-        </div>
-      </div>
-
-      ${e.is_active ? `
-      <div style="background:#0f172a;padding:.65rem .85rem;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;">
-        <div style="font-family:var(--font-mono);font-size:0.75rem;color:#facc15;flex:1;min-width:180px;">
-          El enlace de acceso es secreto y solo se muestra al crearlo o rotarlo.
-        </div>
-        <button class="btn btn-gold" type="button" data-ent-action="rotate" data-ent-id="${safeId}" data-ent-name="${safeName}" style="font-size:0.8rem;padding:0.4rem 0.85rem;min-height:38px;">
-          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#clipboard"></use></svg>
-          Rotar enlace
-        </button>
-      </div>` : ''}
-    </article>`;
+      </td>
+    </tr>`;
   }).join('');
+
+  el.innerHTML = `
+    <div class="jr-table-wrap">
+      <table class="jr-table jr-table--wide" aria-label="Nómina de entrenadores">
+        <thead>
+          <tr>
+            <th>Entrenador / Sede</th>
+            <th>Horario / Modalidad</th>
+            <th>Pactado</th>
+            <th>Pagado / Falta</th>
+            <th>Acceso</th>
+            <th class="is-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
 
   el.querySelectorAll('[data-ent-action="edit"]').forEach(button => {
     button.addEventListener('click', () => editEntrenador(button.dataset.entId));

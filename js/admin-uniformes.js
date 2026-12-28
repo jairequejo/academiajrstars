@@ -719,8 +719,8 @@ function renderUniformOrders() {
         </tr>`;
     }).join('');
 
-    list.innerHTML = `<div class="uniform-table-wrap">
-      <table class="uniform-table" aria-label="Pedidos de uniformes">
+    list.innerHTML = `<div class="jr-table-wrap uniform-table-wrap">
+      <table class="jr-table jr-table--wide uniform-table" aria-label="Pedidos de uniformes">
         <thead>
           <tr>
             ${hasPendingRows ? `<th class="uniform-th-lote">

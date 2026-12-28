@@ -89,6 +89,7 @@
     if (cApr) cApr.textContent = String(Number(preCounts.aprobada || 0));
     if (cRech) cRech.textContent = String(Number(preCounts.rechazada || 0));
     if (typeof window.syncAdminNotifPreCount === 'function') window.syncAdminNotifPreCount(pending);
+    window.syncAdminNavBadges?.({ preinscripciones: pending });
   }
 
   async function refreshPreinscripcionesBadge() {
@@ -98,7 +99,7 @@
       if (error) {
         if (isMissingPreMigration(error)) {
           preMissingMigration = true;
-          return;
+          return 0;
         }
         throw error;
       }
@@ -115,6 +116,7 @@
         };
       }
       updateBadges();
+      return Number(preCounts.pendiente || 0);
     } catch (err) {
       console.warn('No se pudo actualizar el contador de pre-inscripciones:', err);
     }
@@ -161,7 +163,7 @@
       return;
     }
 
-    list.innerHTML = filtered.map(item => {
+    const rowsHtml = filtered.map(item => {
       const waNum = phoneForWa(item.parent_phone);
       const waText = `Hola ${item.parent_name || ''}, te saludamos de Academia JR Stars sobre la pre-inscripción ${item.codigo} de ${item.full_name}.`;
       const waHref = waNum ? `https://api.whatsapp.com/send?phone=${waNum}&text=${encodeURIComponent(waText)}` : '';
@@ -172,44 +174,76 @@
         ? `${window.adminSedes?.getAlias?.(item.sede) || item.sede}${item.grupo ? ` · Grupo ${item.grupo}` : ''}`
         : 'Sede por definir';
 
+      const rowClass = item.status === 'aprobada'
+        ? 'jr-row--ok'
+        : (item.status === 'rechazada' ? 'jr-row--mora jr-row--inactive' : 'jr-row--pending');
+
       return `
-        <article class="pre-item-card is-${esc(item.status)}">
-          <header class="pre-item-head">
-            <div>
+        <tr class="${rowClass}">
+          <td>
+            <div class="jr-cell-stack">
               <span class="pre-code-chip">${esc(item.codigo)}</span>
-              <small class="pre-date-label">${esc(formatDatePe(item.created_at))}</small>
+              <small class="jr-cell-sub">${esc(formatDatePe(item.created_at))}</small>
             </div>
-            <div class="pre-media-badges">
-              ${item.has_dni_photo ? '<span class="pre-badge is-dni">Foto DNI adjunta</span>' : '<span class="pre-badge is-clean">DNI verificado/borrado</span>'}
-              ${item.has_payment_voucher ? '<span class="pre-badge is-voucher">Comprobante Yape/Plin</span>' : ''}
+          </td>
+          <td>
+            <div class="jr-cell-stack">
+              <strong>${esc(item.full_name)}</strong>
+              <small class="jr-cell-sub">DNI ${esc(item.dni || 'No indicado')} · Nac. ${esc(formatDobLabel(item.fecha_nacimiento))}</small>
+              ${item.notes ? `<p class="jr-cell-note" title="${esc(item.notes)}">Nota: ${esc(item.notes)}</p>` : ''}
+              ${item.review_notes ? `<small class="jr-cell-sub">Rev.: ${esc(item.review_notes)}</small>` : ''}
             </div>
-          </header>
-
-          <h3 class="pre-item-name">${esc(item.full_name)}</h3>
-          <p class="pre-item-meta">DNI ${esc(item.dni || 'No indicado')} · Nac. ${esc(formatDobLabel(item.fecha_nacimiento))}</p>
-
-          <div class="pre-item-grid">
-            <div><span>Apoderado</span><strong>${esc(item.parent_name)} (${esc(item.parent_phone)})</strong></div>
-            <div><span>Sede y horario</span><strong>${esc(sedeResumen)}</strong></div>
-            <div><span>Uniforme</span><strong>${esc(uniResumen)}</strong></div>
-          </div>
-
-          ${item.notes ? `<p class="pre-item-note">Nota del padre: ${esc(item.notes)}</p>` : ''}
-          ${item.review_notes ? `<p class="pre-item-note is-review">Revisión admin: ${esc(item.review_notes)}</p>` : ''}
-
-          <footer class="pre-item-actions">
-            ${item.status === 'pendiente'
-              ? `<button type="button" class="btn btn-red pre-review-open-btn" data-pre-review="${esc(item.id)}">Revisar DNI y matricular</button>`
-              : ''}
-            ${item.status === 'aprobada' && item.approved_student_id
-              ? `<button type="button" class="btn btn-outline" data-pre-profile="${esc(item.approved_student_id)}">Ver ficha del alumno</button>`
-              : ''}
-            ${waHref
-              ? `<a class="btn btn-outline" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp al apoderado</a>`
-              : ''}
-          </footer>
-        </article>`;
+          </td>
+          <td>
+            <div class="jr-cell-contact">
+              <strong>${esc(item.parent_name || 'Apoderado')}</strong>
+              <small>${esc(item.parent_phone || 'Sin teléfono')}</small>
+            </div>
+          </td>
+          <td>
+            <div class="jr-cell-stack">
+              <strong>${esc(sedeResumen)}</strong>
+              <small class="jr-cell-sub">${esc(uniResumen)}</small>
+            </div>
+          </td>
+          <td>
+            <div class="jr-cell-stack">
+              <span class="jr-pill ${item.has_dni_photo ? 'jr-pill--warn' : 'jr-pill--neutral'}">${item.has_dni_photo ? 'Foto DNI adjunta' : 'DNI verificado/borrado'}</span>
+              ${item.has_payment_voucher ? '<span class="jr-pill jr-pill--ok">Comprobante Yape/Plin</span>' : ''}
+            </div>
+          </td>
+          <td class="is-right">
+            <div class="jr-table-actions">
+              ${item.status === 'pendiente'
+                ? `<button type="button" class="jr-tbtn jr-tbtn--gold" data-pre-review="${esc(item.id)}">Revisar y matricular</button>`
+                : ''}
+              ${item.status === 'aprobada' && item.approved_student_id
+                ? `<button type="button" class="jr-tbtn jr-tbtn--outline" data-pre-profile="${esc(item.approved_student_id)}">Ver ficha</button>`
+                : ''}
+              ${waHref
+                ? `<a class="jr-tbtn jr-tbtn--wa" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`
+                : ''}
+            </div>
+          </td>
+        </tr>`;
     }).join('');
+
+    list.innerHTML = `
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--wide" aria-label="Solicitudes de pre-inscripción">
+          <thead>
+            <tr>
+              <th>Código / Fecha</th>
+              <th>Alumno</th>
+              <th>Apoderado</th>
+              <th>Sede / Uniforme</th>
+              <th>Adjuntos</th>
+              <th class="is-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>`;
   }
 
   async function loadPreinscripciones() {

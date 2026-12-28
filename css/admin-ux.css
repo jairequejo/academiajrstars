@@ -1,0 +1,220 @@
+/* ═══════════════════════════════════════════
+   ADMIN-UX.CSS — Navegación por tareas, inicio y buscador.
+   Se carga al final: solo contiene lo que cambia frente a admin.css.
+   Los !important responden al reinicio global de radios de theme.css.
+═══════════════════════════════════════════ */
+:root {
+  --ux-ink: #0f172a;
+  --ux-ink-2: #475569;
+  --ux-line: #cbd5e1;
+  --ux-soft: #f1f5f9;
+  --ux-red: #da1212;
+  --ux-focus: #091d45;
+}
+
+/* ── Barra superior ── */
+.topbar-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 44px;
+  padding: .4rem .9rem;
+  color: #fff;
+  background: #1e293b;
+  border: 1.5px solid #64748b;
+  border-radius: 10px !important;
+  font: 700 .9rem var(--font-body);
+  cursor: pointer;
+}
+.topbar-search-btn:hover { background: #334155; }
+.topbar-search-btn:focus-visible { outline: 3px solid #ffc107; outline-offset: 2px; }
+.topbar-search-btn .admin-icon { width: 20px; height: 20px; }
+.topbar-search-btn kbd { padding: .1rem .4rem; color: #cbd5e1; border: 1px solid #64748b; border-radius: 5px !important; font: 500 .72rem var(--font-mono); }
+
+/* ── Menú lateral ── */
+@media (min-width: 901px) { .admin-layout { grid-template-columns: 236px minmax(0, 1fr); } }
+.sidebar-section { font-size: .78rem; letter-spacing: .02em; text-transform: none; color: #94a3b8; padding: .9rem 1.2rem .25rem; }
+.sidebar-item { font-size: .95rem; letter-spacing: 0; line-height: 1.25; min-height: 44px; }
+.sidebar-item > span:nth-child(2) { flex: 1; text-align: left; }
+.sidebar-item--text .sidebar-icon { font-size: .85rem; font-weight: 800; }
+
+/* ── Inicio ── */
+.inicio-shell { gap: 1.6rem; }
+.inicio-header { flex-wrap: nowrap; padding-bottom: 0; border-bottom: 0; }
+.inicio-date { margin-bottom: .1rem; color: var(--ux-ink-2); font-weight: 600; }
+.inicio-search {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  width: 100%;
+  min-height: 60px;
+  padding: .8rem 1.1rem;
+  color: var(--ux-ink-2);
+  background: #fff;
+  border: 2px solid var(--ux-ink);
+  border-radius: 14px !important;
+  font: 600 1.05rem var(--font-body);
+  text-align: left;
+  cursor: text;
+}
+.inicio-search .admin-icon { flex: none; width: 24px; height: 24px; color: var(--ux-ink); }
+.inicio-search:hover { background: var(--ux-soft); }
+.inicio-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.inicio-action {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 64px;
+  padding: .8rem 1rem;
+  color: var(--ux-ink);
+  background: var(--ux-soft);
+  border: 1.5px solid transparent;
+  border-radius: 14px !important;
+  font: 800 1rem/1.25 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.inicio-action .admin-icon { flex: none; width: 24px; height: 24px; }
+.inicio-action:hover { border-color: var(--ux-ink); }
+.inicio-action--primary { color: #fff; background: var(--ux-red); }
+.inicio-action--primary:hover { background: #b90f0f; border-color: #b90f0f; }
+.inicio-section-title { margin-bottom: 0; font-size: 1.15rem; }
+
+:is(.inicio-search, .inicio-action, .dash-kpi-card, .dash-mov, .alumnos-estado-chips button, .buscador button):focus-visible { outline: 3px solid var(--ux-focus); outline-offset: 2px; }
+
+.inicio-error { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .95rem 1.15rem; color: #7f1d1d; background: #fef2f2; border: 1.5px solid #fca5a5; border-radius: 14px !important; }
+.inicio-error[hidden] { display: none; }
+.inicio-error strong, .inicio-error span { display: block; }
+.inicio-error span { font-size: .88rem; font-weight: 500; }
+
+/* Pendientes como una sola lista, no como tarjetas sueltas */
+.dash-alerts-list, .dash-historial-list { gap: 0; background: #fff; border: 1.5px solid var(--ux-line); border-radius: 14px !important; overflow: hidden; }
+.dash-alert-card, .dash-alert-card.is-danger, .dash-alert-card.is-ok { flex-wrap: nowrap; padding: .85rem 1.1rem; background: #fff; border: 0; border-radius: 0 !important; }
+.dash-alert-card + .dash-alert-card { border-top: 1px solid #e2e8f0; }
+.dash-alert-card.is-ok .dash-alert-copy strong { color: #15803d; }
+.dash-alert-copy strong { font-size: 1rem; }
+.dash-alert-copy span { font-size: .88rem; }
+.dash-alert-card .btn { flex: none; min-width: 124px; min-height: 44px; }
+.dash-alerts-list .dash-empty-note, .dash-historial-list .dash-empty-note { border: 0; }
+
+.inicio-hoy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.inicio-hoy .stat-box { padding: 1rem 1.15rem; background: var(--ux-soft); border: 0; border-radius: 14px !important; }
+.inicio-hoy .stat-box-num { font-size: 2.2rem; }
+.inicio-hoy .stat-box-label { margin-top: .25rem; color: #334155; font-family: var(--font-body); font-size: .88rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+.dash-kpi-card { width: 100%; font: inherit; text-align: left; border: 1.5px solid var(--ux-line); box-shadow: none; cursor: pointer; }
+.dash-kpi-card:hover, .dash-mov:hover:not(:disabled) { background: var(--ux-soft); }
+.dash-kpi-card:hover { border-color: var(--ux-ink); }
+.dash-kpi-label { font-size: .88rem; letter-spacing: 0; text-transform: none; }
+
+.dash-mov { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; gap: 1rem; width: 100%; min-height: 52px; padding: .65rem 1.1rem; color: var(--ux-ink); background: #fff; border: 0; font: 500 .92rem var(--font-body); text-align: left; cursor: pointer; }
+.dash-mov + .dash-mov { border-top: 1px solid #e2e8f0; }
+.dash-mov strong { font-weight: 700; overflow-wrap: anywhere; }
+.dash-mov-tipo, .dash-mov small { color: var(--ux-ink-2); font-size: .85rem; }
+.dash-mov:disabled { cursor: default; }
+
+/* ── Alumnos ── */
+.alumnos-estado-chips { display: flex; gap: .5rem; margin-top: .85rem; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.alumnos-estado-chips button { flex: none; min-height: 44px; padding: .4rem .95rem; color: var(--ux-ink); background: #fff; border: 1.5px solid #94a3b8; border-radius: 999px !important; font: 700 .9rem var(--font-body); cursor: pointer; }
+.alumnos-estado-chips button b { margin-left: .25rem; font-weight: 500; }
+.alumnos-estado-chips button[aria-pressed="true"] { color: #fff; background: #091d45; border-color: #091d45; }
+.ux-empty { display: grid; justify-items: center; gap: .5rem; padding: 2rem 1rem; color: var(--ux-ink-2); text-align: center; }
+.ux-empty strong { color: var(--ux-ink); font-size: 1.05rem; }
+.ux-empty p { font-weight: 500; }
+
+/* ── Buscador ── */
+.buscador { width: min(640px, calc(100vw - 2rem)); max-height: min(720px, 84dvh); margin: 8dvh auto auto; padding: 0; color: var(--ux-ink); background: #fff; border: 0; border-radius: 18px !important; box-shadow: 0 24px 70px rgba(15, 23, 42, .35); overflow: hidden; }
+.buscador[open] { display: flex; flex-direction: column; }
+.buscador::backdrop { background: rgba(15, 23, 42, .6); }
+.buscador-head { display: flex; align-items: center; gap: .7rem; padding: .75rem .75rem .75rem 1.1rem; border-bottom: 1.5px solid var(--ux-line); }
+.buscador-head > .admin-icon { flex: none; width: 24px; height: 24px; }
+.buscador-head input { flex: 1; min-width: 0; min-height: 48px; color: var(--ux-ink); background: none; border: 0; outline: 0; font: 600 1.15rem var(--font-body); }
+.buscador-head input::placeholder { color: #64748b; opacity: 1; }
+.buscador-close { min-height: 44px; padding: .4rem .9rem; color: var(--ux-ink); background: var(--ux-soft); border: 0; border-radius: 10px !important; font: 700 .9rem var(--font-body); cursor: pointer; }
+.buscador-status { padding: .7rem 1.1rem 0; color: var(--ux-ink-2); font-size: .88rem; font-weight: 500; }
+.buscador-status:empty { display: none; }
+.buscador-results { padding: .3rem 1.1rem 1.1rem; overflow-y: auto; overscroll-behavior: contain; }
+.buscador-results h3 { margin: .9rem 0 .4rem; color: var(--ux-ink); font: 800 .95rem var(--font-body); letter-spacing: 0; text-transform: none; }
+.buscador-results ul { list-style: none; }
+.buscador-alumno { display: flex; align-items: center; gap: .7rem; padding: .3rem 0; }
+.buscador-alumno + .buscador-alumno { border-top: 1px solid #e2e8f0; }
+.buscador-main { flex: 1; display: grid; gap: .1rem; min-width: 0; min-height: 52px; align-content: center; padding: .4rem .5rem; margin-left: -.5rem; color: inherit; background: none; border: 0; border-radius: 10px !important; font: inherit; text-align: left; cursor: pointer; }
+.buscador-main:hover, .buscador-main:focus-visible { background: var(--ux-soft); }
+.buscador-main strong { font-weight: 700; overflow-wrap: anywhere; }
+.buscador-main small { color: var(--ux-ink-2); font-size: .82rem; font-weight: 500; }
+.buscador-cobrar { flex: none; min-height: 44px; padding: .4rem 1rem !important; font-size: .9rem !important; }
+.buscador-secciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.buscador-secciones button { display: flex; align-items: center; gap: .65rem; min-height: 48px; padding: .5rem .8rem; color: var(--ux-ink); background: var(--ux-soft); border: 0; border-radius: 10px !important; font: 700 .92rem var(--font-body); text-align: left; cursor: pointer; }
+.buscador-secciones button:hover { background: #e2e8f0; }
+.buscador-secciones .admin-icon { flex: none; width: 20px; height: 20px; }
+
+/* ── Barra inferior: el amarillo marca dónde estás; el número, lo pendiente ── */
+#bnav-cobranzas.has-pending:not(.active), #bnav-cobranzas.is-clear:not(.active) { color: #e2e8f0; border-top-color: transparent; }
+#bnav-cobranzas.has-pending.active, #bnav-cobranzas.is-clear.active { color: #ffc107; border-top-color: #ffc107; }
+#bnav-cobranzas.has-pending .bnav-icon, #bnav-cobranzas.has-pending .bnav-label { animation: none; }
+.bottom-nav-item:hover:not(.active) { color: #e2e8f0; }
+.bnav-icon { position: relative; }
+.bnav-badge { position: absolute; top: -8px; left: 13px; min-width: 19px; padding: 0 5px; color: #fff; background: #da1212; border-radius: 999px !important; font: 800 11px/19px var(--font-body); text-align: center; }
+.bnav-badge[hidden] { display: none; }
+
+@media (max-width: 1100px) {
+  .topbar-search-btn kbd { display: none; }
+  .inicio-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* El tamaño de texto sigue disponible en el menú lateral. */
+@media (max-width: 900px) {
+  body .topbar #topbar-font-scale, body .topbar #admin-email { display: none !important; }
+}
+
+@media (max-width: 700px) {
+  /* Encabezado en una sola fila; el tamaño de texto vive en «Más» y en Configuración. */
+  body .topbar, body[data-admin-page="stats"] .topbar { flex-wrap: nowrap !important; }
+  .topbar .hamburger-btn { display: none !important; }
+  .topbar-search-btn { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+  .topbar-search-btn span { display: none; }
+
+  .sidebar { left: -300px; width: min(300px, 86vw); visibility: hidden; transition: left .22s ease-out, visibility .22s; }
+  .sidebar.open { visibility: visible; }
+  .sidebar-item { min-height: 48px; font-size: 1rem; }
+
+  .inicio-shell { gap: 1.25rem; }
+  .inicio-refresh-btn { width: 48px; padding: 0 !important; flex: none; }
+  .inicio-refresh-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .inicio-search { font-size: 1rem; line-height: 1.3; }
+  .inicio-actions { gap: .6rem; }
+  .inicio-action { padding: .7rem .8rem; font-size: .95rem; }
+  .inicio-hoy { gap: .5rem; }
+  .inicio-hoy .stat-box { padding: .75rem; }
+  .inicio-hoy .stat-box-num { font-size: 1.8rem; }
+  .inicio-hoy .stat-box-label { font-size: .8rem; line-height: 1.25; }
+  .dash-alert-card { padding: .8rem .9rem; }
+  .dash-alert-card .btn { min-width: 0; padding-inline: .9rem !important; font-size: .88rem !important; }
+  .inicio-error { flex-direction: column; align-items: flex-start; }
+  .dash-mov { grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .75rem; padding: .7rem .9rem; }
+  .dash-mov strong { grid-column: 1 / -1; grid-row: 1; }
+
+  /* Cobros: la lista aparece antes. Los contadores ya están en pestañas y filtros. */
+  #page-cobranzas .cobranzas-hero { padding: .8rem 1rem; }
+  #page-cobranzas .cobranzas-hero-actions { flex-wrap: nowrap; }
+  #page-cobranzas .cobranzas-hero-actions > button { flex: 1; min-width: 0; }
+  .cobranzas-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .cobranzas-tab { flex-direction: column; justify-content: center; gap: .2rem; min-height: 62px; padding: .45rem .3rem; font-size: .84rem; line-height: 1.15; text-align: center; }
+  #page-cobranzas .cobranzas-metrics { display: none; }
+  #page-cobranzas .cobranzas-cycle-banner { margin-bottom: .75rem; }
+
+  .alumnos-filter-primary { gap: .5rem !important; }
+  .alumnos-filter-toggle { padding-inline: .7rem !important; }
+  .alumnos-search-box .input-jr { flex: 1; width: 100%; padding-inline: .5rem .3rem !important; text-overflow: ellipsis; }
+  .alumno-card { border-radius: 14px !important; }
+
+  .buscador { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0 !important; }
+  .buscador-alumno { flex-wrap: wrap; row-gap: .3rem; padding: .5rem 0; }
+  .buscador-main { flex-basis: 100%; }
+  .buscador-cobrar { margin-left: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
+}

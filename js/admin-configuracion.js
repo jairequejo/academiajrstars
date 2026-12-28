@@ -2,7 +2,7 @@
 const ADMIN_BOTTOM_NAV_KEY = 'jr_admin_bottom_nav_v1';
 const ADMIN_MESSAGE_TEMPLATE_KEY = 'jr_admin_cobranza_message_v1';
 const ADMIN_FONT_SCALE_KEY = 'jr_admin_font_scale_v1';
-const ADMIN_BOTTOM_NAV_DEFAULT = ['stats', 'alumnos', 'cobranzas', 'batidos', 'calendario'];
+const ADMIN_BOTTOM_NAV_DEFAULT = ['stats', 'alumnos', 'cobranzas', 'batidos'];
 
 const ADMIN_FONT_SCALES = [
     { id: 'normal', label: 'Normal' },
@@ -14,11 +14,11 @@ const ADMIN_NAV_CATALOG = {
     stats: { label: 'Inicio', shortLabel: 'Inicio', icon: 'chart' },
     alumnos: { label: 'Alumnos', shortLabel: 'Alumnos', icon: 'users' },
     preinscripciones: { label: 'Solicitudes', shortLabel: 'Solicitudes', icon: 'clipboard' },
-    cobranzas: { label: 'Cobranzas', shortLabel: 'Cobros', icon: 'cash' },
-    batidos: { label: 'Caja y pagos', shortLabel: 'Caja', icon: 'wallet' },
-    calendario: { label: 'Asistencia', shortLabel: 'Asistencia', icon: 'calendar' },
-    scanner: { label: 'Scanner', shortLabel: 'Scanner', icon: 'camera' },
-    rendimiento: { label: 'Rendimiento', shortLabel: 'Rendimiento', icon: 'ruler' },
+    cobranzas: { label: 'Cobros', shortLabel: 'Cobros', icon: 'cash' },
+    batidos: { label: 'Caja y batidos', shortLabel: 'Caja', icon: 'wallet' },
+    calendario: { label: 'Asistencia del mes', shortLabel: 'Asistencia', icon: 'calendar' },
+    scanner: { label: 'Tomar asistencia', shortLabel: 'Escanear', icon: 'camera' },
+    rendimiento: { label: 'Talla y peso', shortLabel: 'Medidas', icon: 'ruler' },
     ranking: { label: 'Ranking', shortLabel: 'Ranking', icon: 'medal' },
     entrenadores: { label: 'Entrenadores', shortLabel: 'Equipo', icon: 'activity' },
     uniformes: { label: 'Uniformes', shortLabel: 'Uniformes', icon: 'shirt' },
@@ -56,10 +56,12 @@ function writeAdminPreference(key, value) {
 
 function getAdminBottomNavSelection() {
     try {
-        const selection = JSON.parse(readAdminPreference(ADMIN_BOTTOM_NAV_KEY, 'null'));
+        const saved = JSON.parse(readAdminPreference(ADMIN_BOTTOM_NAV_KEY, 'null'));
+        // Los menús guardados con cinco posiciones conservan las cuatro primeras; la quinta ahora es «Más».
+        const selection = Array.isArray(saved) ? saved.slice(0, 4) : null;
         const valid = Array.isArray(selection)
-            && selection.length === 5
-            && new Set(selection).size === 5
+            && selection.length === 4
+            && new Set(selection).size === 4
             && selection.every(page => ADMIN_NAV_CATALOG[page]);
         return valid ? selection : [...ADMIN_BOTTOM_NAV_DEFAULT];
     } catch {
@@ -78,13 +80,17 @@ function renderAdminBottomNav() {
     nav.innerHTML = getAdminBottomNavSelection().map(page => {
         const item = ADMIN_NAV_CATALOG[page];
         return `<button class="bottom-nav-item" id="bnav-${page}" type="button" onclick="goTo('${page}', event)" aria-label="${item.label}">
-            <span class="bnav-icon" aria-hidden="true">${bottomNavIcon(item.icon)}</span>
+            <span class="bnav-icon" aria-hidden="true">${bottomNavIcon(item.icon)}<b class="bnav-badge" hidden></b></span>
             <span class="bnav-label">${item.shortLabel}</span>
         </button>`;
-    }).join('');
+    }).join('') + `<button class="bottom-nav-item" id="bnav-mas" type="button" onclick="toggleSidebar()" aria-label="Más secciones" aria-controls="sidebar">
+            <span class="bnav-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b class="bnav-badge" hidden></b></span>
+            <span class="bnav-label">Más</span>
+        </button>`;
 
     if (typeof paginaActual !== 'undefined') setBottomNav(paginaActual);
     if (typeof setCobranzasNavState === 'function') setCobranzasNavState();
+    window.syncAdminNavBadges?.();
 }
 
 function renderAdminNavFields(selection = getAdminBottomNavSelection()) {
@@ -109,7 +115,7 @@ function renderAdminNavFields(selection = getAdminBottomNavSelection()) {
 function saveAdminBottomNav() {
     const selects = [...document.querySelectorAll('[data-config-nav-position]')];
     const selection = selects.map(select => select.value);
-    if (selection.length !== 5 || new Set(selection).size !== selection.length) {
+    if (selection.length !== 4 || new Set(selection).size !== selection.length) {
         showToast('Cada posición debe tener una sección diferente.', 'error');
         return;
     }

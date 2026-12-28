@@ -358,6 +358,13 @@
     image.src = url;
   });
 
+  document.getElementById('ficha-cobrar')?.addEventListener('click', () => {
+    const student = currentStudent;
+    if (!student) return;
+    dialog.close();
+    window.abrirPagoAlumno?.(student.id, student.full_name || '');
+  });
+
   editButton?.addEventListener('click', () => {
     const id = currentStudent?.id;
     if (!id) return;

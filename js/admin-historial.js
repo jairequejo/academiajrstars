@@ -193,15 +193,65 @@
       </article>`;
   }
 
+  function renderHistorialTableRow(item) {
+    const meta = TYPE_META[item.type] || TYPE_META.matricula;
+    const pillMap = {
+      matricula: 'jr-pill--info',
+      pago: 'jr-pill--ok',
+      uniforme: 'jr-pill--danger',
+      credito: 'jr-pill--warn'
+    };
+    const pillClass = pillMap[item.type] || 'jr-pill--neutral';
+
+    let actionsHtml = '';
+    if (item.type === 'matricula') {
+      actionsHtml = `
+        <button type="button" class="jr-tbtn jr-tbtn--gold" data-historial-boleta="${esc(item.studentId)}">${adminIcon('message')}<span>Reenviar boleta</span></button>
+        <button type="button" class="jr-tbtn jr-tbtn--outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')}<span>Ver ficha</span></button>`;
+    } else if (item.type === 'pago') {
+      actionsHtml = `
+        ${item.studentId ? `<button type="button" class="jr-tbtn jr-tbtn--gold" data-historial-boleta="${esc(item.studentId)}" data-historial-payment-id="${esc(item.payment?.id || '')}">${adminIcon('message')}<span>Reenviar boleta</span></button>` : ''}
+        ${item.studentId ? `<button type="button" class="jr-tbtn jr-tbtn--outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')}<span>Ver ficha</span></button>` : ''}`;
+    } else if (item.type === 'uniforme') {
+      actionsHtml = `
+        <button type="button" class="jr-tbtn jr-tbtn--outline" data-historial-goto="uniformes">${adminIcon('shirt')}<span>Uniformes</span></button>
+        ${item.studentId ? `<button type="button" class="jr-tbtn jr-tbtn--outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')}<span>Ver ficha</span></button>` : ''}`;
+    } else if (item.studentId) {
+      actionsHtml = `<button type="button" class="jr-tbtn jr-tbtn--outline" data-historial-ficha="${esc(item.studentId)}">${adminIcon('user')}<span>Ver ficha</span></button>`;
+    }
+
+    return `
+      <tr>
+        <td><span class="jr-pill ${pillClass}">${esc(meta.label)}</span></td>
+        <td><small class="jr-cell-sub" style="white-space:nowrap">${esc(formatDateTimePe(item.createdAt))}</small></td>
+        <td><strong>${esc(item.title)}</strong></td>
+        <td>
+          <div class="jr-cell-stack">
+            <span style="font-size:.82rem;color:#334155">${esc(item.subtitle)}</span>
+            ${item.extra ? `<small class="jr-cell-sub">${esc(item.extra)}</small>` : ''}
+          </div>
+        </td>
+        <td class="is-right"><div class="jr-table-actions">${actionsHtml}</div></td>
+      </tr>`;
+  }
+
   function renderDashHistorial() {
     const dashList = el('dash-historial-list');
     if (!dashList) return;
-    const recent = historialItems.slice(0, 6);
+    const recent = historialItems.slice(0, 5);
     if (!recent.length) {
       dashList.innerHTML = '<div class="dash-empty-note">Sin movimientos registrados todavía.</div>';
       return;
     }
-    dashList.innerHTML = recent.map(renderHistorialItemCard).join('');
+    dashList.innerHTML = recent.map(item => {
+      const meta = TYPE_META[item.type] || TYPE_META.matricula;
+      const attr = item.studentId ? `data-historial-ficha="${esc(item.studentId)}"` : 'disabled';
+      return `<button type="button" class="dash-mov" ${attr}>
+        <span class="dash-mov-tipo">${esc(meta.label)}</span>
+        <strong>${esc(item.title)}</strong>
+        <small>${esc(formatDateTimePe(item.createdAt))}</small>
+      </button>`;
+    }).join('');
   }
 
   function renderHistorial() {
@@ -227,7 +277,23 @@
       return;
     }
 
-    list.innerHTML = filtered.map(renderHistorialItemCard).join('');
+    list.innerHTML = `
+      <div class="jr-table-wrap">
+        <table class="jr-table jr-table--md" aria-label="Historial de movimientos">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Movimiento</th>
+              <th>Detalle</th>
+              <th class="is-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(renderHistorialTableRow).join('')}
+          </tbody>
+        </table>
+      </div>`;
   }
 
   async function loadHistorial() {
