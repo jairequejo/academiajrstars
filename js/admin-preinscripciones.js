@@ -249,7 +249,7 @@
   async function loadPreinscripciones() {
     initPreinscripcionesUi();
     const list = el('pre-list');
-    if (list) list.innerHTML = '<p style="color:var(--gray)">Cargando solicitudes…</p>';
+    if (list) list.innerHTML = '<div class="esq">Cargando…</div>';
     await refreshPreinscripcionesBadge();
     renderPreList();
   }

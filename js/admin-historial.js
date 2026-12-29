@@ -302,7 +302,7 @@
     historialLoading = true;
     const list = el('historial-list');
     if (list && !historialItems.length) {
-      list.innerHTML = '<div class="historial-empty"><strong>Cargando movimientos…</strong></div>';
+      list.innerHTML = '<div class="esq">Cargando…</div>';
     }
 
     try {

@@ -1,0 +1,17 @@
+/* Acceso al panel: Jota y la trama del uniforme. */
+body { background: linear-gradient(100deg, #153A79 30%, transparent 75%), url('../img/trama-jr.svg') right center / cover no-repeat, #153A79 !important; }
+.bg-ambient-layer1, .bg-ambient-layer2 { display: none !important; }
+main.bento-card { background: #091D45 !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important; }
+main.bento-card h1, main.bento-card h1 span { color: #FFFFFF !important; font-style: normal !important; }
+.login-input, .login-submit, .login-secondary-btn { border-radius: 4px !important; }
+.login-submit { background: #E5191B !important; box-shadow: none !important; }
+.login-submit:disabled { opacity: 1 !important; }
+.login-jota { display: none; }
+@media (min-width: 960px) {
+  body { justify-content: center !important; gap: 4vw; }
+  .login-jota { display: block; position: relative; width: min(44vw, 560px); aspect-ratio: 640 / 764; background: url('../img/jota-accion.webp') center / contain no-repeat; }
+}
+[data-motion='on'] .login-jota { animation: jota-llega .8s cubic-bezier(.2, .9, .25, 1); }
+[data-motion='on'] main.bento-card { animation: ficha-llega .5s cubic-bezier(.2, .9, .25, 1); }
+@keyframes jota-llega { from { transform: translateX(-60vw) rotate(-16deg); } }
+@keyframes ficha-llega { from { transform: translateY(40px); opacity: 0; } }

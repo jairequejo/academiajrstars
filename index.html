@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-PE">
+<html lang="es-PE" data-telon>
 <head>
   <meta charset="utf-8">
   <meta name="google-site-verification" content="FDpzV94gUvq7RdoOxzkBrmeDq7VjH__WRxQDn2jEYv4">
@@ -57,7 +57,10 @@
   <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./img/hero-horizontal-2055-fast.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="./img/hero-vertical-1122-fast.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" imagesizes="100vw" fetchpriority="high">
-  <link rel="stylesheet" href="./css/landing-effects.css?v=20261215-movimiento">
+  <link rel="stylesheet" href="./css/landing-effects.css?v=20261229a">
+  <link rel="stylesheet" href="./css/landing-sport.css?v=20261229a">
+  <link rel="stylesheet" href="./css/jr-motion.css?v=20261229a">
+  <script src="./js/jr-motion.js?v=20261229a"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -391,15 +394,15 @@
     </div>
 
     <div class="mobile-nav-list">
-      <a class="mobile-nav-link" href="#propuesta"><span class="mobile-nav-num">01</span><span class="mobile-nav-label">Propuesta</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#etapas"><span class="mobile-nav-num">02</span><span class="mobile-nav-label">Edades</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#uniformes"><span class="mobile-nav-num">03</span><span class="mobile-nav-label">Uniformes</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#sedes"><span class="mobile-nav-num">04</span><span class="mobile-nav-label">Sedes y horarios</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#primera-visita"><span class="mobile-nav-num">05</span><span class="mobile-nav-label">Primera visita</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="#preguntas"><span class="mobile-nav-num">06</span><span class="mobile-nav-label">Preguntas</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="./guia-academia-futbol-cajamarca/"><span class="mobile-nav-num">07</span><span class="mobile-nav-label">Guía para familias</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="./portal/"><span class="mobile-nav-num">08</span><span class="mobile-nav-label">Portal de jugadores (DNI)</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
-      <a class="mobile-nav-link" href="./inscripcion/"><span class="mobile-nav-num">09</span><span class="mobile-nav-label">Pre-inscripción en línea</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#propuesta"><span class="mobile-nav-label">Propuesta</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#etapas"><span class="mobile-nav-label">Edades</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#uniformes"><span class="mobile-nav-label">Uniformes</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#sedes"><span class="mobile-nav-label">Sedes y horarios</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#primera-visita"><span class="mobile-nav-label">Primera visita</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="#preguntas"><span class="mobile-nav-label">Preguntas</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="./guia-academia-futbol-cajamarca/"><span class="mobile-nav-label">Guía para familias</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="./portal/"><span class="mobile-nav-label">Portal de jugadores (DNI)</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
+      <a class="mobile-nav-link" href="./inscripcion/"><span class="mobile-nav-label">Pre-inscripción en línea</span><span class="mobile-nav-arrow" aria-hidden="true">→</span></a>
     </div>
 
     <div class="mobile-nav-foot">
@@ -413,6 +416,8 @@
 
   <main id="contenido">
     <section class="hero" id="inicio" aria-labelledby="hero-title">
+      <div class="trama hero-trama" aria-hidden="true"></div>
+      <div class="hero-corte" aria-hidden="true"></div>
       <div class="hero-media" aria-hidden="true">
         <picture>
           <source media="(max-width: 680px)" type="image/avif" srcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" sizes="100vw">
@@ -421,169 +426,136 @@
           <source media="(min-width: 681px)" type="image/webp" srcset="./img/hero-horizontal-1280-fast.webp 1280w, ./img/hero-horizontal-2055-fast.webp 2055w" sizes="100vw">
           <img src="./img/hero-horizontal-2055-fast.webp" alt="" width="2055" height="765" fetchpriority="high" decoding="async">
         </picture>
+        <p class="hero-nota">Imagen ilustrativa</p>
       </div>
       <div class="hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow"><span></span>Academia de fútbol · Cajamarca</p>
-          <h1 id="hero-title">SANGRE DE<br><em>CAMPEÓN.</em></h1>
-          <p class="hero-lead">Fútbol formativo todo el año para niños y niñas de 4 a 15 años. Dos sedes fijas, entrenamiento de arqueros y seguimiento digital para familias.</p>
+          <h1 id="hero-title"><span>SANGRE DE</span> <span>CAMPEÓN</span></h1>
+          <p class="hero-lead">Fútbol formativo para niños y niñas de 4 a 15 años en Cajamarca.</p>
           <div class="hero-actions">
             <a class="button button-primary" data-wa-location="hero" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
               Consultar por WhatsApp
             </a>
             <a class="button button-secondary" href="#etapas">Ver etapas <span aria-hidden="true">↓</span></a>
+            <button class="motion-toggle" type="button" data-motion-toggle>Activar animaciones</button>
           </div>
         </div>
       </div>
+      <dl class="marcador" aria-label="JR Stars en datos">
+        <div><dt>4–15</dt><dd>años</dd></div>
+        <div><dt>2 sedes</dt><dd>El Bosque y Yecilu</dd></div>
+        <div><dt>Ene–dic</dt><dd>todo el año</dd></div>
+        <div><dt>Arqueros</dt><dd>en cada etapa</dd></div>
+      </dl>
     </section>
 
     <section class="section promise-section" id="propuesta" aria-labelledby="propuesta-title">
-      <div class="promise-top">
-        <div class="section-heading">
-          <p class="eyebrow eyebrow-dark"><span></span>Somos JR Stars</p>
-          <h2 id="propuesta-title">EL JUEGO NOS<br><em>HACE EQUIPO.</em></h2>
-          <p class="section-intro">Fútbol formativo todo el año en Cajamarca para niños y niñas, organizados según su edad y nivel. Dos sedes fijas, entrenamiento de arqueros, partidos de práctica los sábados y participación en torneos locales como la Copa Cajamarca.</p>
-        </div>
-        <figure class="jota-feature jota-feature-hero" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="pase,cabezazo,atajada,dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
-          <div class="jota-halo" aria-hidden="true"></div>
+      <figure class="jota-cancha" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="pase,cabezazo,atajada,dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
           <div class="jota-visual" data-jota-visual>
             <img src="./img/jota-landing/pase-poster.webp" alt="Jota dando un pase de balón" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
             <canvas aria-hidden="true"></canvas>
           </div>
         </figure>
-      </div>
-
-      <div class="promise-grid">
-        <article class="promise-card promise-card-white">
-          <div class="promise-card-top">
-            <span class="card-number">01</span>
-            <svg class="promise-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l2.5 3.5L12 15l-2.5-4.5z"/></svg>
-          </div>
-          <h3>Aprender jugando</h3>
-          <p>El balón como punto de partida para descubrir el fútbol, coordinar y ganar seguridad.</p>
-        </article>
-        <article class="promise-card promise-card-navy">
-          <div class="promise-card-top">
-            <span class="card-number">02</span>
-            <svg class="promise-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1"/><circle cx="9.5" cy="7" r="3"/><path d="M21 19v-1a3.5 3.5 0 0 0-2.5-3.3M16.5 4.2a3 3 0 0 1 0 5.6"/></svg>
-          </div>
-          <h3>Crecer juntos</h3>
-          <p>Compañerismo, alegría y respeto dentro y fuera de la cancha, sin gritos ni presiones.</p>
-        </article>
-        <article class="promise-card promise-card-soft">
-          <div class="promise-card-top">
-            <span class="card-number">03</span>
-            <svg class="promise-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.8-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.8z"/></svg>
-          </div>
-          <h3>Sentirse parte</h3>
-          <p>Cada niño avanza a su ritmo y tiene un lugar cuidado en su grupo.</p>
-        </article>
-      </div>
-
-      <aside class="academy-highlights" aria-label="Qué distingue a JR Stars">
-        <ul class="highlights-pills">
-          <li>Entrenamiento todo el año (ene–dic)</li>
-          <li>Niños y niñas por edad y nivel</li>
-          <li>Entrenamiento de arqueros</li>
-          <li>Sábados de práctica y Copa Cajamarca</li>
+      <div class="promise-copy">
+        <h2 id="propuesta-title">EL JUEGO NOS<br>HACE EQUIPO</h2>
+          <p class="section-intro">Entrenamiento, partidos los sábados y torneos locales.</p>
+        <ul class="promise-list">
+          <li><h3>Aprender jugando</h3><p>El balón es el punto de partida.</p></li>
+          <li><h3>Crecer juntos</h3><p>Respeto, sin gritos ni presiones.</p></li>
+          <li><h3>Sentirse parte</h3><p>Cada niño avanza a su ritmo.</p></li>
         </ul>
-        <div class="portal-callout">
+        <figure class="equipo-real esq-foto">
+          <img src="./img/equipo-medallas-real.webp" alt="Jugadores de JR Stars con su uniforme, sus medallas y un trofeo en la cancha" width="600" height="234" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="portal-callout">
           <div>
-            <h3>Portal de Jugadores JR Stars (acceso con DNI)</h3>
-            <p>Ingresa con el DNI o código del jugador desde tu celular para ver su asistencia registrada en cancha, evolución y mensualidad.</p>
+            <h3>Portal de Jugadores</h3>
+            <p>Asistencia, evolución y mensualidad con el DNI.</p>
           </div>
-          <a class="portal-callout-link" href="./portal/">Ingresar al Portal con DNI →</a>
+          <a class="button" href="./portal/">Ingresar al Portal con DNI →</a>
         </div>
-      </aside>
     </section>
 
     <section class="section stages-section" id="etapas" aria-labelledby="etapas-title">
       <div class="section-heading">
-        <p class="eyebrow eyebrow-dark"><span></span>Fútbol por etapas</p>
-        <h2 id="etapas-title">A SU EDAD.<br><em>A SU RITMO.</em></h2>
+        <h2 id="etapas-title">A SU EDAD.<br>A SU RITMO</h2>
       </div>
-      <div class="stages-grid">
-        <article class="stage-card stage-card-1">
-          <div class="stage-age-row"><span class="stage-age">4–6</span><span class="stage-unit">años</span></div>
-          <h3>Descubrir el juego</h3>
-          <p>Equilibrio, coordinación y alegría con el balón.</p>
-        </article>
-        <article class="stage-card stage-card-2">
-          <div class="stage-age-row"><span class="stage-age">7–9</span><span class="stage-unit">años</span></div>
-          <h3>Aprender con el balón</h3>
-          <p>Control, pase y respeto jugando en grupo.</p>
-        </article>
-        <article class="stage-card stage-card-3">
-          <div class="stage-age-row"><span class="stage-age">10–12</span><span class="stage-unit">años</span></div>
-          <h3>Entender el equipo</h3>
-          <p>Decisiones en cancha, apoyo y constancia.</p>
-        </article>
-        <article class="stage-card stage-card-4">
-          <div class="stage-age-row"><span class="stage-age">13–15</span><span class="stage-unit">años</span></div>
-          <h3>Construir su juego</h3>
-          <p>Juego colectivo y hábitos para su etapa.</p>
-        </article>
+      <div class="cancha" role="group" aria-label="Etapas de formación por edad">
+        <svg class="cancha-lineas" viewBox="0 0 1000 380" preserveAspectRatio="none" aria-hidden="true"><path d="M500 0V380M0 75H130V305H0M0 140H48V240H0M1000 75H870V305H1000M1000 140H952V240H1000"/><ellipse cx="500" cy="190" rx="72" ry="90"/></svg>
+        <img class="cancha-balon" src="./img/balon.svg" alt="" width="66" height="66">
+        <button type="button" class="stage-card is-active" data-etapa="0">
+          <span class="stage-age">4–6 <small>años</small></span>
+          <strong>Descubrir el juego</strong>
+          <span>Equilibrio, coordinación y alegría con el balón.</span>
+        </button>
+        <button type="button" class="stage-card" data-etapa="1">
+          <span class="stage-age">7–9 <small>años</small></span>
+          <strong>Aprender con el balón</strong>
+          <span>Control, pase y respeto jugando en grupo.</span>
+        </button>
+        <button type="button" class="stage-card" data-etapa="2">
+          <span class="stage-age">10–12 <small>años</small></span>
+          <strong>Entender el equipo</strong>
+          <span>Decisiones en cancha, apoyo y constancia.</span>
+        </button>
+        <button type="button" class="stage-card" data-etapa="3">
+          <span class="stage-age">13–15 <small>años</small></span>
+          <strong>Construir su juego</strong>
+          <span>Juego colectivo y hábitos para su etapa.</span>
+        </button>
       </div>
-      <p class="stages-note">Recibimos niños y niñas organizados según su edad y nivel, con trabajo de arqueros por etapa. Consulta por WhatsApp el grupo y horario vigentes para tu hijo o hija.</p>
+      <p class="stages-note">Te confirmamos su grupo por WhatsApp.</p>
     </section>
 
-    <section class="section kits-section" id="uniformes" aria-labelledby="uniformes-title">
-      <div class="section-heading">
-        <p class="eyebrow eyebrow-dark"><span></span>Nuestros colores</p>
-        <h2 id="uniformes-title">LLEVAMOS EL MISMO<br><em>ORGULLO.</em></h2>
-        <p class="section-intro">Dos diseños, una misma pasión por JR Stars. Conoce nuestros uniformes de frente y de espalda.</p>
-        <button class="kits-motion-toggle" type="button" hidden>Pausar movimiento</button>
+    <section class="section kits-section" id="uniformes" data-kit="azul" aria-labelledby="uniformes-title">
+      <div class="kits-fondo" aria-hidden="true"><div class="trama"></div></div>
+      <div class="kits-fondo kits-fondo--salmon" aria-hidden="true"><div class="trama"></div></div>
+      <div class="kits-dorsal" aria-hidden="true">10</div>
+      <div class="kits-texto">
+        <h2 id="uniformes-title">LLEVAMOS EL MISMO ORGULLO</h2>
+        <p class="section-intro">Gírala. Ponle nombre y dorsal.</p>
+        <div class="kits-elegir" role="group" aria-label="Elige el uniforme">
+          <button type="button" data-kit-pick="azul" aria-pressed="true"><img src="./img/uniformes/azul-rojo-frente-480.webp" alt="" width="72" height="80" loading="lazy" decoding="async">Azul y rojo</button>
+          <button type="button" data-kit-pick="salmon" aria-pressed="false"><img src="./img/uniformes/salmon-guinda-frente-480.webp" alt="" width="72" height="80" loading="lazy" decoding="async">Salmón y guinda</button>
+        </div>
       </div>
-      <div class="kits-grid">
-        <article class="kit-card" aria-labelledby="kit-azul-title">
-          <div class="kit-card-heading">
-            <span class="kit-colors" aria-hidden="true"><i></i><i></i></span>
-            <h3 id="kit-azul-title">Azul y rojo</h3>
-          </div>
-          <div class="kit-views">
-            <figure>
-              <img src="./img/uniformes/azul-rojo-frente-480.webp" srcset="./img/uniformes/azul-rojo-frente-480.webp 480w, ./img/uniformes/azul-rojo-frente-768.webp 768w" sizes="(max-width: 680px) 42vw, 22vw" alt="Uniforme azul y rojo JR Stars, camiseta y short de frente" width="1024" height="1536" loading="lazy" decoding="async">
-              <figcaption>Frente</figcaption>
-            </figure>
-            <figure>
-              <img src="./img/uniformes/azul-rojo-espalda-480.webp" srcset="./img/uniformes/azul-rojo-espalda-480.webp 480w, ./img/uniformes/azul-rojo-espalda-768.webp 768w" sizes="(max-width: 680px) 42vw, 22vw" alt="Uniforme azul y rojo JR Stars, camiseta y short de espalda con dorsal 10" width="1024" height="1536" loading="lazy" decoding="async">
-              <figcaption>Espalda</figcaption>
-            </figure>
-          </div>
-          <div class="kit-switch" role="group" aria-label="Vista del uniforme azul y rojo" hidden>
-            <button type="button" data-kit-view="0" aria-pressed="true">Frente</button>
-            <button type="button" data-kit-view="1" aria-pressed="false">Espalda</button>
+      <div class="kits-escena">
+        <article class="kit-card is-active" data-kit-card="azul" data-kit-libre="./img/uniformes/azul-rojo-espalda-libre">
+          <h3>Azul y rojo</h3>
+          <div class="kit-giro">
+            <figure class="kit-cara"><img src="./img/uniformes/azul-rojo-frente-480.webp" srcset="./img/uniformes/azul-rojo-frente-480.webp 480w, ./img/uniformes/azul-rojo-frente-768.webp 768w" sizes="(max-width: 760px) 78vw, 480px" alt="Uniforme azul y rojo JR Stars, camiseta y short de frente" width="768" height="1152" loading="lazy" decoding="async" draggable="false"></figure>
+            <figure class="kit-cara kit-cara--espalda"><img src="./img/uniformes/azul-rojo-espalda-480.webp" srcset="./img/uniformes/azul-rojo-espalda-480.webp 480w, ./img/uniformes/azul-rojo-espalda-768.webp 768w" sizes="(max-width: 760px) 78vw, 480px" alt="Uniforme azul y rojo JR Stars, camiseta y short de espalda con nombre y dorsal" width="768" height="1152" loading="lazy" decoding="async" draggable="false"></figure>
           </div>
         </article>
-        <article class="kit-card kit-card-salmon" aria-labelledby="kit-salmon-title">
-          <div class="kit-card-heading">
-            <span class="kit-colors" aria-hidden="true"><i></i><i></i></span>
-            <h3 id="kit-salmon-title">Salmón y guinda</h3>
-          </div>
-          <div class="kit-views">
-            <figure>
-              <img src="./img/uniformes/salmon-guinda-frente-480.webp" srcset="./img/uniformes/salmon-guinda-frente-480.webp 480w, ./img/uniformes/salmon-guinda-frente-768.webp 768w" sizes="(max-width: 680px) 42vw, 22vw" alt="Uniforme salmón y guinda JR Stars, camiseta y short de frente" width="1024" height="1536" loading="lazy" decoding="async">
-              <figcaption>Frente</figcaption>
-            </figure>
-            <figure>
-              <img src="./img/uniformes/salmon-guinda-espalda-480.webp" srcset="./img/uniformes/salmon-guinda-espalda-480.webp 480w, ./img/uniformes/salmon-guinda-espalda-768.webp 768w" sizes="(max-width: 680px) 42vw, 22vw" alt="Uniforme salmón y guinda JR Stars, camiseta y short de espalda con dorsal 10" width="1024" height="1536" loading="lazy" decoding="async">
-              <figcaption>Espalda</figcaption>
-            </figure>
-          </div>
-          <div class="kit-switch" role="group" aria-label="Vista del uniforme salmón y guinda" hidden>
-            <button type="button" data-kit-view="0" aria-pressed="true">Frente</button>
-            <button type="button" data-kit-view="1" aria-pressed="false">Espalda</button>
+        <article class="kit-card" data-kit-card="salmon" data-kit-libre="./img/uniformes/salmon-guinda-espalda-libre">
+          <h3>Salmón y guinda</h3>
+          <div class="kit-giro">
+            <figure class="kit-cara"><img src="./img/uniformes/salmon-guinda-frente-480.webp" srcset="./img/uniformes/salmon-guinda-frente-480.webp 480w, ./img/uniformes/salmon-guinda-frente-768.webp 768w" sizes="(max-width: 760px) 78vw, 480px" alt="Uniforme salmón y guinda JR Stars, camiseta y short de frente" width="768" height="1152" loading="lazy" decoding="async" draggable="false"></figure>
+            <figure class="kit-cara kit-cara--espalda"><img src="./img/uniformes/salmon-guinda-espalda-480.webp" srcset="./img/uniformes/salmon-guinda-espalda-480.webp 480w, ./img/uniformes/salmon-guinda-espalda-768.webp 768w" sizes="(max-width: 760px) 78vw, 480px" alt="Uniforme salmón y guinda JR Stars, camiseta y short de espalda con nombre y dorsal" width="768" height="1152" loading="lazy" decoding="async" draggable="false"></figure>
           </div>
         </article>
+      </div>
+      <div class="kits-panel">
+        <h3 id="kits-nombre">Azul y rojo</h3>
+        <div class="kit-switch" role="group" aria-label="Vista del uniforme">
+          <button type="button" data-kit-view="0" aria-pressed="true">Frente</button>
+          <button type="button" data-kit-view="1" aria-pressed="false">Espalda</button>
+        </div>
+        <div class="kits-campos">
+          <label for="kit-input-nombre">Nombre<input id="kit-input-nombre" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="JUGADOR"></label>
+          <label for="kit-input-numero">Dorsal<input id="kit-input-numero" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="10"></label>
+        </div>
+        <p>El nombre no se envía.</p>
+        <a class="button button-primary" id="kits-wa" data-wa-location="uniformes" href="https://api.whatsapp.com/send?phone=51955515693&amp;text=Hola%2C%20quiero%20consultar%20por%20el%20uniforme%20azul%20y%20rojo%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>Consultar este uniforme</a>
       </div>
     </section>
 
     <section class="section venues-section" id="sedes" aria-labelledby="sedes-title">
       <div class="section-heading">
-        <p class="eyebrow eyebrow-dark"><span></span>Sedes y horarios</p>
-        <h2 id="sedes-title">ELIGE TU CANCHA<br><em>Y HORARIO.</em></h2>
-        <p class="section-intro">Entrenamos todo el año en dos sedes fijas en Cajamarca. Toca una sede y un horario para consultar cupo al instante.</p>
+        <h2 id="sedes-title">ELIGE TU CANCHA<br>Y HORARIO</h2>
+        <p class="section-intro">Toca tu sede y tu horario.</p>
       </div>
 
       <div class="schedule-picker" id="schedule-picker">
@@ -659,61 +631,59 @@
     </section>
 
     <section class="section visit-section" id="primera-visita" aria-labelledby="visita-title">
-      <div class="visit-left">
-        <div class="visit-intro-row">
-          <div class="visit-header">
-            <p class="eyebrow"><span></span>Nos vemos en la cancha</p>
-            <h2 id="visita-title">CONÓCENOS<br><em>DE CERCA.</em></h2>
-            <p class="visit-lead">Conversa con nosotros antes de decidir.</p>
-          </div>
-          <figure class="jota-visit" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="atajada,saludo,lamine,six-seven,siuu,trofeo">
-            <div class="jota-visual" data-jota-visual>
-              <img src="./img/jota-landing/atajada-poster.webp" alt="Jota atrapando el balón" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
-              <canvas aria-hidden="true"></canvas>
-            </div>
-          </figure>
-        </div>
-      </div>
-
       <div class="visit-body">
+        <h2 id="visita-title">CONÓCENOS<br>DE CERCA</h2>
         <ol class="steps">
           <li class="step-card">
             <span class="step-number">1</span>
             <div>
               <h3>Cuéntanos su edad</h3>
-              <p>Escríbenos por WhatsApp para ubicar el grupo adecuado.</p>
+              <p>Ubicamos su grupo.</p>
             </div>
           </li>
           <li class="step-card">
             <span class="step-number">2</span>
             <div>
               <h3>Consulta los detalles</h3>
-              <p>Confirma la cancha, el horario y el costo total vigente.</p>
+              <p>Cancha, horario y costo total.</p>
             </div>
           </li>
           <li class="step-card">
             <span class="step-number">3</span>
             <div>
               <h3>Coordina tu visita</h3>
-              <p>Conoce el ambiente y al entrenador con tu familia.</p>
+              <p>Conoce la cancha y al entrenador.</p>
             </div>
           </li>
         </ol>
         <div class="visit-actions">
-          <a class="button button-primary visit-cta-btn" data-wa-location="steps" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
+          <a class="button visit-cta-btn" data-wa-location="steps" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg>
             Coordinar visita por WhatsApp
           </a>
-          <a class="visit-secondary-link" href="./inscripcion/">¿Ya coordinaste tu horario? Enviar pre-inscripción en línea <span aria-hidden="true">→</span></a>
+          <a class="visit-secondary-link" href="./inscripcion/">Pre-inscripción en línea <span aria-hidden="true">→</span></a>
         </div>
+      </div>
+      <div class="penal" id="penal">
+        <div class="penal-campo">
+        <div class="penal-arco">
+          <div class="penal-jota"><img src="./img/jota-landing/saludo-poster.webp" alt="Jota, mascota de JR Stars, de arquero" width="320" height="320" loading="lazy" decoding="async"><img src="./img/jota-landing/atajada-poster.webp" alt="Jota atrapa el balón" width="320" height="320" loading="lazy" decoding="async"></div>
+        </div>
+        <div class="penal-pasto"></div>
+        <img class="penal-balon" src="./img/balon.svg" alt="" width="62" height="62">
+        <div class="penal-zonas" role="group" aria-label="Patea un penal contra Jota">
+          <button type="button" data-tiro="-1">Patear a la izquierda</button>
+          <button type="button" data-tiro="0">Patear al centro</button>
+          <button type="button" data-tiro="1">Patear a la derecha</button>
+        </div>
+        </div>
+        <p class="penal-marcador" role="status"><strong>Patéale un penal a Jota</strong><span>Toca un lado del arco</span></p>
       </div>
     </section>
 
     <section class="section faq-section" id="preguntas" aria-labelledby="preguntas-title">
       <div class="faq-heading">
-        <p class="eyebrow eyebrow-dark"><span></span>Resolvemos tus dudas</p>
-        <h2 id="preguntas-title">ANTES DE<br><em>EMPEZAR.</em></h2>
-        <p class="faq-intro">Respuestas claras para tomar una buena decisión en familia.</p>
+        <h2 id="preguntas-title">ANTES DE<br>EMPEZAR</h2>
         <figure class="jota-faq" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="muecas,cabezazo,saludo,six-seven">
           <div class="jota-visual" data-jota-visual>
             <img src="./img/jota-landing/muecas-poster.webp" alt="Jota resolviendo dudas frecuentes" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
@@ -760,6 +730,7 @@
   </main>
 
   <footer class="site-footer">
+    <div class="trama" aria-hidden="true"></div>
     <div class="footer-brand">
       <picture>
         <source type="image/webp" srcset="./img/escudo-ui.webp">
@@ -774,6 +745,7 @@
       <a href="./portal/">Portal de jugadores</a>
       <a href="./inscripcion/">Pre-inscripción</a>
       <a href="./admin/login">Intranet</a>
+      <button class="motion-toggle" type="button" data-motion-toggle>Pausar animaciones</button>
     </div>
     <address>Academia de Fútbol JR Stars · <a href="https://www.google.com/maps/search/?api=1&amp;query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&amp;query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU" target="_blank" rel="noopener noreferrer">Jirón Los Álamos 506, Urb. Amauta, Cajamarca, Perú</a> · <a href="tel:+51955515693">+51&nbsp;955&nbsp;515&nbsp;693</a></address>
     <p>© <span id="current-year">2026</span> Academia de Fútbol JR Stars. · Imagen de portada ilustrativa, generada con IA (no alumno real).</p>
@@ -919,7 +891,7 @@
       });
     }
   </script>
-  <script src="./js/jota-landing.js?v=20261209-more1" defer></script>
-  <script src="./js/landing-motion.js?v=20261215a" defer></script>
+  <script src="./js/jota-landing.js?v=20261229a" defer></script>
+  <script src="./js/landing-motion.js?v=20261229a" defer></script>
 </body>
 </html>

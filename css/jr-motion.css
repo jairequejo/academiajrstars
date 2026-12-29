@@ -1,0 +1,77 @@
+/* Movimiento compartido de JR Stars: cambio de página, cortina de entrada y Jota de carga. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root) { animation: jr-sale .38s cubic-bezier(.6, 0, .8, .3) both; }
+::view-transition-new(root) { animation: jr-entra .46s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes jr-sale { to { transform: translateX(-6%); } }
+@keyframes jr-entra {
+  from { clip-path: polygon(118% 0, 118% 0, 100% 100%, 100% 100%); }
+  to { clip-path: polygon(-18% 0, 118% 0, 118% 100%, -36% 100%); }
+}
+
+/* Cortina: roja y azul, cortada en diagonal como la portada. */
+.jr-telon::before,
+.jr-telon::after {
+  content: '';
+  position: fixed;
+  z-index: 9999;
+  inset: 0 -30vw;
+  pointer-events: none;
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+  animation: jr-telon .75s cubic-bezier(.7, 0, .2, 1) .12s both;
+}
+.jr-telon::before { background: #E5191B; animation-delay: .24s; }
+.jr-telon::after { background: #091D45 url('../img/escudo-ui.webp') center / 92px auto no-repeat; }
+@keyframes jr-telon { from { transform: none; } to { transform: translateX(125%); } }
+
+/* Jota hace dominadas mientras llega la información. */
+.jota-carga {
+  display: grid;
+  justify-items: center;
+  gap: .35rem;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  font-weight: 700;
+}
+.jota-carga::before {
+  content: '';
+  width: var(--jota-carga, 112px);
+  aspect-ratio: 1;
+  background: url('../img/jota-carga.webp') 0 0 / 400% 400% no-repeat;
+  animation: jota-x .32s steps(4) infinite, jota-y 1.28s steps(4) infinite;
+}
+.jota-carga--mini::before { --jota-carga: 72px; }
+@keyframes jota-x { to { background-position-x: 133.3333%; } }
+@keyframes jota-y { to { background-position-y: 133.3333%; } }
+[data-motion='off'] .jota-carga::before { animation: none; }
+
+/* Esqueletos: la silueta de lo que está por llegar. El texto queda para lectores de pantalla. */
+.esq { --hueso: color-mix(in srgb, #153A79 15%, #FFFFFF); position: relative; grid-column: 1 / -1; width: 100%; height: 360px; margin: 0; overflow: hidden; font-size: 0; color: transparent;
+  background:
+    linear-gradient(transparent 14px, var(--hueso) 14px 58px, transparent 58px) 0 0 / 44px 72px repeat-y,
+    linear-gradient(transparent 18px, var(--hueso) 18px 33px, transparent 33px) 60px 0 / 34% 72px repeat-y,
+    linear-gradient(transparent 42px, var(--hueso) 42px 53px, transparent 53px) 60px 0 / 20% 72px repeat-y,
+    linear-gradient(transparent 18px, var(--hueso) 18px 54px, transparent 54px) 100% 0 / 104px 72px repeat-y;
+  -webkit-mask: linear-gradient(#000000 45%, transparent); mask: linear-gradient(#000000 45%, transparent); }
+.esq--mini { height: 150px; background:
+    linear-gradient(transparent 8px, var(--hueso) 8px 22px, transparent 22px) 0 0 / 62% 50px repeat-y,
+    linear-gradient(transparent 29px, var(--hueso) 29px 39px, transparent 39px) 0 0 / 36% 50px repeat-y; }
+.esq--sedes { height: 170px; background: linear-gradient(90deg, var(--hueso) calc(50% - 8px), transparent 0 calc(50% + 8px), var(--hueso) 0); -webkit-mask: none; mask: none; }
+.esq--barras { height: 150px; -webkit-mask: none; mask: none; background:
+    linear-gradient(var(--hueso) 0 0) 0 100% / 12% 45% no-repeat, linear-gradient(var(--hueso) 0 0) 17.6% 100% / 12% 70% no-repeat, linear-gradient(var(--hueso) 0 0) 35.2% 100% / 12% 55% no-repeat,
+    linear-gradient(var(--hueso) 0 0) 52.8% 100% / 12% 90% no-repeat, linear-gradient(var(--hueso) 0 0) 70.4% 100% / 12% 65% no-repeat, linear-gradient(var(--hueso) 0 0) 88% 100% / 12% 80% no-repeat; }
+.esq--ficha { height: 230px; -webkit-mask: none; mask: none; background:
+    linear-gradient(var(--hueso) 0 0) 0 0 / 88px 110px no-repeat, linear-gradient(var(--hueso) 0 0) 104px 12px / 55% 24px no-repeat, linear-gradient(var(--hueso) 0 0) 104px 50px / 38% 14px no-repeat,
+    linear-gradient(var(--hueso) 0 0) 104px 78px / 30% 14px no-repeat, linear-gradient(var(--hueso) 0 0) 0 130px / 48% 100px no-repeat, linear-gradient(var(--hueso) 0 0) 100% 130px / 48% 100px no-repeat; }
+.esq-num { display: inline-block; min-width: 1.6em; color: transparent !important; background: color-mix(in srgb, #153A79 18%, #FFFFFF) !important; }
+.esq-foto { background-color: color-mix(in srgb, #153A79 25%, #FFFFFF); }
+[data-motion='on'] .esq::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 38%, color-mix(in srgb, #FFFFFF 75%, transparent) 50%, transparent 62%); animation: esq-brillo 1.3s linear infinite; }
+/* Orden de carga: encabezado al instante, luego números y al final las listas. */
+[data-motion='on'] .esq { animation: esq-entra .25s .14s backwards; }
+[data-motion='on'] .esq-num { animation: esq-pulso 1.1s ease-in-out infinite alternate; }
+[data-motion='on'] .esq-listo { animation: esq-gol .35s cubic-bezier(.2, .9, .25, 1); }
+@keyframes esq-brillo { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes esq-entra { from { opacity: 0; } }
+@keyframes esq-pulso { to { opacity: .55; } }
+@keyframes esq-gol { from { transform: translateY(14px); opacity: 0; } }

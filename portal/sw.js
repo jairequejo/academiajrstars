@@ -1,5 +1,5 @@
 // sw.js — Service Worker del Portal del Jugador (JR Stars)
-const PORTAL_VERSION = '20261215-portal-seo';
+const PORTAL_VERSION = '20261229a';
 const CACHE_PREFIX = 'jr-portal-shell-';
 const PORTAL_CACHE = CACHE_PREFIX + PORTAL_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;

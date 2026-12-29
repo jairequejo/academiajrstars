@@ -694,7 +694,7 @@ async function loadCobranzas() {
     if (!list) return;
 
     updateCobranzasTabUi();
-    list.innerHTML = '<div class="cobranzas-state cobranzas-state--loading"><span></span>Cargando pagos y cobranzas...</div>';
+    list.innerHTML = '<div class="esq">Cargando…</div>';
     const emptyEl = document.getElementById('cobranzas-empty');
     if (emptyEl) emptyEl.hidden = true;
     refresh?.classList.add('is-loading');

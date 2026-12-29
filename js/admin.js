@@ -503,7 +503,7 @@ async function loadStats() {
                 <div><strong style="color:#15803d;">${b.alDia}</strong><span>Al día</span></div>
                 <div><strong style="color:${faltan > 0 ? '#b91c1c' : '#0f172a'};">${faltan}</strong><span>Faltan pagar</span></div>
               </div>
-              <button type="button" class="btn btn-outline" style="width:100%;" onclick="window.openCobranzasForSede ? window.openCobranzasForSede('${safeArg}') : goTo('cobranzas')">
+              <button type="button" class="btn dash-sede-cobros" onclick="window.openCobranzasForSede ? window.openCobranzasForSede('${safeArg}') : goTo('cobranzas')">
                 Ver cobros
               </button>
             </article>`;
@@ -1538,7 +1538,7 @@ async function loadCreditos() {
   const container = document.getElementById('creditos-result');
   if (!container) return;
 
-  container.innerHTML = '<p style="color:var(--gray);padding:1.5rem;font-family:var(--font-cond);text-align:center"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#clock"></use></svg> Cargando alumnos…</p>';
+  container.innerHTML = '<div class="esq">Cargando…</div>';
 
   chipActivo = 'todos';
   document.querySelectorAll('.filtro-chip').forEach(c => c.classList.remove('active'));
@@ -1988,12 +1988,12 @@ async function abrirPagoAlumno(id, nombreOpt = '', opts = {}) {
 
       <div id="historial-creditos-wrap" class="pago-historial">
         <h3>Uso y recarga de créditos (en qué y cuándo)</h3>
-        <p class="pago-historial-message">Cargando movimientos…</p>
+        <div class="esq esq--mini">Cargando…</div>
       </div>
 
       <div id="historial-pagos-wrap" class="pago-historial">
         <h3>Historial de pagos</h3>
-        <p class="pago-historial-message">Cargando...</p>
+        <div class="esq esq--mini">Cargando…</div>
       </div>
     </div>`;
 
@@ -2782,7 +2782,7 @@ function renderNotifModalBody() {
   const container = document.getElementById('notif-modal-content');
   if (!container) return;
   if (!adminNotifState.loaded) {
-    container.innerHTML = '<p class="notif-empty">Cargando avisos…</p>';
+    container.innerHTML = '<div class="esq esq--mini">Cargando…</div>';
     return;
   }
 
@@ -3297,7 +3297,7 @@ async function resetBioSearch() {
   const inp = document.getElementById('bio-search');
   if (inp) inp.value = '';
   const results = document.getElementById('bio-search-results');
-  if (results) results.innerHTML = '<p style="font-family:var(--font-cond);color:var(--gray);font-size:.85rem">Cargando alumnos...</p>';
+  if (results) results.innerHTML = '<div class="esq">Cargando…</div>';
   document.getElementById('bio-form-card').style.display = 'none';
   _bioSelected = null;
   try {
@@ -3344,7 +3344,7 @@ async function seleccionarBioAlumno(id, nombre) {
 
 async function cargarHistorialBio(sid) {
   const wrap = document.getElementById('bio-historial-wrap');
-  wrap.innerHTML = '<p style="font-family:var(--font-cond);color:var(--gray)">Cargando historial...</p>';
+  wrap.innerHTML = '<div class="esq">Cargando…</div>';
   try {
     const { data, error } = await window.supabaseClient.from('biometria').select('id, fecha, talla, peso, created_at').eq('student_id', sid).order('created_at', { ascending: false }).limit(24);
     if (error) throw error;
@@ -3448,7 +3448,7 @@ async function cargarRanking() {
   const wrap = document.getElementById('ranking-table-wrap');
   if (!wrap) return;
 
-  wrap.innerHTML = '<p style="font-family:var(--font-cond);color:var(--gray)">Cargando...</p>';
+  wrap.innerHTML = '<div class="esq">Cargando…</div>';
 
   try {
     let q = window.supabaseClient.from('students').select('id, full_name, horario, sede, categoria').eq('is_active', true);
@@ -3623,7 +3623,7 @@ function updateEntrenadoresMetrics(list = _entrenadoresData) {
 async function loadEntrenadores() {
   const el = document.getElementById('entrenadores-list');
   if (!el) return;
-  el.innerHTML = '<p style="color:var(--gray);font-family:var(--font-cond)">Cargando entrenadores...</p>';
+  el.innerHTML = '<div class="esq">Cargando…</div>';
   try {
     const { data, error } = await window.supabaseClient.rpc('admin_list_entrenadores');
     if (error) throw error;
@@ -4115,7 +4115,7 @@ async function abrirHistorialPagosEntrenador(id) {
         <button type="button" class="alumno-dialog-close" id="eh-close" aria-label="Cerrar"><svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg#close"></use></svg></button>
       </header>
       <div class="alumno-dialog-content" id="eh-body" style="max-height:60vh;overflow:auto;">
-        <p style="color:#475569;">Cargando historial de pagos...</p>
+        <div class="esq">Cargando…</div>
       </div>
       <footer class="alumno-dialog-footer">
         <button type="button" class="btn btn-outline" id="eh-cerrar" style="width:100%;">Cerrar</button>

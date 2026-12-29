@@ -756,7 +756,7 @@ async function loadUniformes() {
     initUniformesUi();
     uniformIsLoading = true;
     const list = document.getElementById('uniform-orders-list');
-    if (list) list.innerHTML = '<div class="uniform-state is-loading"><i></i><strong>Cargando pedidos…</strong></div>';
+    if (list) list.innerHTML = '<div class="esq">Cargando…</div>';
 
     try {
         window.adminSedes?.load?.().catch(() => null);

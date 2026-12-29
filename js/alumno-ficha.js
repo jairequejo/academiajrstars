@@ -127,7 +127,7 @@
         <div class="ficha-stat"><span class="ficha-stat-label">Días de asistencia</span><strong class="ficha-stat-value" id="ficha-total-count">—</strong><span class="ficha-stat-note">Historial completo</span></div>
         <div class="ficha-stat"><span class="ficha-stat-label">Última asistencia</span><strong class="ficha-stat-value is-date" id="ficha-last-date">—</strong><span class="ficha-stat-note">Día registrado</span></div>
       </div>
-      <section class="ficha-section ficha-chart"><h3>${adminIcon('chart')} Asistencia · últimos 6 meses</h3><div id="ficha-attendance" aria-live="polite"><p class="ficha-message">Cargando asistencia…</p></div></section>
+      <section class="ficha-section ficha-chart"><h3>${adminIcon('chart')} Asistencia · últimos 6 meses</h3><div id="ficha-attendance" aria-live="polite"><div class="esq esq--barras">Cargando…</div></div></section>
       <div class="ficha-grid">
         ${details('Entrenamiento', 'ball', [['Categoría', a.categoria], ['Sede', displaySede], ['Horario', ({ LMV: 'Lunes, miércoles y viernes', MJS: 'Martes, jueves y sábado', LXS: 'Lunes, miércoles y sábado' })[a.horario] || a.horario], ['Turno', a.turno], ['Grupo', a.grupo], ['Inscrito desde', dateLabel(a.created_at)]])}
         ${details('Datos y contacto', 'user', [['Nombres', a.first_names], ['Apellidos', a.last_names], ['DNI', a.dni], ['Fecha de nacimiento', dateLabel(a.fecha_nacimiento)], ['Edad', ageLabel(a.fecha_nacimiento)], ['Apoderado', a.parent_name], ['Teléfono', a.parent_phone], ['Teléfono alternativo', a.parent_phone_secondary], ['Código de alumno', a.codigo_legacy], ['Observación', a.notes]])}
@@ -142,7 +142,7 @@
       </section>
       <section class="ficha-section ficha-credits-section" style="margin-top:1rem;">
         <h3>${adminIcon('cup')} Movimientos de créditos (batidos y consumos)</h3>
-        <div id="ficha-credit-history" aria-live="polite"><p class="ficha-message">Cargando historial de créditos…</p></div>
+        <div id="ficha-credit-history" aria-live="polite"><div class="esq esq--mini">Cargando…</div></div>
       </section>
       <section class="ficha-section ficha-qr" id="ficha-qr-panel" hidden><h3>${adminIcon('qr')} Credencial QR</h3><p id="ficha-qr-message" class="ficha-message" role="status"></p><img id="ficha-qr-image" alt="Código QR del alumno" hidden><a id="ficha-qr-link" target="_blank" rel="noopener" hidden>Abrir imagen QR</a></section>`;
   }

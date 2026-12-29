@@ -175,5 +175,36 @@
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
+  // ── Esqueletos ────────────────────────────────────────
+  // Un 0 mientras carga parece un dato real: el número queda en silueta hasta que llega.
+  const numeros = '.dash-kpi-value, #s-presentes, #s-ausentes, #s-total, .cobranza-metric strong, .cobranzas-tab-count, [id^="uniform-metric-"]';
+  const llegada = new MutationObserver(cambios => cambios.forEach(({ target }) => {
+    if (target.classList?.replace('esq-num', 'esq-listo')) target.addEventListener('animationend', () => target.classList.remove('esq-listo'), { once: true });
+  }));
+  document.querySelectorAll(numeros).forEach(numero => {
+    numero.classList.add('esq-num');
+    llegada.observe(numero, { childList: true });
+  });
+  // Si algo no llega, se ofrece reintentar en lugar de dejar la silueta para siempre.
+  let espera;
+  const vigilarCarga = () => {
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      const pagina = document.querySelector('.page.active');
+      pagina?.querySelectorAll('.esq-num').forEach(numero => { numero.classList.remove('esq-num'); numero.textContent = '—'; });
+      pagina?.querySelectorAll('.esq').forEach(silueta => {
+        if (!silueta.offsetParent) return;
+        const reintentar = document.createElement('button');
+        reintentar.type = 'button';
+        reintentar.className = 'btn btn-outline esq-reintentar';
+        reintentar.textContent = 'No cargó. Reintentar';
+        reintentar.addEventListener('click', () => window.location.reload());
+        silueta.replaceWith(reintentar);
+      });
+    }, 15000);
+  };
+  new MutationObserver(vigilarCarga).observe(document.body, { attributes: true, attributeFilter: ['data-admin-page'] });
+  vigilarCarga();
+
   window.syncAdminNavBadges();
 })();

@@ -33,7 +33,10 @@
   <script src="../js/supabaseClient.js"></script>
   <link rel="stylesheet" href="../css/admin-icons.css?v=20261210a">
   <link rel="stylesheet" href="../css/tailwind.css">
-  <link rel="stylesheet" href="../css/admin-ux.css?v=20261228a">
+  <link rel="stylesheet" href="../css/admin-ux.css?v=20261229a">
+  <link rel="stylesheet" href="../css/jr-motion.css?v=20261229a">
+  <link rel="stylesheet" href="../css/admin-sport.css?v=20261229a">
+  <script src="../js/jr-motion.js?v=20261229a"></script>
 </head>
 
 <body data-admin-page="stats">
@@ -140,6 +143,10 @@
           <span class="sidebar-icon" aria-hidden="true">A+</span>
           <span>Tamaño de texto</span>
         </button>
+        <button type="button" class="sidebar-item sidebar-item--text" data-motion-toggle>
+          <span class="sidebar-icon" aria-hidden="true">★</span>
+          <span data-motion-label>Animaciones</span>
+        </button>
         <button type="button" class="sidebar-item sidebar-item--logout" onclick="logout()">
           <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#logout"></use></svg></span>
           <span>Cerrar sesión</span>
@@ -152,6 +159,8 @@
       <!-- ── INICIO ── -->
       <div class="page active" id="page-stats">
         <section class="inicio-shell" aria-labelledby="inicio-saludo">
+          <div class="inicio-tablero">
+            <div class="inicio-tablero-datos">
           <header class="inicio-header">
             <div>
               <p class="inicio-date" id="inicio-fecha">Cargando fecha…</p>
@@ -162,6 +171,23 @@
               <span>Actualizar</span>
             </button>
           </header>
+            <div class="stats-row inicio-hoy" id="stats-row">
+              <div class="stat-box">
+                <div class="stat-box-num green" id="s-presentes">—</div>
+                <div class="stat-box-label">presentes hoy</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-num white" id="s-ausentes">—</div>
+                <div class="stat-box-label">sin registro</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-box-num white" id="s-total">—</div>
+                <div class="stat-box-label">alumnos activos</div>
+              </div>
+            </div>
+            </div>
+            <div class="inicio-jota" role="img" aria-label="Jota, mascota de JR Stars, saluda"></div>
+          </div>
 
           <button type="button" class="inicio-search" data-open-buscador aria-haspopup="dialog">
             <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
@@ -189,24 +215,6 @@
             <h2 class="inicio-section-title" id="dash-alerts-title">Por atender</h2>
             <div class="dash-alerts-list" id="dash-alerts-list" aria-live="polite">
               <div class="dash-empty-note">Revisando pendientes…</div>
-            </div>
-          </section>
-
-          <section class="dash-section" aria-labelledby="inicio-resumen-title">
-            <h2 class="inicio-section-title" id="inicio-resumen-title">Hoy en la cancha</h2>
-            <div class="stats-row inicio-hoy" id="stats-row">
-              <div class="stat-box">
-                <div class="stat-box-num green" id="s-presentes">—</div>
-                <div class="stat-box-label">Asistencias registradas</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-box-num white" id="s-ausentes">—</div>
-                <div class="stat-box-label">Sin registro hoy</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-box-num white" id="s-total">—</div>
-                <div class="stat-box-label">Alumnos activos en sistema</div>
-              </div>
             </div>
           </section>
 
@@ -249,7 +257,7 @@
           <section class="dash-section" aria-labelledby="dash-sedes-title">
             <h2 class="inicio-section-title" id="dash-sedes-title">Por sede</h2>
             <div class="dash-sedes-grid" id="dash-sedes-grid" aria-live="polite">
-              <div class="dash-empty-note">Cargando resumen por sede…</div>
+              <div class="esq esq--sedes">Cargando…</div>
             </div>
           </section>
 
@@ -259,7 +267,7 @@
               <button type="button" class="btn btn-outline dash-section-link" onclick="goTo('historial')">Ver todo</button>
             </div>
             <div class="dash-historial-list" id="dash-historial-list" aria-live="polite">
-              <div class="dash-empty-note">Cargando últimos movimientos…</div>
+              <div class="esq">Cargando…</div>
             </div>
           </section>
         </section>
@@ -293,9 +301,7 @@
         <section class="cobranzas-shell" aria-labelledby="cobranzas-title">
           <header class="cobranzas-hero">
             <div>
-              <span class="cobranzas-eyebrow">Control de mensualidades</span>
               <h1 id="cobranzas-title">Cobros</h1>
-              <p>Contacta al apoderado, registra el pago y mantén la cartera al día desde un solo lugar.</p>
             </div>
             <div class="cobranzas-hero-actions">
               <button class="cobranzas-bulk-open" id="cobranzas-bulk-open" type="button">
@@ -436,7 +442,6 @@
         <div class="page-header">
           <div class="alumnos-heading">
             <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg> <span>Alumnos</span></div>
-            <p class="alumnos-description">Gestiona tu directorio y las nuevas inscripciones.</p>
           </div>
           <div class="alumnos-header-actions">
             <button class="btn btn-excel desktop-only-action" id="exportar-alumnos-excel" type="button" onclick="exportarAlumnosExcelPorSede()">
@@ -513,7 +518,7 @@
           </div>
         </div>
 
-        <div id="alumnos-list"></div>
+        <div id="alumnos-list"><div class="esq">Cargando…</div></div>
       </div>
 
       <!-- ── SOLICITUDES DE PRE-INSCRIPCIÓN ── -->
@@ -521,9 +526,7 @@
         <section class="pre-admin-shell" aria-labelledby="pre-admin-title">
           <header class="cobranzas-hero pre-admin-hero">
             <div>
-              <span class="cobranzas-eyebrow">Formulario web para padres</span>
               <h1 id="pre-admin-title">Solicitudes</h1>
-              <p>Comparte el link con las familias, valida el DNI en 5 segundos y matricula con 1 clic.</p>
             </div>
             <div class="pre-admin-hero-actions">
               <button type="button" class="btn btn-gold" id="pre-copy-link-btn">Copiar link para padres</button>
@@ -610,10 +613,7 @@
         </div>
 
         <div id="creditos-result">
-          <div class="empty-search-state">
-            <div class="empty-icon"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#pointer"></use></svg></div>
-            <p>Cargando alumnos de Caja y Pagos…</p>
-          </div>
+          <div class="esq">Cargando…</div>
         </div>
       </div>
 
@@ -622,9 +622,7 @@
         <section class="uniform-shell" aria-labelledby="uniform-title">
           <header class="uniform-hero">
             <div>
-              <span class="uniform-eyebrow">Pedidos de la academia</span>
               <h1 id="uniform-title">Uniformes</h1>
-              <p>Controla los pedidos en tabla por etapa y arma el lote del proveedor en un toque.</p>
             </div>
             <div class="uniform-hero-actions">
               <button class="uniform-new-button" id="uniform-new-button" type="button">
@@ -722,8 +720,6 @@
       <div class="page" id="page-rendimiento">
         <div class="page-header">
           <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#ruler"></use></svg> <span>Talla y peso</span></div>
-          <p style="font-family:var(--font-cond);font-size:.85rem;color:var(--gray);margin-top:.3rem">Registro mensual
-            de mediciones — talla y peso por atleta.</p>
         </div>
 
         <!-- Buscar alumno -->
@@ -854,9 +850,7 @@
         </div>
 
         <div style="overflow-x:auto">
-          <div class="loading-dots" id="cal-loading" style="display:none">
-            <span></span><span></span><span></span>
-          </div>
+          <div id="cal-loading" style="display:none"><div class="esq">Cargando…</div></div>
           <div id="cal-table-container"></div>
         </div>
 
@@ -939,7 +933,7 @@
         </form>
 
         <div id="entrenadores-list">
-          <p style="color:var(--gray);font-family:var(--font-cond)">Cargando...</p>
+          <div class="esq">Cargando…</div>
         </div>
       </div>
 
@@ -949,7 +943,6 @@
           <header class="page-header">
             <div>
               <h1 class="page-title" id="historial-title">Historial de <span>Movimientos</span></h1>
-              <p class="page-sub">Revisa matrículas, pagos, uniformes y créditos recientes. Reenvía boletas de matrícula cuando lo necesites.</p>
             </div>
             <button type="button" class="btn btn-outline" id="historial-refresh">
               <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
@@ -972,7 +965,7 @@
           </div>
 
           <div class="historial-list" id="historial-list" aria-live="polite">
-            <div class="historial-empty"><strong>Cargando movimientos…</strong></div>
+            <div class="esq">Cargando…</div>
           </div>
         </section>
       </div>
@@ -982,9 +975,7 @@
         <section class="config-shell" aria-labelledby="config-title">
           <header class="config-hero">
             <div>
-              <span class="config-eyebrow">Panel a tu medida</span>
               <h1 id="config-title">Configuración</h1>
-              <p>Instala el panel, administra alertas y deja a mano las herramientas que usas todos los días.</p>
             </div>
             <span class="config-device-note">Los cambios se guardan en este dispositivo</span>
           </header>
@@ -1379,7 +1370,7 @@
       </button>
     </header>
     <div class="alumno-dialog-content notif-modal-content" id="notif-modal-content" aria-live="polite">
-      <p class="notif-empty">Cargando avisos…</p>
+      <div class="esq esq--mini">Cargando…</div>
     </div>
     <footer class="alumno-dialog-footer notif-modal-footer">
       <button type="button" class="btn btn-outline" id="notif-refresh-btn">Actualizar</button>
@@ -2369,7 +2360,7 @@
       </button>
     </header>
     <div class="alumno-dialog-content">
-      <p class="historial-boleta-loading" id="historial-boleta-loading">Generando boleta de matrícula…</p>
+      <p class="historial-boleta-loading jota-carga" id="historial-boleta-loading">Generando boleta de matrícula…</p>
       <p class="estado-confirm-error" id="historial-boleta-error" role="alert" hidden></p>
       <div id="historial-boleta-body" hidden>
         <div class="historial-boleta-meta" id="historial-boleta-meta"></div>
@@ -2409,17 +2400,17 @@
   <script src="../js/admin-excel.js?v=20261210a"></script>
   <script src="../js/lib/qrcode-generator-1.4.4.js"></script>
   <script src="../js/qr-local.js?v=20261218a"></script>
-  <script src="../js/admin.js?v=20261228a"></script>
-  <script src="../js/alumno-ficha.js?v=20261228a"></script>
+  <script src="../js/admin.js?v=20261229a"></script>
+  <script src="../js/alumno-ficha.js?v=20261229a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261214f"></script>
   <script src="../js/inscripcion.js?v=20261217a"></script>
-  <script src="../js/admin-configuracion.js?v=20261228a"></script>
-  <script src="../js/admin-cobranzas.js?v=20261228a"></script>
-  <script src="../js/admin-uniformes.js?v=20261217b"></script>
-  <script src="../js/admin-preinscripciones.js?v=20261228a"></script>
-  <script src="../js/admin-historial.js?v=20261228a"></script>
-  <script src="../js/admin-ux.js?v=20261228a"></script>
+  <script src="../js/admin-configuracion.js?v=20261229a"></script>
+  <script src="../js/admin-cobranzas.js?v=20261229a"></script>
+  <script src="../js/admin-uniformes.js?v=20261229a"></script>
+  <script src="../js/admin-preinscripciones.js?v=20261229a"></script>
+  <script src="../js/admin-historial.js?v=20261229a"></script>
+  <script src="../js/admin-ux.js?v=20261229a"></script>
 </body>
 
 </html>
