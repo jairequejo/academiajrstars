@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="../css/tailwind.css">
   <link rel="stylesheet" href="../css/admin-ux.css?v=20261229a">
   <link rel="stylesheet" href="../css/jr-motion.css?v=20261229a">
-  <link rel="stylesheet" href="../css/admin-sport.css?v=20261229c">
+  <link rel="stylesheet" href="../css/admin-sport.css?v=20261229d">
   <script src="../js/jr-motion.js?v=20261229a"></script>
 </head>
 
@@ -282,7 +282,43 @@
             <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#radio"></use></svg> NFC Activo
           </span>
         </div>
-        <div class="scanner-admin-wrap">
+        <div class="asistencia-modos" role="group" aria-label="Cómo tomar asistencia">
+          <button type="button" data-asistencia-modo="lista" aria-pressed="true">Pasar lista</button>
+          <button type="button" data-asistencia-modo="camara" aria-pressed="false">Escanear QR</button>
+        </div>
+
+        <div id="asistencia-lista">
+          <div class="lista-paso">
+            <h2>Día</h2>
+            <div class="lista-dias-fila">
+              <div class="lista-dias" id="lista-dias" role="group" aria-label="Día"></div>
+              <label class="lista-otra">Otra fecha<input type="date" id="lista-fecha"></label>
+            </div>
+          </div>
+          <div class="lista-paso">
+            <h2>Sede</h2>
+            <div class="lista-chips" id="lista-sedes" role="group" aria-label="Sede"></div>
+          </div>
+          <div class="lista-paso">
+            <h2>Horario</h2>
+            <div class="lista-chips" id="lista-horarios" role="group" aria-label="Horario"></div>
+          </div>
+
+          <div class="lista-resumen">
+            <h2 id="lista-titulo">Lista</h2>
+            <p id="lista-cuenta" role="status"></p>
+            <div class="lista-barra" id="lista-barra" aria-hidden="true"></div>
+          </div>
+          <input class="input-jr" type="search" id="lista-buscar" aria-label="Buscar alumno por nombre o DNI" placeholder="Buscar por nombre o DNI" autocomplete="off">
+          <div class="lista-acciones">
+            <div class="lista-chips" id="lista-vistas" role="group" aria-label="Mostrar"></div>
+            <button type="button" class="btn btn-outline" id="lista-todos" hidden></button>
+          </div>
+          <div id="lista-alumnos" class="lista-alumnos"><div class="esq">Cargando…</div></div>
+          <label class="lista-otros"><input type="checkbox" id="lista-otros"> Ver también a los que no les toca este día</label>
+        </div>
+
+        <div class="scanner-admin-wrap" id="asistencia-camara" hidden>
           <div>
             <div id="admin-reader"></div>
             <div id="scan-result" class="scan-result"></div>
@@ -869,6 +905,7 @@
             <div class="legend-dot dot-today"></div>Hoy
           </div>
         </div>
+        <p class="cal-ayuda">Toca un cuadro para corregir ese día.</p>
       </div>
 
       <!-- ── ENTRENADORES ── -->
@@ -2401,16 +2438,17 @@
   <script src="../js/admin-excel.js?v=20261210a"></script>
   <script src="../js/lib/qrcode-generator-1.4.4.js"></script>
   <script src="../js/qr-local.js?v=20261218a"></script>
-  <script src="../js/admin.js?v=20261229a"></script>
+  <script src="../js/admin.js?v=20261229b"></script>
   <script src="../js/alumno-ficha.js?v=20261229a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261214f"></script>
   <script src="../js/inscripcion.js?v=20261217a"></script>
-  <script src="../js/admin-configuracion.js?v=20261229a"></script>
+  <script src="../js/admin-configuracion.js?v=20261229b"></script>
   <script src="../js/admin-cobranzas.js?v=20261229a"></script>
   <script src="../js/admin-uniformes.js?v=20261229a"></script>
   <script src="../js/admin-preinscripciones.js?v=20261229a"></script>
   <script src="../js/admin-historial.js?v=20261229a"></script>
+  <script src="../js/admin-asistencia.js?v=20261229a"></script>
   <script src="../js/admin-ux.js?v=20261229c"></script>
 </body>
 

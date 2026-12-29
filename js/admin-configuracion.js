@@ -17,7 +17,7 @@ const ADMIN_NAV_CATALOG = {
     cobranzas: { label: 'Cobros', shortLabel: 'Cobros', icon: 'cash' },
     batidos: { label: 'Caja y batidos', shortLabel: 'Caja', icon: 'wallet' },
     calendario: { label: 'Asistencia del mes', shortLabel: 'Asistencia', icon: 'calendar' },
-    scanner: { label: 'Tomar asistencia', shortLabel: 'Escanear', icon: 'camera' },
+    scanner: { label: 'Tomar asistencia', shortLabel: 'Lista', icon: 'clipboard' },
     rendimiento: { label: 'Talla y peso', shortLabel: 'Medidas', icon: 'ruler' },
     ranking: { label: 'Ranking', shortLabel: 'Ranking', icon: 'medal' },
     entrenadores: { label: 'Entrenadores', shortLabel: 'Equipo', icon: 'activity' },

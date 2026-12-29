@@ -153,7 +153,7 @@ function goTo(page, ev) {
   }
 
   if (page === 'scanner') {
-      setTimeout(initAdminScanner, 200);
+      if (window.adminAsistencia) window.adminAsistencia.entrar();
   } else {
       if (typeof stopAdminScanner === 'function') stopAdminScanner();
   }
@@ -3076,6 +3076,18 @@ function calChangeMonth(delta) {
 }
 
 
+// La base entrega hasta 1000 filas por consulta: un mes completo puede tener más.
+async function traerAsistenciasDelMes(first, last) {
+  const filas = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await window.supabaseClient.from('attendance').select('id, student_id, created_at')
+      .gte('created_at', first).lte('created_at', last).order('id').range(desde, desde + 999);
+    if (error) return { data: null, error };
+    filas.push(...(data || []));
+    if (!data || data.length < 1000) return { data: filas, error: null };
+  }
+}
+
 async function loadCalendario() {
   const loading = document.getElementById('cal-loading');
   const container = document.getElementById('cal-table-container');
@@ -3089,12 +3101,12 @@ async function loadCalendario() {
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const mm = String(calMonth + 1).padStart(2, '0');
     const dd = String(daysInMonth).padStart(2, '0');
-    const first = `${calYear}-${mm}-01T00:00:00`;
-    const last = `${calYear}-${mm}-${dd}T23:59:59`;
+    const first = `${calYear}-${mm}-01T00:00:00-05:00`;
+    const last = `${calYear}-${mm}-${dd}T23:59:59.999-05:00`;
 
     const [studRes, rangeRes] = await Promise.all([
       window.supabaseClient.from('students').select('id, full_name, first_names, last_names, dni, codigo_legacy, horario, turno, sede').eq('is_active', true).order('full_name'),
-      window.supabaseClient.from('attendance').select('id, student_id, created_at').gte('created_at', first).lte('created_at', last)
+      traerAsistenciasDelMes(first, last)
     ]);
 
     if (studRes.error) throw studRes.error;
@@ -3106,7 +3118,8 @@ async function loadCalendario() {
     _calAttMap = {};
     attData.forEach(r => {
       if (r.student_id && r.created_at) {
-        const fecha = r.created_at.substring(0, 10);
+        const p = getAdminLimaParts(new Date(r.created_at));
+        const fecha = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
         _calAttMap[`${r.student_id}_${fecha}`] = true;
       }
     });
@@ -3234,9 +3247,9 @@ function renderCalendario() {
         workdayCount++;
         if (isPresent) {
           presentCount++;
-          html += `<td><div class="day-cell day-present${todayCls}" role="img" aria-label="Presente: ${dateStr}" title="${dateStr}"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg></div></td>`;
+          html += `<td><button type="button" class="day-cell day-present${todayCls}" data-cal-dia="${dateStr}" data-cal-alumno="${escapeAdminHtml(s.full_name)}" aria-label="Presente: ${dateStr}. Corregir" title="${dateStr}"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#check"></use></svg></button></td>`;
         } else {
-          html += `<td><div class="day-cell day-absent${todayCls}" role="img" aria-label="Ausente: ${dateStr}" title="${dateStr}"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#error"></use></svg></div></td>`;
+          html += `<td><button type="button" class="day-cell day-absent${todayCls}" data-cal-dia="${dateStr}" data-cal-alumno="${escapeAdminHtml(s.full_name)}" aria-label="Ausente: ${dateStr}. Corregir" title="${dateStr}"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#error"></use></svg></button></td>`;
         }
       }
     });
@@ -3249,6 +3262,11 @@ function renderCalendario() {
   html += '</tbody></table>';
   container.innerHTML = html;
 }
+
+document.getElementById('cal-table-container')?.addEventListener('click', event => {
+  const celda = event.target.closest('[data-cal-dia]');
+  if (celda) window.adminAsistencia?.abrir(celda.dataset.calDia, celda.dataset.calAlumno);
+});
 
 let _bioStudents = [];
 let _bioSelected = null;
