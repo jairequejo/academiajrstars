@@ -696,10 +696,10 @@ function buildMetricSparkline(history, key, unit, label) {
     const diff = prev ? (last[key] - prev[key]) : 0;
     const trendArrow = diff > 0 ? '↑' : diff < 0 ? '↓' : '→';
     // Paleta de la academia: azul para la mejora, rojo para el retroceso.
-    const trendColor = diff > 0 ? '#153a79' : diff < 0 ? '#c41315' : '#6b7488';
+    const trendColor = diff > 0 ? '#153a79' : diff < 0 ? '#E5191B' : '#091D45';
     // For sprint, lower is better — invert trend color
     const isInverse = key.startsWith('sprint_');
-    const finalColor = isInverse ? (diff < 0 ? '#153a79' : diff > 0 ? '#c41315' : '#6b7488') : trendColor;
+    const finalColor = isInverse ? (diff < 0 ? '#153a79' : diff > 0 ? '#E5191B' : '#091D45') : trendColor;
 
     // El cambio se muestra en la unidad que la familia entiende:
     // estatura en cm (no "0.0 m") y sprint con 2 decimales (no "0.0 s").
@@ -782,14 +782,6 @@ function renderCard(d) {
     window._currentPlayerShareName = fullName;
     const name = escapePortalHtml(fullName);
     const firstName = escapePortalHtml(fullName.split(/\s+/)[0] || 'Jugador');
-    // Iniciales para el avatar local (sin servicios externos; funciona al compartir).
-    const iniciales = (() => {
-        const partes = fullName.split(/\s+/).filter(Boolean);
-        if (!partes.length) return 'JR';
-        const a = partes[0][0] || '';
-        const b = partes.length > 1 ? partes[partes.length - 1][0] : (partes[0][1] || '');
-        return (a + b).toUpperCase();
-    })();
     const season = Number(getPortalTodayISO().slice(0,4));
     const totalSessions = Number(d.total_sesiones) || 0;
     const monthSessions = Number(d.sesiones_mes) || 0;
@@ -893,30 +885,15 @@ function renderCard(d) {
         <div><strong>Aún sin mediciones</strong><p>Aparecerán después de su primer control.</p></div>
       </div>`;
 
-    // ── Datos de la tarjeta que se comparte ────────────────────────────
-    // La imagen se construye aparte, con medidas fijas, para no heredar la
-    // rejilla de la web ni dejar franjas vacías a los lados.
-    const num = v => (Number.isFinite(v) ? Number(v) : null);
-    const saltoIni = primerControl ? num(primerControl.salto_cm) : null;
-    const saltoFin = ultimoControl ? num(ultimoControl.salto_cm) : null;
-    const sprintIni = primerControl ? num(primerControl.sprint_10m_seg) : null;
-    const sprintFin = ultimoControl ? num(ultimoControl.sprint_10m_seg) : null;
+    // ── Datos de la carta para redes ───────────────────────────────────
+    const saltoIni = primerControl ? valido(primerControl.salto_cm) : null;
+    const saltoFin = ultimoControl ? valido(ultimoControl.salto_cm) : null;
     window._shareData = {
-        nombre: fullName,
-        iniciales,
+        nombre: fullName.split(/\s+/)[0] || 'Jugador',
         foto: d.foto_url || null,
-        season,
-        totalSessions,
-        monthSessions,
-        streak,
-        streakTitle,
-        siguienteHito,
-        faltanHito,
-        controles: physicalRecords,
-        chips: [d.category, sedeChip, d.grupo ? `Grupo ${d.grupo}` : null, horarioChip]
-            .filter(Boolean).map(String),
-        salto: (saltoIni !== null && saltoFin !== null) ? { ini: saltoIni, fin: saltoFin } : null,
-        sprint: (sprintIni !== null && sprintFin !== null) ? { ini: sprintIni, fin: sprintFin } : null
+        anio: season,
+        total: totalSessions,
+        salto: (saltoIni !== null && saltoFin !== null) ? Math.round((saltoFin - saltoIni) * 10) / 10 : 0
     };
 
     // ── Ritmo por mes: la asistencia real, en columnas ────────────────
@@ -1128,7 +1105,7 @@ function renderCard(d) {
           <div>
             <h2>Presume su carta</h2>
             <button type="button" onclick="compartirProgreso()" class="fj-boton" id="btn-compartir">
-              <span id="share-text">Compartir</span><b id="share-icon" aria-hidden="true">↗</b>
+              Ver y compartir
             </button>
           </div>
         </section>
@@ -1168,175 +1145,114 @@ function animarContadores(root) {
 // demás. La RPC `portal_ranking` sigue en Supabase, disponible si se decide
 // publicar una versión privada (solo la constancia del propio jugador).
 
-function getShareProgressOverlay() {
-    let overlay = document.getElementById('share-progress-overlay');
-    if (overlay) return overlay;
+// ── CARTA PARA REDES ─────────────────────────────────────────────────
+// Se publica fuera del portal: lleva solo el primer nombre y sus logros.
+// Nunca sede, grupo ni horario, porque dirían dónde y cuándo está el niño.
+const CARTA_FORMATOS = {
+    historia: { alto: 1920, nombre: 'Historia o estado' },
+    publicacion: { alto: 1350, nombre: 'Publicación' }
+};
 
-    overlay = document.createElement('div');
-    overlay.id = 'share-progress-overlay';
-    overlay.className = 'share-progress-overlay';
-    overlay.hidden = true;
-    overlay.innerHTML = `
-      <section class="share-progress-card" role="status" aria-live="polite">
-        <img src="../img/escudo.png" alt="" aria-hidden="true">
-        <div class="share-progress-copy">
-          <span>JR STARS · PROGRESO</span>
-          <strong id="share-progress-label">Preparando imagen…</strong>
-          <div class="share-progress-track" role="progressbar" aria-label="Generando imagen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <i id="share-progress-bar"></i>
-          </div>
-          <small id="share-progress-percent">0%</small>
-          <div class="share-ready-actions" id="share-ready-actions" hidden>
-            <button type="button" id="share-now-button">COMPARTIR AHORA</button>
-            <button type="button" id="share-cancel-button">Cancelar</button>
-          </div>
-          <div class="share-download" id="share-download" hidden>
-            <img id="share-preview-image" alt="Vista previa de la ficha de progreso">
-            <div class="share-download-actions">
-              <a id="share-download-link" download>DESCARGAR IMAGEN</a>
-              <a id="share-open-link" target="_blank" rel="noopener">ABRIR EN PESTAÑA NUEVA</a>
-              <button type="button" id="share-done-button">LISTO</button>
-            </div>
-            <small>Si el navegador no la guarda, mantén presionada la imagen (o clic derecho) y elige «Guardar imagen como…».</small>
-          </div>
-        </div>
-      </section>`;
-    document.body.appendChild(overlay);
-    const done = overlay.querySelector('#share-done-button');
-    if (done) {
-        done.addEventListener('click', () => {
-            resetShareDownload();
-            hideShareProgress();
-        });
-    }
-    return overlay;
-}
-
-function resetShareDownload() {
-    const overlay = document.getElementById('share-progress-overlay');
-    if (!overlay) return;
-    const box = overlay.querySelector('#share-download');
-    const card = overlay.querySelector('.share-progress-card');
-    const image = overlay.querySelector('#share-preview-image');
-    if (box) box.hidden = true;
-    if (card) card.classList.remove('is-download');
-    if (image) image.removeAttribute('src');
-    if (window._shareBlobUrl) {
-        URL.revokeObjectURL(window._shareBlobUrl);
-        window._shareBlobUrl = null;
-    }
-}
-
-// Muestra la imagen ya generada con acciones de clic real del usuario.
-// La descarga automática no es fiable: el navegador la bloquea porque ocurre
-// segundos después del toque y ya no cuenta como acción del usuario.
-function showShareDownload(blob, fileName) {
-    const overlay = getShareProgressOverlay();
-    const box = overlay.querySelector('#share-download');
-    const card = overlay.querySelector('.share-progress-card');
-    const image = overlay.querySelector('#share-preview-image');
-    const link = overlay.querySelector('#share-download-link');
-    const open = overlay.querySelector('#share-open-link');
-    if (!box || !image || !link) return;
-
-    if (window._shareBlobUrl) URL.revokeObjectURL(window._shareBlobUrl);
-    const url = URL.createObjectURL(blob);
-    window._shareBlobUrl = url;
-
-    image.src = url;
-    link.href = url;
-    link.setAttribute('download', fileName);
-    if (open) open.href = url;
-
-    box.hidden = false;
-    if (card) card.classList.add('is-download');
-    const label = overlay.querySelector('#share-progress-label');
-    if (label) label.textContent = 'Tu imagen está lista';
-    const actions = overlay.querySelector('#share-ready-actions');
-    if (actions) actions.hidden = true;
-    window.clearTimeout(window._shareProgressHideTimer);
-    overlay.hidden = false;
-    requestAnimationFrame(() => overlay.classList.add('is-visible'));
-}
-
-function updateShareProgress(percent, label) {
-    const overlay = getShareProgressOverlay();
-    const value = Math.max(0, Math.min(100, Number(percent) || 0));
-    const bar = overlay.querySelector('#share-progress-bar');
-    const progress = overlay.querySelector('[role="progressbar"]');
-    const text = overlay.querySelector('#share-progress-label');
-    const counter = overlay.querySelector('#share-progress-percent');
-    if (bar) bar.style.width = `${value}%`;
-    if (progress) progress.setAttribute('aria-valuenow', String(value));
-    if (text && label) text.textContent = label;
-    if (counter) counter.textContent = `${Math.round(value)}%`;
-}
-
-function showShareProgress() {
-    const overlay = getShareProgressOverlay();
-    const actions = overlay.querySelector('#share-ready-actions');
-    if (actions) actions.hidden = true;
-    resetShareDownload();
-    window.clearTimeout(window._shareProgressHideTimer);
-    overlay.hidden = false;
-    requestAnimationFrame(() => overlay.classList.add('is-visible'));
-}
-
-function hideShareProgress() {
-    const overlay = document.getElementById('share-progress-overlay');
-    if (!overlay) return;
-    resetShareDownload();
-    overlay.classList.remove('is-visible');
-    window.clearTimeout(window._shareProgressHideTimer);
-    window._shareProgressHideTimer = window.setTimeout(() => { overlay.hidden = true; }, 180);
-}
-
-// Antes de fotografiar la tarjeta hay que esperar a la tipografía y a que el
-// navegador pinte una vez, con tope por si la pestaña está en segundo plano.
-async function esperarFuentesYCuadro() {
-    if (document.fonts && document.fonts.ready) {
-        await Promise.race([
-            document.fonts.ready,
-            new Promise(resolve => window.setTimeout(resolve, 5000))
-        ]);
-    }
-    await new Promise(resolve => {
-        let listo = false;
-        const terminar = () => { if (!listo) { listo = true; resolve(); } };
-        requestAnimationFrame(() => requestAnimationFrame(terminar));
-        window.setTimeout(terminar, 300);
+function getCartaDialog() {
+    let dialogo = document.getElementById('carta-dialogo');
+    if (dialogo) return dialogo;
+    dialogo = document.createElement('dialog');
+    dialogo.id = 'carta-dialogo';
+    dialogo.className = 'carta';
+    dialogo.setAttribute('aria-labelledby', 'carta-titulo');
+    dialogo.innerHTML = `
+      <header>
+        <h2 id="carta-titulo">Su carta</h2>
+        <button type="button" class="carta-cerrar" aria-label="Cerrar">×</button>
+      </header>
+      <div class="carta-formatos" role="group" aria-label="Medida de la imagen">
+        ${Object.entries(CARTA_FORMATOS).map(([clave, f]) => `<button type="button" data-formato="${clave}">${f.nombre}</button>`).join('')}
+      </div>
+      <div class="carta-vista" aria-live="polite"><img alt="" hidden></div>
+      <div class="carta-acciones">
+        <button type="button" class="fj-boton carta-compartir" hidden>Compartir</button>
+        <a class="fj-boton carta-guardar" aria-disabled="true">Guardar imagen</a>
+      </div>`;
+    document.body.appendChild(dialogo);
+    dialogo.querySelector('.carta-cerrar').addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('click', e => { if (e.target === dialogo) dialogo.close(); });
+    dialogo.querySelectorAll('[data-formato]').forEach(b => b.addEventListener('click', () => mostrarCarta(b.dataset.formato)));
+    dialogo.querySelector('.carta-guardar').addEventListener('click', e => {
+        if (!e.currentTarget.href) e.preventDefault();
     });
+    dialogo.querySelector('.carta-compartir').addEventListener('click', enviarCarta);
+    return dialogo;
 }
 
-function canvasToPngBlob(canvas) {
-    return new Promise((resolve, reject) => {
-        canvas.toBlob(blob => {
-            if (blob) resolve(blob);
-            else reject(new Error('No se pudo generar el archivo PNG'));
-        }, 'image/png');
-    });
+// Dibuja (una sola vez por medida) y enseña la imagen tal como se publicará.
+async function mostrarCarta(formato) {
+    const dialogo = getCartaDialog();
+    const sesion = window._carta;
+    if (!sesion) return;
+    sesion.formato = formato;
+    const imagen = dialogo.querySelector('.carta-vista img');
+    const guardar = dialogo.querySelector('.carta-guardar');
+    const compartir = dialogo.querySelector('.carta-compartir');
+    dialogo.querySelectorAll('[data-formato]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.formato === formato)));
+    dialogo.querySelector('.carta-vista').style.setProperty('--medida', 1080 / CARTA_FORMATOS[formato].alto);
+    imagen.hidden = true;
+    compartir.hidden = true;
+    guardar.removeAttribute('href');
+    guardar.setAttribute('aria-disabled', 'true');
+    try {
+        if (!sesion.listas[formato]) {
+            const canvas = await dibujarCarta(sesion.datos, CARTA_FORMATOS[formato].alto);
+            const blob = await new Promise((ok, mal) => canvas.toBlob(b => b ? ok(b) : mal(new Error('Imagen vacía')), 'image/jpeg', 0.93));
+            if (window._carta !== sesion) return;
+            const archivo = new File([blob], getShareFileName(formato), { type: 'image/jpeg' });
+            sesion.listas[formato] = { archivo, url: URL.createObjectURL(blob) };
+        }
+        if (window._carta !== sesion || sesion.formato !== formato) return;
+        const { archivo, url } = sesion.listas[formato];
+        imagen.src = url;
+        imagen.alt = `Carta de ${sesion.datos.nombre}: ${sesion.datos.total} entrenamientos en ${sesion.datos.anio}`;
+        imagen.hidden = false;
+        guardar.href = url;
+        guardar.download = archivo.name;
+        guardar.removeAttribute('aria-disabled');
+        compartir.hidden = !canShareProgressFile(archivo);
+    } catch (error) {
+        console.error('Error al crear la carta:', error);
+        dialogo.close();
+        showShareResult('No pudimos crear la imagen. Inténtalo nuevamente.', true);
+    }
 }
 
-function getShareFileName() {
-    const player = String(window._currentPlayerShareName || 'jugador')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 48);
-    return `jr-stars-progreso-${player || 'jugador'}.png`;
+async function enviarCarta() {
+    const sesion = window._carta;
+    const lista = sesion && sesion.listas[sesion.formato];
+    if (!lista) return;
+    try {
+        await navigator.share({ files: [lista.archivo] });
+    } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        showShareResult('No se pudo abrir el menú. Toca «Guardar imagen».', true);
+    }
 }
 
-function downloadShareImage(blob, fileName) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+function compartirProgreso() {
+    if (!window._shareData) return;
+    const dialogo = getCartaDialog();
+    const sesion = { datos: window._shareData, listas: {}, formato: 'historia' };
+    window._carta = sesion;
+    dialogo.addEventListener('close', () => {
+        Object.values(sesion.listas).forEach(l => URL.revokeObjectURL(l.url));
+        if (window._carta === sesion) window._carta = null;
+    }, { once: true });
+    dialogo.showModal();
+    mostrarCarta('historia');
+}
+
+function getShareFileName(formato) {
+    const jugador = String((window._shareData && window._shareData.nombre) || 'jugador')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
+    return `jr-stars-${jugador || 'jugador'}-${formato}.jpg`;
 }
 
 function showShareResult(message, isError = false) {
@@ -1376,60 +1292,13 @@ function canShareProgressFile(file) {
     }
 }
 
-function shareProgressFileFromUserTap(file) {
-    const overlay = getShareProgressOverlay();
-    const actions = overlay.querySelector('#share-ready-actions');
-    const shareButton = overlay.querySelector('#share-now-button');
-    const cancelButton = overlay.querySelector('#share-cancel-button');
-    if (!actions || !shareButton || !cancelButton) {
-        return Promise.resolve({ status: 'failed', error: new Error('Controles para compartir no disponibles') });
-    }
-
-    actions.hidden = false;
-    updateShareProgress(100, 'Imagen lista. Elige dónde publicarla.');
-
-    return new Promise(resolve => {
-        const finish = result => {
-            shareButton.removeEventListener('click', onShare);
-            cancelButton.removeEventListener('click', onCancel);
-            shareButton.disabled = false;
-            resolve(result);
-        };
-        const onCancel = () => finish({ status: 'cancelled' });
-        const onShare = async () => {
-            shareButton.disabled = true;
-            shareButton.textContent = 'ABRIENDO APLICACIONES…';
-            try {
-                await navigator.share({
-                    title: 'Progreso en Academia JR Stars',
-                    text: '⚽ Mira mi progreso en la Academia JR Stars. Disciplina, constancia y evolución en cada entrenamiento. 🔥🏆',
-                    files: [file]
-                });
-                finish({ status: 'shared' });
-            } catch (error) {
-                finish({ status: error && error.name === 'AbortError' ? 'cancelled' : 'failed', error });
-            } finally {
-                shareButton.textContent = 'COMPARTIR AHORA';
-            }
-        };
-
-        shareButton.addEventListener('click', onShare);
-        cancelButton.addEventListener('click', onCancel);
-        shareButton.focus({ preventScroll: true });
-    });
-}
-
-// ── TARJETA COMPARTIBLE 1080×1350 (CANVAS 2D NATIVO) ─────────────────
-// Dibujo directo en Canvas 2D: tipografía nítida, cero colisiones de layout,
-// carga rápida y compatible con móviles de gama baja.
 function canvasRoundRect(ctx, x, y, w, h, r) {
-    const rad = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.arcTo(x + w, y, x + w, y + h, rad);
-    ctx.arcTo(x + w, y + h, x, y + h, rad);
-    ctx.arcTo(x, y + h, x, y, rad);
-    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
 }
 
@@ -1438,577 +1307,146 @@ function loadCardImage(src, allowCors = false) {
         if (!src) { resolve(null); return; }
         const img = new Image();
         if (allowCors) img.crossOrigin = 'anonymous';
-        let done = false;
-        const finish = (val) => {
-            if (done) return;
-            done = true;
-            resolve(val);
-        };
-        const timer = window.setTimeout(() => finish(null), 5000);
-        img.onload = () => { window.clearTimeout(timer); finish(img); };
-        img.onerror = () => { window.clearTimeout(timer); finish(null); };
+        const timer = window.setTimeout(() => resolve(null), 5000);
+        img.onload = () => { window.clearTimeout(timer); resolve(img); };
+        img.onerror = () => { window.clearTimeout(timer); resolve(null); };
         img.src = src;
     });
 }
 
-function wrapCardLines(ctx, text, maxWidth, maxLines) {
-    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return ['JUGADOR JR STARS'];
-    const lines = [];
-    let current = '';
-    for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (ctx.measureText(candidate).width <= maxWidth || !current) {
-            current = candidate;
-        } else {
-            lines.push(current);
-            current = word;
-            if (lines.length === maxLines - 1) {
-                const restIdx = words.indexOf(word);
-                current = words.slice(restIdx).join(' ');
-                break;
-            }
-        }
-    }
-    if (current) lines.push(current);
-    return lines.slice(0, maxLines);
-}
-
-function drawFittedName(ctx, text, x, y, maxWidth, align = 'left', maxFont = 82, minFont = 46) {
-    const clean = String(text || 'JUGADOR JR STARS').toUpperCase();
-    for (let size = maxFont; size >= minFont; size -= 4) {
-        ctx.font = `400 ${size}px "Bebas Neue", Impact, sans-serif`;
-        const lines = wrapCardLines(ctx, clean, maxWidth, 2);
-        const fitsAll = lines.every(line => ctx.measureText(line).width <= maxWidth);
-        if (fitsAll || size <= minFont) {
-            ctx.fillStyle = '#ffffff';
-            ctx.textAlign = align;
-            ctx.textBaseline = 'top';
-            const lineH = Math.round(size * 0.96);
-            lines.forEach((line, idx) => {
-                ctx.fillText(line, x, y + idx * lineH, maxWidth);
-            });
-            return y + lines.length * lineH;
-        }
-    }
-    return y + 72;
-}
-
-function drawMedalIcon(ctx, cx, cy) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(245, 166, 35, 0.18)';
-    ctx.strokeStyle = '#f5a623';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#f5a623';
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-        const outerA = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-        const innerA = outerA + Math.PI / 5;
-        const ox = cx + Math.cos(outerA) * 10;
-        const oy = cy + Math.sin(outerA) * 10;
-        const ix = cx + Math.cos(innerA) * 4.5;
-        const iy = cy + Math.sin(innerA) * 4.5;
-        if (i === 0) ctx.moveTo(ox, oy);
-        else ctx.lineTo(ox, oy);
-        ctx.lineTo(ix, iy);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-}
-
-function drawFlameIcon(ctx, cx, cy) {
-    ctx.save();
-    const grad = ctx.createLinearGradient(cx, cy - 18, cx, cy + 14);
-    grad.addColorStop(0, '#fde68a');
-    grad.addColorStop(0.45, '#f5a623');
-    grad.addColorStop(1, '#e5191b');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 18);
-    ctx.bezierCurveTo(cx + 12, cy - 8, cx + 15, cy + 6, cx, cy + 14);
-    ctx.bezierCurveTo(cx - 15, cy + 6, cx - 12, cy - 8, cx, cy - 18);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-}
-
-async function generarCartaProgresoCanvas(d) {
-    await esperarFuentesYCuadro();
-    if (document.fonts && typeof document.fonts.load === 'function') {
-        await Promise.allSettled([
-            document.fonts.load('400 72px "Bebas Neue"'),
-            document.fonts.load('700 24px "Inter"'),
-            document.fonts.load('600 18px "Inter"')
+async function dibujarCarta(d, H) {
+    if (document.fonts && document.fonts.load) {
+        await Promise.race([
+            Promise.allSettled([document.fonts.load('400 72px "Bebas Neue"'), document.fonts.load('700 34px "Inter"')]),
+            new Promise(resolve => window.setTimeout(resolve, 5000))
         ]);
     }
-
-    const [crestImg, jotaImg, fotoImg] = await Promise.all([
-        loadCardImage('../img/escudo-192.png'),
-        loadCardImage('../img/jota-celebra.webp'),
-        d.foto ? loadCardImage(d.foto, true) : Promise.resolve(null)
+    const [escudo, jota, trama, foto] = await Promise.all([
+        loadCardImage('../img/escudo-512.png'),
+        loadCardImage('../img/jota-accion.webp'),
+        loadCardImage('../img/trama-jr.svg'),
+        loadCardImage(d.foto, true)
     ]);
 
-    const W = 1080, H = 1350;
+    const W = 1080, M = 70;
+    const alta = H > 1500;
+    // Medidas de cada formato: la historia deja libres los bordes que tapa la app.
+    const z = alta
+        ? { cabeza: 130, visual: 300, visualAlto: 800, nombre: 1375, nombreMax: 330, banda: 1430, bandaAlto: 300 }
+        : { cabeza: 50, visual: 185, visualAlto: 525, nombre: 930, nombreMax: 260, banda: 965, bandaAlto: 210 };
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
+    const bebas = px => `400 ${px}px "Bebas Neue", Impact, sans-serif`;
+    const ajustar = (texto, max, ancho) => {
+        ctx.font = bebas(max);
+        const px = Math.min(max, Math.floor(max * ancho / ctx.measureText(texto).width));
+        ctx.font = bebas(px);
+        return px;
+    };
 
-    const total = Number(d.totalSessions) || 0;
-    const mes = Number(d.monthSessions) || 0;
-    const racha = Number(d.streak) || 0;
-    const meta = Number(d.siguienteHito) || 5;
-    const faltan = Number(d.faltanHito) || 1;
-    const season = d.season || new Date().getFullYear();
-    const pct = (a, b) => Math.max(0, Math.min(100, Math.round((b > 0 ? a / b : 0) * 100)));
-    const fix = (n, dec) => Number(n).toFixed(dec).replace(/\.0+$/, '');
-    const avance = pct(total, meta);
-
-    // 1. Fondo estadio JR Stars
-    const bgGrad = ctx.createLinearGradient(0, 0, W * 0.4, H);
-    bgGrad.addColorStop(0, '#091d45');
-    bgGrad.addColorStop(0.55, '#06132d');
-    bgGrad.addColorStop(1, '#040a18');
-    ctx.fillStyle = bgGrad;
+    // Fondo: azul del uniforme con su trama roja a los dos lados
+    ctx.fillStyle = '#153A79';
     ctx.fillRect(0, 0, W, H);
-
-    const haloBlue = ctx.createRadialGradient(W * 0.85, 120, 10, W * 0.85, 120, 560);
-    haloBlue.addColorStop(0, 'rgba(21, 58, 121, 0.72)');
-    haloBlue.addColorStop(1, 'rgba(21, 58, 121, 0)');
-    ctx.fillStyle = haloBlue;
-    ctx.fillRect(0, 0, W, H);
-
-    const haloGold = ctx.createRadialGradient(140, 1180, 10, 140, 1180, 480);
-    haloGold.addColorStop(0, 'rgba(245, 166, 35, 0.16)');
-    haloGold.addColorStop(1, 'rgba(245, 166, 35, 0)');
-    ctx.fillStyle = haloGold;
-    ctx.fillRect(0, 0, W, H);
-
-    // Retícula sutil de cancha
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
-    ctx.lineWidth = 1;
-    for (let gx = 54; gx < W; gx += 54) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
-    }
-    for (let gy = 54; gy < H; gy += 54) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-    }
-
-    // Banda superior tricolor y marco dorado
-    ctx.fillStyle = '#e5191b'; ctx.fillRect(0, 0, 420, 10);
-    ctx.fillStyle = '#f5a623'; ctx.fillRect(420, 0, 200, 10);
-    ctx.fillStyle = '#153a79'; ctx.fillRect(620, 0, 460, 10);
-
-    canvasRoundRect(ctx, 24, 24, W - 48, H - 48, 28);
-    ctx.strokeStyle = 'rgba(245, 166, 35, 0.34)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // 2. Cabecera oficial compacta
-    if (crestImg) {
-        const aspect = crestImg.naturalWidth / Math.max(1, crestImg.naturalHeight);
-        const ch = 92, cw = Math.round(ch * aspect);
-        ctx.drawImage(crestImg, 60, 46, cw, ch);
-    }
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = '700 14px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('ACADEMIA DE FÚTBOL', 152, 50);
-
-    ctx.font = '400 52px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('JR STARS', 152, 66);
-
-    ctx.font = '700 13px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText('SANGRE DE CAMPEÓN · CAJAMARCA', 152, 122);
-
-    canvasRoundRect(ctx, 824, 52, 196, 78, 16);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(245, 166, 35, 0.38)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.font = '700 12px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('TEMPORADA', 922, 64);
-    ctx.font = '400 42px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText(String(season), 922, 82);
-
-    // 3. Bloque Héroe Centrado (foto protagonista al centro)
-    const centerX = W / 2;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.font = '800 14px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText('CARTA OFICIAL DE PROGRESO', centerX, 158);
-
-    const avX = centerX, avY = 274, avR = 88;
-    const avatarHalo = ctx.createRadialGradient(avX, avY, avR * 0.5, avX, avY, avR + 46);
-    avatarHalo.addColorStop(0, 'rgba(245, 166, 35, 0.24)');
-    avatarHalo.addColorStop(1, 'rgba(245, 166, 35, 0)');
-    ctx.fillStyle = avatarHalo;
-    ctx.beginPath();
-    ctx.arc(avX, avY, avR + 46, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(avX, avY, avR + 8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(245, 166, 35, 0.16)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(avX, avY, avR, 0, Math.PI * 2);
-    ctx.fillStyle = '#0e2656';
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#f5a623';
-    ctx.stroke();
-
-    if (fotoImg && fotoImg.naturalWidth > 0) {
+    if (trama) {
+        const altoT = z.banda + 80, anchoT = altoT * 4 / 3;
+        ctx.drawImage(trama, W - anchoT * 0.62, -40, anchoT, altoT);
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(avX, avY, avR - 3, 0, Math.PI * 2);
-        ctx.clip();
-        const scale = Math.max((avR * 2) / fotoImg.naturalWidth, (avR * 2) / fotoImg.naturalHeight);
-        const dw = fotoImg.naturalWidth * scale;
-        const dh = fotoImg.naturalHeight * scale;
-        ctx.drawImage(fotoImg, avX - dw / 2, avY - dh * 0.45, dw, dh);
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(trama, W - anchoT * 0.4, -40, anchoT, altoT);
         ctx.restore();
-    } else {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '400 72px "Bebas Neue", Impact, sans-serif';
-        ctx.fillStyle = '#f5a623';
-        ctx.fillText(String(d.iniciales || 'JR').toUpperCase(), avX, avY + 4);
     }
 
-    const nameBottom = drawFittedName(ctx, d.nombre || 'Jugador JR Stars', centerX, 378, 920, 'center', 60, 40);
-
-    // Chips centrados simétricamente en filas
-    const chips = (d.chips || []).slice(0, 4);
-    ctx.font = '700 13px "Inter", system-ui, sans-serif';
-    const chipRows = [];
-    let currentRow = [];
-    let currentRowW = 0;
-    const chipGap = 10;
-    for (const chip of chips) {
-        const label = String(chip).toUpperCase();
-        const tw = Math.ceil(ctx.measureText(label).width) + 26;
-        const nextW = currentRow.length ? currentRowW + chipGap + tw : tw;
-        if (nextW > 920 && currentRow.length) {
-            chipRows.push({ items: currentRow, width: currentRowW });
-            currentRow = [{ label, tw }];
-            currentRowW = tw;
-        } else {
-            currentRow.push({ label, tw });
-            currentRowW = nextW;
-        }
-    }
-    if (currentRow.length) chipRows.push({ items: currentRow, width: currentRowW });
-
-    let cy = Math.min(nameBottom + 10, 492);
-    for (const row of chipRows.slice(0, 2)) {
-        if (cy + 30 > 550) break;
-        let cx = Math.round(centerX - row.width / 2);
-        for (const item of row.items) {
-            canvasRoundRect(ctx, cx, cy, item.tw, 30, 15);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillText(item.label, cx + 13, cy + 15);
-            cx += item.tw + chipGap;
-        }
-        cy += 36;
-    }
-
-    // 4. Meta de Temporada
-    canvasRoundRect(ctx, 60, 560, 960, 114, 20);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
+    // Cabecera
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#FFFFFF';
+    if (escudo) ctx.drawImage(escudo, M - 10, z.cabeza - 10, 130, 130);
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = '800 13px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText('PRÓXIMA META DE TEMPORADA', 88, 576);
-
-    ctx.font = '400 32px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${total} DE ${meta} ENTRENAMIENTOS`, 88, 595);
-
+    ctx.font = bebas(92);
+    ctx.fillText('JR STARS', M + 140, z.cabeza + 88);
     ctx.textAlign = 'right';
-    ctx.font = '400 44px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText(`${avance}%`, 992, 580);
+    ctx.fillText(String(d.anio), W - M, z.cabeza + 88);
 
-    canvasRoundRect(ctx, 88, 632, 904, 12, 6);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fill();
-
-    if (avance > 0) {
-        const fillW = Math.max(24, Math.round((904 * avance) / 100));
-        canvasRoundRect(ctx, 88, 632, fillW, 12, 6);
-        const barGrad = ctx.createLinearGradient(88, 0, 88 + fillW, 0);
-        barGrad.addColorStop(0, '#e5191b');
-        barGrad.addColorStop(1, '#f5a623');
-        ctx.fillStyle = barGrad;
-        ctx.fill();
-    }
-
-    ctx.textAlign = 'left';
-    ctx.font = '600 13px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(`Faltan ${faltan} ${faltan === 1 ? 'entrenamiento' : 'entrenamientos'} para alcanzar su próximo hito`, 88, 651);
-
-    // 5. Logros Reales (hasta 3 tarjetas)
-    const logros = [];
-    const controles = Number(d.controles) || 0;
-    if (racha >= 3) logros.push({ t: `${racha} seguidos`, d: 'Racha activa' });
-    if (mes >= 4) logros.push({ t: `${mes} este mes`, d: 'Ritmo constante' });
-    if (controles >= 1) logros.push({ t: `${controles} ${controles === 1 ? 'control' : 'controles'}`, d: 'Evolución medida' });
-    if (total >= 10) logros.push({ t: `${total} entrenos`, d: 'Temporada sólida' });
-
-    if (logros.length) {
-        const shown = logros.slice(0, 3);
-        const gap = 24;
-        const cardW = Math.floor((960 - gap * (shown.length - 1)) / shown.length);
-        shown.forEach((l, i) => {
-            const lx = 60 + i * (cardW + gap);
-            canvasRoundRect(ctx, lx, 690, cardW, 80, 16);
-            ctx.fillStyle = 'rgba(245, 166, 35, 0.08)';
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(245, 166, 35, 0.35)';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            drawMedalIcon(ctx, lx + 38, 730);
-
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            ctx.font = '800 19px "Inter", system-ui, sans-serif';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(l.t.toUpperCase(), lx + 72, 708, cardW - 88);
-
-            ctx.font = '600 13px "Inter", system-ui, sans-serif';
-            ctx.fillStyle = '#fde68a';
-            ctx.fillText(l.d, lx + 72, 734, cardW - 88);
-        });
-    } else {
-        canvasRoundRect(ctx, 60, 690, 960, 80, 16);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '700 17px "Inter", system-ui, sans-serif';
-        ctx.fillStyle = '#fde68a';
-        ctx.fillText('EN CAMINO A SU PRIMER LOGRO · CADA ENTRENAMIENTO CUENTA', centerX, 730);
-    }
-
-    // 6. Grid 2x2 de Estadísticas (geometría sin solapamiento)
-    const filas = [
-        { k: 'ENTRENOS ESTE MES', v: String(mes), u: '', n: 'Del total de la temporada', p: pct(mes, Math.max(mes, total)), c: '#38bdf8' },
-        { k: 'ENTRENOS EN TEMPORADA', v: String(total), u: '', n: `Siguiente meta: ${meta}`, p: pct(total, meta), c: '#e5191b' }
-    ];
-    if (d.salto) {
-        const dif = +(d.salto.fin - d.salto.ini).toFixed(1);
-        filas.push({
-            k: 'SALTO VERTICAL', v: fix(d.salto.fin, 1), u: 'cm',
-            p: pct(d.salto.ini, Math.max(d.salto.ini, d.salto.fin)),
-            n: dif >= 0 ? `+${fix(dif, 1)} cm desde el primer control` : `${fix(dif, 1)} cm desde el primer control`,
-            c: '#f5a623'
-        });
-    }
-    if (d.sprint) {
-        const dif = +(d.sprint.ini - d.sprint.fin).toFixed(2);
-        filas.push({
-            k: 'SPRINT 10 METROS', v: fix(d.sprint.fin, 2), u: 's',
-            p: pct(Math.min(d.sprint.ini, d.sprint.fin), d.sprint.ini),
-            n: dif >= 0 ? `${fix(dif, 2)} s más rápido que al inicio` : `${fix(Math.abs(dif), 2)} s respecto al inicio`,
-            c: '#22c55e'
-        });
-    }
-    if (filas.length < 4) {
-        filas.push({
-            k: 'CONTROLES REGISTRADOS', v: String(controles), u: '',
-            n: 'Mediciones del entrenador', p: controles > 0 ? 100 : 0, c: '#f5a623'
-        });
-    }
-    if (filas.length < 4) {
-        filas.push({
-            k: 'RACHA ACTUAL', v: String(racha), u: '',
-            n: d.streakTitle || 'Constancia en cancha', p: Math.min(100, racha * 12), c: '#22c55e'
-        });
-    }
-
-    const statW = 468, statH = 162, statGap = 22;
-    filas.slice(0, 4).forEach((f, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const sx = 60 + col * (statW + statGap);
-        const sy = 788 + row * (statH + statGap);
-
+    // Protagonista: su foto con Jota al lado, o Jota en grande
+    const piso = z.visual + z.visualAlto;
+    if (foto) {
+        const fh = z.visualAlto, fw = Math.round(fh * 0.86);
         ctx.save();
-        canvasRoundRect(ctx, sx, sy, statW, statH, 20);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.translate(W / 2 + 60, z.visual + fh / 2);
+        ctx.rotate(0.035);
+        canvasRoundRect(ctx, -fw / 2 - 16, -fh / 2 - 16, fw + 32, fh + 32, 64);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        canvasRoundRect(ctx, -fw / 2, -fh / 2, fw, fh, 50);
         ctx.clip();
-        ctx.fillStyle = f.c;
-        ctx.fillRect(sx, sy, statW, 6);
+        const escala = Math.max(fw / foto.naturalWidth, fh / foto.naturalHeight);
+        const iw = foto.naturalWidth * escala, ih = foto.naturalHeight * escala;
+        // Los rostros suelen estar arriba: si hay que recortar, se recorta abajo.
+        ctx.drawImage(foto, -iw / 2, -fh / 2 - (ih - fh) * 0.2, iw, ih);
         ctx.restore();
+    }
+    if (jota) {
+        const jh = foto ? z.visualAlto * 0.5 : z.visualAlto * 1.12;
+        const jw = jh * jota.naturalWidth / jota.naturalHeight;
+        ctx.drawImage(jota, foto ? 34 : (W - jw) / 2, piso - jh + (foto ? 36 : 20), jw, jh);
+    }
 
+    // Nombre
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    const nombre = d.nombre.toUpperCase();
+    ajustar(nombre, z.nombreMax, W - M * 2);
+    ctx.fillText(nombre, W / 2, z.nombre);
+
+    // Banda roja inclinada con el logro
+    const b = z.banda, bh = z.bandaAlto;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, b + bh - 10, W, H);
+    ctx.fillStyle = '#E5191B';
+    ctx.beginPath();
+    ctx.moveTo(0, b + 46);
+    ctx.lineTo(W, b);
+    ctx.lineTo(W, b + bh);
+    ctx.lineTo(0, b + bh + 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.save();
+    ctx.translate(W / 2, b + bh / 2 + 23);
+    ctx.rotate(-46 / W);
+    ctx.textBaseline = 'middle';
+    if (d.total > 0) {
+        const grande = Math.round(bh * 1.05), chico = Math.round(bh * 0.36);
+        const l1 = d.total === 1 ? 'ENTRENAMIENTO' : 'ENTRENAMIENTOS', l2 = `EN ${d.anio}`;
+        ctx.font = bebas(grande);
+        const an = ctx.measureText(String(d.total)).width;
+        ctx.font = bebas(chico);
+        const x0 = -(an + 36 + ctx.measureText(l1).width) / 2;
         ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.font = '800 13px "Inter", system-ui, sans-serif';
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillText(f.k, sx + 26, sy + 20);
-
-        ctx.textBaseline = 'alphabetic';
-        ctx.font = '400 66px "Bebas Neue", Impact, sans-serif';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(f.v, sx + 26, sy + 102);
-        if (f.u) {
-            const vw = ctx.measureText(f.v).width;
-            ctx.font = '700 20px "Inter", system-ui, sans-serif';
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillText(f.u, sx + 26 + vw + 8, sy + 98);
-        }
-
-        canvasRoundRect(ctx, sx + 26, sy + 114, statW - 52, 7, 3.5);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.fill();
-        if (f.p > 0) {
-            const bw = Math.max(12, Math.round(((statW - 52) * Math.min(100, f.p)) / 100));
-            canvasRoundRect(ctx, sx + 26, sy + 114, bw, 7, 3.5);
-            ctx.fillStyle = f.c;
-            ctx.fill();
-        }
-
-        ctx.textBaseline = 'top';
-        ctx.font = '600 13px "Inter", system-ui, sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText(f.n, sx + 26, sy + 131, statW - 52);
-    });
-
-    // 7. Pie presumible con Jota celebrando
-    ctx.strokeStyle = 'rgba(245, 166, 35, 0.28)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(60, 1154);
-    ctx.lineTo(1020, 1154);
-    ctx.stroke();
-
-    if (jotaImg) {
-        const jAspect = jotaImg.naturalWidth / Math.max(1, jotaImg.naturalHeight);
-        const jh = 140, jw = Math.round(jh * jAspect);
-        ctx.drawImage(jotaImg, 62, 1168, jw, jh);
+        ctx.fillText(l1, x0 + an + 36, -chico * 0.42);
+        ctx.fillText(l2, x0 + an + 36, chico * 0.56);
+        ctx.font = bebas(grande);
+        ctx.fillText(String(d.total), x0, grande * 0.05);
+    } else {
+        ctx.textAlign = 'center';
+        ajustar('YA SOY JR STARS', Math.round(bh * 0.72), W - M * 2);
+        ctx.fillText('YA SOY JR STARS', 0, 8);
     }
+    ctx.restore();
 
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = '400 38px "Bebas Neue", Impact, sans-serif';
-    ctx.fillStyle = '#f5a623';
-    ctx.fillText('ORGULLO JR STARS · CAJAMARCA', 194, 1204);
-
-    ctx.font = '600 18px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('Cada entrenamiento cuenta · academiajrstars.com', 194, 1248);
-
-    ctx.textAlign = 'right';
-    ctx.font = '700 20px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('WhatsApp · 955 515 693', 1016, 1210);
-
-    ctx.font = '600 16px "Inter", system-ui, sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('Portal del Jugador', 1016, 1242);
-
+    // Pie
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#091D45';
+    const pie = b + bh + 46;
+    if (d.salto > 0) {
+        ctx.font = bebas(62);
+        ctx.fillText(`Y SALTA ${d.salto} CM MÁS`, W / 2, pie + (alta ? 72 : 56));
+    }
+    ctx.font = '700 32px Inter, Arial, sans-serif';
+    ctx.fillText('academiajrstars.com', W / 2, pie + (d.salto > 0 ? (alta ? 124 : 102) : (alta ? 90 : 74)));
     return canvas;
-}
-
-async function compartirProgreso() {
-    const btnText = document.getElementById('share-text');
-    const btnIcon = document.getElementById('share-icon');
-    const button = document.getElementById('btn-compartir');
-    if (!btnText || window._sharingPlayerProgress) return;
-
-    const originalText = btnText.textContent;
-    const originalIcon = btnIcon ? btnIcon.textContent : '';
-    window._sharingPlayerProgress = true;
-    btnText.textContent = 'PREPARANDO CARTA…';
-    if (btnIcon) btnIcon.textContent = '⏳';
-    if (button) {
-        button.disabled = true;
-        button.setAttribute('aria-busy', 'true');
-    }
-    showShareProgress();
-    updateShareProgress(12, 'Cargando tipografía y escudo…');
-
-    let panelAbierto = false;
-
-    try {
-        if (!window._shareData) throw new Error('Ficha no cargada');
-
-        updateShareProgress(48, 'Diseñando su carta oficial…');
-        const canvas = await generarCartaProgresoCanvas(window._shareData);
-        updateShareProgress(84, 'Generando imagen PNG…');
-
-        const blob = await canvasToPngBlob(canvas);
-        const fileName = getShareFileName();
-        const file = new File([blob], fileName, { type: 'image/png' });
-        updateShareProgress(100, 'Tu carta está lista');
-        const canShareFile = canShareProgressFile(file);
-
-        if (canShareFile) {
-            const shareResult = await shareProgressFileFromUserTap(file);
-            if (shareResult.status === 'failed') {
-                console.warn('No se pudo abrir el menú para compartir; se ofrece la descarga.', shareResult.error);
-                showShareDownload(blob, fileName);
-                panelAbierto = true;
-                showShareResult('No se pudo abrir el menú de compartir. Descarga la imagen desde este aviso.', true);
-            }
-        } else {
-            showShareDownload(blob, fileName);
-            panelAbierto = true;
-        }
-    } catch (error) {
-        console.error('Error al compartir progreso:', error);
-        showShareResult('No pudimos crear la imagen. Inténtalo nuevamente.', true);
-    } finally {
-        if (!panelAbierto) hideShareProgress();
-        window._sharingPlayerProgress = false;
-        btnText.textContent = originalText;
-        if (btnIcon) btnIcon.textContent = originalIcon;
-        if (button) {
-            button.disabled = false;
-            button.removeAttribute('aria-busy');
-        }
-    }
 }
 
 // Barra del pulgar: marca la parte de la ficha que se está mirando.
