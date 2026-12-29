@@ -136,6 +136,7 @@
   }
   </script>
   <link rel="stylesheet" href="../css/jr-motion.css?v=20261229a">
+  <link rel="stylesheet" href="../css/portal-sport.css?v=20261229a">
   <script src="../js/jr-motion.js?v=20261229a"></script>
 </head>
 
@@ -187,7 +188,7 @@
         <small>Portal jugador</small>
       </div>
     </a>
-    <span class="portal-topbar-season topbar-default">TEMPORADA 2026</span>
+    <a class="portal-topbar-help topbar-default" href="https://wa.me/51955515693?text=Hola%2C%20tengo%20una%20consulta%20sobre%20el%20portal%20del%20jugador%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer">Ayuda</a>
 
     <div class="topbar-player">
       <button type="button" class="topbar-notif" onclick="abrirNotif()" aria-label="Novedades" aria-expanded="false" aria-controls="portal-notif">
@@ -208,22 +209,8 @@
       <section id="p1" class="portal-gate" aria-labelledby="gate-title">
         <!-- Mitad izquierda Desktop -->
         <aside class="portal-gate-stage" aria-label="Bienvenida al portal">
-          <div class="portal-stage-beam" aria-hidden="true"></div>
-          <div class="portal-season-mark" aria-hidden="true">26</div>
-
           <div class="portal-stage-inner">
-            <a href="../" class="portal-stage-brand">
-              <img src="../img/escudo-128.webp" alt="Escudo JR Stars" width="64" height="76">
-              <span>PORTAL DEL JUGADOR · 2026</span>
-            </a>
-
             <div class="jota-epic-stage jota-epic-stage--gate" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="saludo,lamine,siuu,trofeo,dribling,six-seven,dominadas,regate,muecas" title="Toca para cambiar la animación de Jota">
-              <span class="jota-epic-ring" aria-hidden="true"></span>
-              <span class="jota-epic-ring-inner" aria-hidden="true"></span>
-              <span class="jota-spark jota-spark--1" aria-hidden="true"></span>
-              <span class="jota-spark jota-spark--2" aria-hidden="true"></span>
-              <span class="jota-spark jota-spark--3" aria-hidden="true"></span>
-              <span class="jota-spark jota-spark--4" aria-hidden="true"></span>
               <img class="jota-epic-img" src="../img/jota-anim/saludo.webp" alt="Jota animado, mascota de JR Stars" width="384" height="384">
               <span class="jota-epic-shadow" aria-hidden="true"></span>
             </div>
@@ -233,25 +220,23 @@
         <!-- Mitad derecha Desktop / Vista única Móvil -->
         <div class="portal-gate-panel">
           <div class="portal-gate-box">
-            <p class="portal-gate-kicker">JR Stars Cajamarca · Acceso con DNI</p>
             <div class="portal-gate-heading">
-              <h1 id="gate-title">PORTAL<br><span class="gate-tag">DEL JUGADOR</span></h1>
+              <h1 id="gate-title">Portal del <br>jugador</h1>
               <div class="jota-epic-stage jota-epic-stage--mobile" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="saludo,lamine,siuu,six-seven,dribling,trofeo" title="Toca a Jota">
-                <span class="jota-epic-ring" aria-hidden="true"></span>
                 <img class="jota-epic-img" src="../img/jota-anim/saludo.webp" alt="Jota animado" width="384" height="384">
                 <span class="jota-epic-shadow" aria-hidden="true"></span>
               </div>
             </div>
 
-            <p class="portal-gate-intro">Acceso al portal de jugadores de JR Stars Cajamarca. Ingresa con el DNI o código del jugador para ver su ficha, asistencia, evolución y mensualidad.</p>
+            <p class="portal-gate-intro">Su asistencia, evolución y mensualidad.</p>
             <div class="portal-search-card">
               <div class="portal-input-wrap">
                 <label for="dni" class="portal-input-label">DNI o código del jugador</label>
-                <input type="search" id="dni" name="q_player_doc" aria-label="DNI o código del jugador" placeholder="76543210 o STU-..." maxlength="64" inputmode="text" enterkeyhint="go" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" class="portal-dni-input">
+                <input type="search" id="dni" name="q_player_doc" aria-label="DNI o código del jugador" placeholder="Ej. 76543210" maxlength="64" inputmode="text" enterkeyhint="go" autocomplete="off" aria-autocomplete="none" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" class="portal-dni-input">
               </div>
 
               <button type="button" id="btnC" onclick="buscar()" class="portal-btn-primary">
-                VER FICHA
+                Ver ficha
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
               </button>
 
@@ -272,7 +257,7 @@
               </div>
 
               <p class="pt-help">
-                ¿No tienes el código de su credencial? <a href="https://wa.me/51955515693?text=Hola%2C%20necesito%20el%20c%C3%B3digo%20del%20portal%20para%20un%20jugador%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer">Pídelo por WhatsApp</a>.
+                ¿No tienes el código? <a href="https://wa.me/51955515693?text=Hola%2C%20necesito%20el%20c%C3%B3digo%20del%20portal%20para%20un%20jugador%20de%20JR%20Stars." target="_blank" rel="noopener noreferrer">Pídelo por WhatsApp</a>
               </p>
             </div>
           </div>

@@ -1,0 +1,56 @@
+/* Entrada al Portal del Jugador: Jota grande, un solo campo y poco texto. La ficha no cambia. */
+body.portal-body:not(.portal-player-view) { background: #153A79; }
+.portal-gate { background: linear-gradient(270deg, #153A79 42%, transparent 88%), url('../img/trama-jr.svg') left center / auto 135% no-repeat, #153A79; }
+.portal-gate-stage, .portal-gate-panel { background: none !important; border: 0 !important; }
+.portal-gate-stage::before, .portal-gate-stage::after, .portal-gate-panel::before, .portal-gate-panel::after { content: none !important; }
+.pt-nav, .portal-topbar { background: #091D45 !important; border-bottom: 0 !important; }
+.pt-nav-link::after { background: #E5191B !important; height: 3px !important; }
+
+.portal-gate-heading h1 { margin: 0; color: #FFFFFF; font: 400 clamp(4rem, 7vw, 6.8rem)/.88 var(--pt-display); letter-spacing: .01em; text-transform: uppercase; }
+.portal-gate-intro { margin: 1rem 0 1.5rem; color: #FFFFFF; font-size: 1.2rem; line-height: 1.4; }
+.portal-search-card { padding: 1.6rem; border: 0 !important; border-radius: 26px; box-shadow: 0 22px 50px color-mix(in srgb, #050505 32%, transparent); }
+.portal-input-label { font-size: 1.1rem; font-weight: 700; color: #091D45; }
+.portal-dni-input { min-height: 66px; border: 2px solid #153A79; border-radius: 16px; background: #FFFFFF; color: #091D45; font-size: 1.5rem; font-weight: 700; text-align: left; padding-inline: 1.1rem; }
+.portal-dni-input::placeholder { color: color-mix(in srgb, #091D45 62%, #FFFFFF); font-weight: 500; }
+.portal-dni-input:focus { outline: 4px solid color-mix(in srgb, #153A79 30%, transparent); box-shadow: none; }
+.portal-btn-primary { min-height: 64px; border-radius: 16px; background: #E5191B; font-size: 1.25rem; letter-spacing: 0; box-shadow: none; }
+.portal-btn-scan { min-height: 60px; border: 2px solid #153A79; border-radius: 16px; color: #153A79; font-size: 1.1rem; }
+.pt-help { font-size: 1rem; }
+.pt-help a { display: inline-block; padding-block: .35rem; }
+.portal-loading { background: none; padding: .5rem 0 0; }
+.portal-topbar-help { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 14px; background: #153A79; color: #FFFFFF; font-weight: 700; }
+body.portal-player-view .portal-topbar-help { display: none; }
+
+.portal-gate-info { background: #091D45 !important; border-top: 0 !important; }
+.portal-info-faq details { border-radius: 16px; }
+.portal-info-faq summary { font-size: 1.08rem; min-height: 56px; }
+
+@media (min-width: 1200px) {
+  .portal-gate-stage { overflow: visible; }
+  .portal-stage-inner { width: 100%; max-width: none; }
+  .jota-epic-stage--gate { width: min(48vw, 82vh, 700px) !important; height: auto !important; aspect-ratio: 1; }
+  .jota-epic-stage--gate .jota-epic-img, .jota-epic-stage--gate [data-jota-visual] { width: 100% !important; height: 100% !important; max-width: none !important; }
+  .portal-gate-box { max-width: 500px; }
+}
+[data-motion='on'] .portal-gate-heading h1 { animation: portal-titulo .5s cubic-bezier(.2, .9, .25, 1); }
+[data-motion='on'] .portal-search-card { animation: portal-ficha .5s .08s cubic-bezier(.2, .9, .25, 1) backwards; }
+[data-motion='on'] .jota-epic-stage--gate { animation: portal-jota .7s cubic-bezier(.2, .9, .25, 1); }
+@keyframes portal-titulo { from { transform: translateX(-46px) skewX(-14deg); opacity: 0; } }
+@keyframes portal-ficha { from { transform: translateY(40px); opacity: 0; } }
+@keyframes portal-jota { from { transform: translateX(-50vw) rotate(-14deg); } }
+@media (max-width: 1199px) {
+  body:not(.portal-player-view) .portal-main { padding: 0; background: linear-gradient(200deg, transparent, #153A79 46%), url('../img/trama-jr.svg') right top / auto 460px no-repeat, #153A79; }
+  .portal-gate { background: none; padding: 1.8rem var(--pt-gutter) 2.5rem; }
+  .portal-gate-box { position: relative; max-width: 520px; }
+  .portal-gate-heading { display: block; margin: 0; }
+  .portal-gate-heading h1 { font-size: clamp(3.3rem, 15vw, 5rem); }
+  .portal-gate-intro { max-width: 56%; margin: .7rem 0 1.4rem; font-size: 1.08rem; }
+  .jota-epic-stage--mobile { position: absolute !important; z-index: 1; top: -.4rem; right: -.9rem; width: clamp(160px, 47vw, 250px) !important; height: auto !important; aspect-ratio: 1; }
+  .jota-epic-stage--mobile .jota-epic-img, .jota-epic-stage--mobile [data-jota-visual] { width: 100% !important; height: 100% !important; max-width: none !important; }
+  .portal-search-card { position: relative; padding: 1.3rem; }
+}
+@media (max-width: 360px) {
+  .portal-gate-heading h1 { font-size: 3rem; }
+  .jota-epic-stage--mobile { width: 140px !important; }
+}
+.jota-epic-stage--mobile .jota-epic-shadow { display: none; }
