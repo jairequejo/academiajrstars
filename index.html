@@ -58,7 +58,7 @@
   <link rel="preload" href="./img/hero-horizontal-2055-fast.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="./img/hero-vertical-1122-fast.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" imagesizes="100vw" fetchpriority="high">
   <link rel="stylesheet" href="./css/landing-effects.css?v=20261229a">
-  <link rel="stylesheet" href="./css/landing-sport.css?v=20261229i">
+  <link rel="stylesheet" href="./css/landing-sport.css?v=20261229j">
   <link rel="stylesheet" href="./css/jr-motion.css?v=20261229a">
   <script src="./js/jr-motion.js?v=20261229a"></script>
   <script type="application/ld+json">
@@ -479,12 +479,25 @@
         <h2 id="propuesta-title">EL JUEGO NOS HACE EQUIPO</h2>
         <p>Entrenamiento, partidos los sábados y torneos locales.</p>
         <div class="equipo-portal">
-          <div>
-            <h3>Portal del Jugador</h3>
-            <p>Su racha, sus entrenamientos y su avance, listos para presumir.</p>
+          <div class="panel-info">
+            <h3>Mira cómo va tu hijo</h3>
+            <div class="panel-elegir" role="group" aria-label="Partes del Portal del Jugador" hidden>
+              <button type="button" aria-pressed="true">Su ficha</button>
+              <button type="button" aria-pressed="false">Asistencia</button>
+              <button type="button" aria-pressed="false">Su avance</button>
+              <button type="button" aria-pressed="false">Su carta</button>
+            </div>
             <a class="button" href="./portal/">Entrar al portal</a>
           </div>
-          <img class="equipo-celular" src="./img/portal-carta-ejemplo.webp" alt="Carta de ejemplo del portal, con datos de prueba: racha de 8 entrenamientos seguidos, 48 en el año y mejoras en salto y velocidad" width="612" height="1088" loading="lazy" decoding="async">
+          <figure class="panel-celular">
+            <div class="panel-pantallas">
+              <img class="is-vista" src="./img/portal-ficha.webp" alt="Ficha en el portal: nombre, foto, mensualidad al día y sus entrenamientos" width="640" height="1138" loading="lazy" decoding="async">
+              <img src="./img/portal-asistencia.webp" alt="Asistencia en el portal: entrenamientos de cada mes y racha" width="640" height="1138" loading="lazy" decoding="async">
+              <img src="./img/portal-avance.webp" alt="Avance en el portal: su salto y su velocidad desde el primer control" width="640" height="1138" loading="lazy" decoding="async">
+              <img src="./img/portal-carta.webp" alt="Carta tipo videojuego con su nivel y sus marcas, lista para compartir" width="640" height="1138" loading="lazy" decoding="async">
+            </div>
+            <figcaption>Portal del Jugador · datos de ejemplo</figcaption>
+          </figure>
         </div>
       </div>
     </section>
@@ -895,6 +908,6 @@
     }
   </script>
   <script src="./js/jota-landing.js?v=20261229a" defer></script>
-  <script src="./js/landing-motion.js?v=20261229d" defer></script>
+  <script src="./js/landing-motion.js?v=20261229e" defer></script>
 </body>
 </html>

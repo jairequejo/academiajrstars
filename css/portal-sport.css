@@ -104,6 +104,7 @@ body.portal-player-view :is(#p2, #p3) { width: 100%; max-width: 1120px; margin-i
 
 .fj .pc-charts { display: grid; grid-template-columns: 1fr; gap: .8rem; margin-top: 1.1rem; }
 .fj .ms-card { border: 0; border-radius: 20px; background: color-mix(in srgb, #153A79 7%, #FFFFFF); box-shadow: none; }
+.fj .ms-head { flex-wrap: wrap; gap: .4rem; }
 .fj .ms-label { font-size: 1.05rem; text-transform: none; letter-spacing: 0; color: #091D45; }
 .fj .ms-foot { font-size: .92rem; text-transform: none; letter-spacing: 0; color: #091D45; }
 .fj .ms-value { font-size: 2.7rem; }
@@ -177,15 +178,17 @@ body.portal-player-view .pc-accounts-card { margin-top: 1rem; padding: 1.5rem 1.
 .carta header { display: flex; align-items: center; justify-content: space-between; }
 .carta h2 { margin: 0; font: 400 2.3rem/1 var(--pt-display); }
 .carta-cerrar { width: 52px; height: 52px; border: 0; border-radius: 16px; background: color-mix(in srgb, #153A79 9%, #FFFFFF); color: #091D45; font-size: 2rem; line-height: 1; cursor: pointer; }
-.carta-formatos { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; padding: .3rem; border-radius: 18px; background: color-mix(in srgb, #153A79 9%, #FFFFFF); }
+.carta-formatos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; padding: .3rem; border-radius: 18px; background: color-mix(in srgb, #153A79 9%, #FFFFFF); }
 .carta-formatos button { min-height: 50px; border: 0; border-radius: 14px; background: none; color: #091D45; font: 700 1rem/1.15 'Inter', sans-serif; cursor: pointer; }
 .carta-formatos [aria-pressed='true'] { background: #153A79; color: #FFFFFF; }
-.carta-vista { flex: none; width: min(100%, calc(min(52dvh, 560px) * var(--medida, .5625))); aspect-ratio: var(--medida, .5625); margin-inline: auto; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, #153A79 16%, #FFFFFF); }
+.carta-vista { position: relative; flex: none; width: min(100%, calc(min(52dvh, 560px) * var(--medida, .5625))); aspect-ratio: var(--medida, .5625); margin-inline: auto; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, #153A79 16%, #FFFFFF); }
 .carta-vista img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .carta-vista img[hidden], .carta [hidden] { display: none; }
 .carta-acciones { display: grid; gap: .6rem; }
 .carta-compartir:not([hidden]) + .carta-guardar { background: color-mix(in srgb, #153A79 9%, #FFFFFF); color: #091D45; }
 .carta-guardar[aria-disabled] { opacity: .5; }
+[data-motion='on'] .carta-vista[data-tipo='videojuego']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 42%, color-mix(in srgb, #FFFFFF 42%, transparent) 50%, transparent 58%); transform: translateX(-100%); animation: carta-brillo 3.6s ease-in-out .5s infinite; pointer-events: none; }
+@keyframes carta-brillo { 45%, 100% { transform: translateX(100%); } }
 [data-motion='on'] .carta-vista img { animation: portal-ficha .45s cubic-bezier(.2, .9, .25, 1); }
 
 /* La explicación queda plegada: quien la necesita, la abre. */

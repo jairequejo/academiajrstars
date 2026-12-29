@@ -33,7 +33,7 @@
       entries.forEach(({ target, isIntersecting }) => aLaVista[isIntersecting ? 'add' : 'delete'](target));
       flotante.classList.toggle('se-aparta', aLaVista.size > 0);
     });
-    $$('.hero-actions, .picker-action-bar, .kits-panel, .visit-actions, .pie').forEach(bloque => vigia.observe(bloque));
+    $$('.hero-actions, .panel-info .button, .picker-action-bar, .kits-panel, .visit-actions, .pie').forEach(bloque => vigia.observe(bloque));
   }
 
   /* Fotos del equipo: se deslizan con el dedo, con las flechas o solas */
@@ -57,6 +57,35 @@
         visto = true;
         pase = window.setInterval(() => { if (motion()) mover(1); }, 5000);
       }, { threshold: 0.4 }).observe(tira);
+    }
+  }
+
+  /* Portal: pantallas reales del panel, solas o al tocar cada nombre */
+  const pantallas = $$('.panel-pantallas img');
+  if (pantallas.length) {
+    const nombres = $$('.panel-elegir button');
+    let vista = 0;
+    let turno = 0;
+    let elegido = false;
+    const ver = indice => {
+      vista = indice;
+      pantallas.forEach((pantalla, n) => {
+        pantalla.classList.toggle('is-vista', n === indice);
+        pantalla.setAttribute('aria-hidden', String(n !== indice));
+      });
+      nombres.forEach((nombre, n) => nombre.setAttribute('aria-pressed', String(n === indice)));
+    };
+    const quieto = () => { window.clearInterval(turno); turno = 0; };
+    nombres[0].parentElement.hidden = false;
+    nombres.forEach((nombre, n) => nombre.addEventListener('click', () => { elegido = true; quieto(); ver(n); }));
+    ver(0);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        quieto();
+        if (!entry.isIntersecting || elegido) return;
+        pantallas.forEach(pantalla => { pantalla.loading = 'eager'; });
+        turno = window.setInterval(() => { if (motion()) ver((vista + 1) % pantallas.length); }, 3600);
+      }, { threshold: 0.4 }).observe(pantallas[0].parentElement);
     }
   }
 

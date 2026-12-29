@@ -893,7 +893,12 @@ function renderCard(d) {
     const saltoFin = ultimoControl ? valido(ultimoControl.salto_cm) : null;
     const sprintIni = primerControl ? valido(primerControl.sprint_10m_seg) : null;
     const sprintFin = ultimoControl ? valido(ultimoControl.sprint_10m_seg) : null;
+    const marcasDe = clave => historyData.map(h => valido(h[clave])).filter(v => v !== null && v > 0);
+    const saltos = marcasDe('salto_cm'), sprints = marcasDe('sprint_10m_seg');
     window._shareData = {
+        saltoMejor: saltos.length ? Math.max(...saltos) : null,
+        sprintMejor: sprints.length ? Math.min(...sprints) : null,
+        mejorMes: Math.max(0, ...(Array.isArray(d.meses) ? d.meses : []).map(m => Number(m.n) || 0)),
         nombre: fullName.split(/\s+/)[0] || 'Jugador',
         foto: d.foto_url || null,
         anio: season,
@@ -1160,7 +1165,8 @@ function animarContadores(root) {
 // Se publica fuera del portal: lleva solo el primer nombre y sus logros.
 // Nunca sede, grupo ni horario, porque dirían dónde y cuándo está el niño.
 const CARTA_FORMATOS = {
-    historia: { alto: 1920, nombre: 'Historia o estado' },
+    videojuego: { alto: 1920, nombre: 'Videojuego', dibujar: (d, alto) => dibujarCartaJuego(d, alto) },
+    historia: { alto: 1920, nombre: 'Historia' },
     publicacion: { alto: 1350, nombre: 'Publicación' }
 };
 
@@ -1176,7 +1182,7 @@ function getCartaDialog() {
         <h2 id="carta-titulo">Su carta</h2>
         <button type="button" class="carta-cerrar" aria-label="Cerrar">×</button>
       </header>
-      <div class="carta-formatos" role="group" aria-label="Medida de la imagen">
+      <div class="carta-formatos" role="group" aria-label="Tipo de carta">
         ${Object.entries(CARTA_FORMATOS).map(([clave, f]) => `<button type="button" data-formato="${clave}">${f.nombre}</button>`).join('')}
       </div>
       <div class="carta-vista" aria-live="polite"><img alt="" hidden></div>
@@ -1205,6 +1211,7 @@ async function mostrarCarta(formato) {
     const guardar = dialogo.querySelector('.carta-guardar');
     const compartir = dialogo.querySelector('.carta-compartir');
     dialogo.querySelectorAll('[data-formato]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.formato === formato)));
+    dialogo.querySelector('.carta-vista').dataset.tipo = formato;
     dialogo.querySelector('.carta-vista').style.setProperty('--medida', 1080 / CARTA_FORMATOS[formato].alto);
     imagen.hidden = true;
     compartir.hidden = true;
@@ -1212,7 +1219,7 @@ async function mostrarCarta(formato) {
     guardar.setAttribute('aria-disabled', 'true');
     try {
         if (!sesion.listas[formato]) {
-            const canvas = await dibujarCarta(sesion.datos, CARTA_FORMATOS[formato].alto);
+            const canvas = await (CARTA_FORMATOS[formato].dibujar || dibujarCarta)(sesion.datos, CARTA_FORMATOS[formato].alto);
             const blob = await new Promise((ok, mal) => canvas.toBlob(b => b ? ok(b) : mal(new Error('Imagen vacía')), 'image/jpeg', 0.93));
             if (window._carta !== sesion) return;
             const archivo = new File([blob], getShareFileName(formato), { type: 'image/jpeg' });
@@ -1249,14 +1256,14 @@ async function enviarCarta() {
 function compartirProgreso() {
     if (!window._shareData) return;
     const dialogo = getCartaDialog();
-    const sesion = { datos: window._shareData, listas: {}, formato: 'historia' };
+    const sesion = { datos: window._shareData, listas: {}, formato: 'videojuego' };
     window._carta = sesion;
     dialogo.addEventListener('close', () => {
         Object.values(sesion.listas).forEach(l => URL.revokeObjectURL(l.url));
         if (window._carta === sesion) window._carta = null;
     }, { once: true });
     dialogo.showModal();
-    mostrarCarta('historia');
+    mostrarCarta('videojuego');
 }
 
 function getShareFileName(formato) {
@@ -1325,20 +1332,228 @@ function loadCardImage(src, allowCors = false) {
     });
 }
 
-async function dibujarCarta(d, H) {
+// Jota cambia de pose con cada nivel, y es distinto en cada tipo de carta.
+const ENTRENOS_POR_NIVEL = 5;
+const POSES_JOTA = ['jota-saludo', 'jota-accion', 'jota-carta/dominadas', 'jota-carta/regate', 'jota-celebra',
+    'jota-carta/cabezazo', 'jota-carta/atajada', 'jota-carta/siuu', 'jota-carta/six-seven', 'jota-carta/trofeo'];
+const nivelDe = total => Math.floor(total / ENTRENOS_POR_NIVEL) + 1;
+
+async function cargarPiezasCarta(d, turno = 0) {
+    const pose = POSES_JOTA[(nivelDe(d.total) - 1 + turno) % POSES_JOTA.length];
     if (document.fonts && document.fonts.load) {
         await Promise.race([
             Promise.allSettled([document.fonts.load('400 72px "Bebas Neue"'), document.fonts.load('700 34px "Inter"')]),
             new Promise(resolve => window.setTimeout(resolve, 5000))
         ]);
     }
-    const [escudo, jota, trama, foto] = await Promise.all([
+    return Promise.all([
         loadCardImage('../img/escudo-512.png'),
-        loadCardImage('../img/jota-accion.webp'),
+        loadCardImage(`../img/${pose}.webp`).then(img => img || loadCardImage('../img/jota-accion.webp')),
         loadCardImage('../img/trama-jr.svg'),
         loadCardImage(d.foto, true)
     ]);
+}
 
+// Carta tipo videojuego. Nada se puntúa a dedo: el nivel sube cada 5
+// entrenamientos y las cifras son sus propias marcas, sin comparar con nadie.
+
+async function dibujarCartaJuego(d, H) {
+    const [escudo, jota, trama, foto] = await cargarPiezasCarta(d);
+    const W = 1080, C = W / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const bebas = px => `400 ${px}px "Bebas Neue", Impact, sans-serif`;
+    const ajustar = (texto, max, ancho) => {
+        ctx.font = bebas(max);
+        const px = Math.min(max, Math.floor(max * ancho / ctx.measureText(texto).width));
+        ctx.font = bebas(px);
+        return px;
+    };
+    const silueta = m => {
+        ctx.beginPath();
+        ctx.moveTo(80 + m, 250 + m * 0.7);
+        ctx.quadraticCurveTo(330, 250 + m, C, 140 + m);
+        ctx.quadraticCurveTo(W - 330, 250 + m, W - 80 - m, 250 + m * 0.7);
+        ctx.lineTo(W - 80 - m, 1585 - m * 0.4);
+        ctx.quadraticCurveTo(W - 90 - m, 1690 - m, C, 1775 - m);
+        ctx.quadraticCurveTo(90 + m, 1690 - m, 80 + m, 1585 - m * 0.4);
+        ctx.closePath();
+    };
+
+    // Estadio de noche: reflectores que caen desde arriba
+    ctx.fillStyle = '#050505';
+    ctx.fillRect(0, 0, W, H);
+    const noche = ctx.createRadialGradient(C, 760, 80, C, 860, 1150);
+    noche.addColorStop(0, '#153A79');
+    noche.addColorStop(1, '#091D45');
+    ctx.fillStyle = noche;
+    ctx.fillRect(0, 0, W, H);
+    [[60, 520], [360, 700], [720, 380], [1020, 560]].forEach(([x, pie]) => {
+        const luz = ctx.createLinearGradient(0, 0, 0, 1500);
+        luz.addColorStop(0, 'rgba(255,255,255,.26)');
+        luz.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = luz;
+        ctx.beginPath();
+        ctx.moveTo(x - 14, 0);
+        ctx.lineTo(x + 14, 0);
+        ctx.lineTo(pie + 250, 1500);
+        ctx.lineTo(pie - 250, 1500);
+        ctx.fill();
+    });
+
+    // Marco dorado y cuerpo de la carta
+    const oro = ctx.createLinearGradient(80, 140, W - 80, 1775);
+    [[0, '#F5A623'], [0.22, '#FFFFFF'], [0.42, '#F5A623'], [0.68, '#F5A623'], [0.84, '#FFFFFF'], [1, '#F5A623']].forEach(p => oro.addColorStop(...p));
+    ctx.save();
+    ctx.shadowColor = 'rgba(5,5,5,.7)';
+    ctx.shadowBlur = 70;
+    ctx.shadowOffsetY = 24;
+    silueta(0);
+    ctx.fillStyle = oro;
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    silueta(15);
+    ctx.clip();
+    const cuerpo = ctx.createLinearGradient(0, 200, 0, 1100);
+    cuerpo.addColorStop(0, '#153A79');
+    cuerpo.addColorStop(1, '#091D45');
+    ctx.fillStyle = cuerpo;
+    ctx.fillRect(0, 0, W, H);
+    if (trama) {
+        ctx.drawImage(trama, 420, 150, 1200, 900);
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(trama, 760, 150, 1200, 900);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    const halo = ctx.createRadialGradient(630, 660, 30, 630, 660, 430);
+    halo.addColorStop(0, 'rgba(255,255,255,.5)');
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 150, W, 1000);
+
+    // Protagonista
+    const piso = 1010;
+    if (foto) {
+        const fw = 540, fh = 640, fx = 385, fy = piso - fh + 30;
+        ctx.save();
+        ctx.fillStyle = oro;
+        canvasRoundRect(ctx, fx - 9, fy - 9, fw + 18, fh + 18, 58);
+        ctx.fill();
+        canvasRoundRect(ctx, fx, fy, fw, fh, 50);
+        ctx.clip();
+        const escala = Math.max(fw / foto.naturalWidth, fh / foto.naturalHeight);
+        const iw = foto.naturalWidth * escala, ih = foto.naturalHeight * escala;
+        ctx.drawImage(foto, fx + (fw - iw) / 2, fy - (ih - fh) * 0.2, iw, ih);
+        ctx.restore();
+    }
+    if (jota) {
+        // Cada pose tiene otra forma: se ajusta a su espacio y se centra.
+        const [ancho, alto, centro] = foto ? [250, 270, 300] : [600, 715, 645];
+        const escala = Math.min(ancho / jota.naturalWidth, alto / jota.naturalHeight);
+        const jw = jota.naturalWidth * escala, jh = jota.naturalHeight * escala;
+        ctx.drawImage(jota, centro - jw / 2, piso - jh + 20, jw, jh);
+    }
+
+    // Nivel, escudo y temporada
+    const nivel = nivelDe(d.total);
+    const avance = d.total % ENTRENOS_POR_NIVEL;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = bebas(74);
+    ctx.fillText('NIVEL', 235, 405);
+    ctx.fillStyle = '#F5A623';
+    ajustar(String(nivel), 260, 220);
+    ctx.fillText(String(nivel), 235, 605);
+    if (escudo) ctx.drawImage(escudo, 170, 630, 130, 130);
+
+    // Nombre
+    ctx.fillStyle = '#E5191B';
+    ctx.beginPath();
+    ctx.moveTo(0, 1012);
+    ctx.lineTo(W, 972);
+    ctx.lineTo(W, 1138);
+    ctx.lineTo(0, 1178);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(C, 1075);
+    ctx.rotate(-40 / W);
+    ctx.fillStyle = '#FFFFFF';
+    const nombre = d.nombre.toUpperCase();
+    const px = ajustar(nombre, 176, 800);
+    ctx.fillText(nombre, 0, px * 0.36);
+    ctx.restore();
+
+    // Barra de nivel: un tramo por entrenamiento
+    const largo = 720, tramo = (largo - 12 * (ENTRENOS_POR_NIVEL - 1)) / ENTRENOS_POR_NIVEL;
+    for (let i = 0; i < ENTRENOS_POR_NIVEL; i++) {
+        ctx.fillStyle = i < avance ? '#F5A623' : 'rgba(255,255,255,.22)';
+        canvasRoundRect(ctx, C - largo / 2 + i * (tramo + 12), 1204, tramo, 28, 10);
+        ctx.fill();
+    }
+    const faltan = ENTRENOS_POR_NIVEL - avance;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = bebas(46);
+    ctx.fillText(`${faltan === 1 ? 'FALTA 1 ENTRENAMIENTO' : `FALTAN ${faltan} ENTRENAMIENTOS`} PARA EL NIVEL ${nivel + 1}`, C, 1286);
+
+    // Sus marcas: lo que aún no tiene dato no aparece
+    const marcas = [];
+    if (d.racha >= 2) marcas.push([d.racha, '', 'SEGUIDOS']);
+    if (d.mes > 0) marcas.push([d.mes, '', 'ESTE MES']);
+    if (d.total > 0) marcas.push([d.total, '', `EN ${d.anio}`]);
+    if (d.saltoMejor) marcas.push([d.saltoMejor, 'CM', 'SALTO']);
+    if (d.sprintMejor) marcas.push([d.sprintMejor, 'S', '10 METROS']);
+    if (d.mejorMes > 0 && marcas.length > 3) marcas.push([d.mejorMes, '', 'MEJOR MES']);
+    const filas = Math.ceil(marcas.length / 3);
+    marcas.forEach(([cifra, unidad, rotulo], n) => {
+        const fila = Math.floor(n / 3);
+        const enFila = Math.min(3, marcas.length - fila * 3);
+        const x = C + ((n % 3) - (enFila - 1) / 2) * 262;
+        const y = (filas === 1 ? 1475 : 1408) + fila * 156;
+        ctx.font = bebas(116);
+        const a = ctx.measureText(String(cifra)).width;
+        ctx.font = bebas(54);
+        const b = unidad ? ctx.measureText(unidad).width + 8 : 0;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = bebas(116);
+        ctx.fillText(String(cifra), x - (a + b) / 2, y);
+        ctx.font = bebas(54);
+        if (unidad) ctx.fillText(unidad, x - (a + b) / 2 + a + 8, y);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#F5A623';
+        ctx.font = bebas(44);
+        ctx.fillText(rotulo, x, y + 46);
+    });
+    if (!marcas.length) {
+        ctx.fillStyle = '#FFFFFF';
+        ajustar('YA SOY JR STARS', 150, 760);
+        ctx.fillText('YA SOY JR STARS', C, 1490);
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = bebas(50);
+    ctx.fillText(String(d.anio), C, 1716);
+
+    // Reflejo de carta brillante
+    const brillo = ctx.createLinearGradient(0, 300, W, 1100);
+    [[0.3, 0], [0.42, 0.13], [0.46, 0.02], [0.52, 0.1], [0.62, 0]].forEach(([p, a]) => brillo.addColorStop(p, `rgba(255,255,255,${a})`));
+    ctx.fillStyle = brillo;
+    ctx.fillRect(0, 0, W, 960);
+    ctx.restore();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.font = '700 34px Inter, Arial, sans-serif';
+    ctx.fillText('academiajrstars.com', C, 1850);
+    return canvas;
+}
+
+async function dibujarCarta(d, H) {
+    const [escudo, jota, trama, foto] = await cargarPiezasCarta(d, H > 1500 ? 3 : 7);
     const W = 1080, M = 70;
     const alta = H > 1500;
     // Medidas de cada formato: la historia deja libres los bordes que tapa la app.
@@ -1398,8 +1613,9 @@ async function dibujarCarta(d, H) {
         ctx.restore();
     }
     if (jota) {
-        const jh = foto ? z.visualAlto * 0.5 : z.visualAlto * 1.12;
-        const jw = jh * jota.naturalWidth / jota.naturalHeight;
+        const tope = foto ? z.visualAlto * 0.5 : z.visualAlto * 1.12;
+        const escala = Math.min(tope / jota.naturalHeight, (foto ? 270 : 860) / jota.naturalWidth);
+        const jh = jota.naturalHeight * escala, jw = jota.naturalWidth * escala;
         ctx.drawImage(jota, foto ? 34 : (W - jw) / 2, piso - jh + (foto ? 36 : 20), jw, jh);
     }
 
