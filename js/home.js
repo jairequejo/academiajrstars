@@ -98,7 +98,10 @@ function buildDemoBio() {
 
 function buildPortalDemoLookup(estadoPago) {
     const hoy = new Date();
-    const diasAtras = [0, 2, 4, 7, 9, 11, 14, 16, 18, 21, 23, 25];
+    // Lunes, miércoles y viernes de los últimos meses, con una falta cada nueve.
+    const diasAtras = Array.from({ length: 125 }, (_, n) => n)
+        .filter(n => [1, 3, 5].includes(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - n).getDay()))
+        .filter((_, i) => i % 9 !== 8);
     return {
         found: true,
         student: {
@@ -888,11 +891,17 @@ function renderCard(d) {
     // ── Datos de la carta para redes ───────────────────────────────────
     const saltoIni = primerControl ? valido(primerControl.salto_cm) : null;
     const saltoFin = ultimoControl ? valido(ultimoControl.salto_cm) : null;
+    const sprintIni = primerControl ? valido(primerControl.sprint_10m_seg) : null;
+    const sprintFin = ultimoControl ? valido(ultimoControl.sprint_10m_seg) : null;
     window._shareData = {
         nombre: fullName.split(/\s+/)[0] || 'Jugador',
         foto: d.foto_url || null,
         anio: season,
         total: totalSessions,
+        mes: monthSessions,
+        racha: d.racha_disponible === false ? 0 : streak,
+        // En 10 metros mejora quien tarda menos.
+        sprint: (sprintIni !== null && sprintFin !== null) ? Math.round((sprintIni - sprintFin) * 100) / 100 : 0,
         salto: (saltoIni !== null && saltoFin !== null) ? Math.round((saltoFin - saltoIni) * 10) / 10 : 0
     };
 
@@ -952,7 +961,9 @@ function renderCard(d) {
         <dl class="fj-numeros">
           <div><dd data-contar="${monthSessions}">${monthSessions}</dd><dt>este mes</dt></div>
           <div><dd data-contar="${totalSessions}">${totalSessions}</dd><dt>en ${season}</dt></div>
-          <div><dd>${escapePortalHtml(String(d.ultima_sesion || '—').replace('-', ' '))}</dd><dt>última vez</dt></div>
+          ${streak >= 2 && d.racha_disponible !== false
+            ? `<div><dd data-contar="${streak}">${streak}</dd><dt>seguidos</dt></div>`
+            : `<div><dd>${escapePortalHtml(String(d.ultima_sesion || '—').replace('-', ' '))}</dd><dt>última vez</dt></div>`}
         </dl>
       </header>`;
 
@@ -1332,8 +1343,8 @@ async function dibujarCarta(d, H) {
     const alta = H > 1500;
     // Medidas de cada formato: la historia deja libres los bordes que tapa la app.
     const z = alta
-        ? { cabeza: 130, visual: 300, visualAlto: 800, nombre: 1375, nombreMax: 330, banda: 1430, bandaAlto: 300 }
-        : { cabeza: 50, visual: 185, visualAlto: 525, nombre: 930, nombreMax: 260, banda: 965, bandaAlto: 210 };
+        ? { cabeza: 120, visual: 285, visualAlto: 570, nombre: 1100, nombreMax: 270, banda: 1135, bandaAlto: 235, fila: 172, cifra: 128, rotulo: 46 }
+        : { cabeza: 40, visual: 175, visualAlto: 375, nombre: 735, nombreMax: 200, banda: 758, bandaAlto: 165, fila: 142, cifra: 100, rotulo: 40 };
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -1416,18 +1427,20 @@ async function dibujarCarta(d, H) {
     ctx.translate(W / 2, b + bh / 2 + 23);
     ctx.rotate(-46 / W);
     ctx.textBaseline = 'middle';
+    const conRacha = d.racha >= 2;
     if (d.total > 0) {
-        const grande = Math.round(bh * 1.05), chico = Math.round(bh * 0.36);
-        const l1 = d.total === 1 ? 'ENTRENAMIENTO' : 'ENTRENAMIENTOS', l2 = `EN ${d.anio}`;
+        const grande = Math.round(bh * 1.05), chico = Math.round(bh * 0.4);
+        const cifra = String(conRacha ? d.racha : d.total);
+        const l1 = cifra === '1' ? 'ENTRENAMIENTO' : 'ENTRENAMIENTOS', l2 = conRacha ? 'SEGUIDOS SIN FALTAR' : `EN ${d.anio}`;
         ctx.font = bebas(grande);
-        const an = ctx.measureText(String(d.total)).width;
+        const an = ctx.measureText(cifra).width;
         ctx.font = bebas(chico);
-        const x0 = -(an + 36 + ctx.measureText(l1).width) / 2;
+        const x0 = -(an + 36 + Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width)) / 2;
         ctx.textAlign = 'left';
         ctx.fillText(l1, x0 + an + 36, -chico * 0.42);
         ctx.fillText(l2, x0 + an + 36, chico * 0.56);
         ctx.font = bebas(grande);
-        ctx.fillText(String(d.total), x0, grande * 0.05);
+        ctx.fillText(cifra, x0, grande * 0.05);
     } else {
         ctx.textAlign = 'center';
         ajustar('YA SOY JR STARS', Math.round(bh * 0.72), W - M * 2);
@@ -1435,17 +1448,39 @@ async function dibujarCarta(d, H) {
     }
     ctx.restore();
 
-    // Pie
+    // Sus estadísticas: solo lo que suma. Una baja nunca sale en la carta.
+    const logros = [];
+    if (conRacha) logros.push([String(d.total), `ENTRENAMIENTOS EN ${d.anio}`]);
+    if (d.mes > 0) logros.push([String(d.mes), 'ESTE MES']);
+    if (d.salto > 0) logros.push([`+${d.salto} CM`, 'SALTA MÁS ALTO']);
+    if (d.sprint > 0) logros.push([`${d.sprint} S`, 'MÁS RÁPIDO EN 10 M']);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#091D45';
-    const pie = b + bh + 46;
-    if (d.salto > 0) {
-        ctx.font = bebas(62);
-        ctx.fillText(`Y SALTA ${d.salto} CM MÁS`, W / 2, pie + (alta ? 72 : 56));
+    const pie = b + bh + 46, final = H - (alta ? 70 : 34);
+    const filas = Math.ceil(logros.length / 2);
+    const aire = (final - 40 - pie - filas * z.fila) / 2;
+    logros.forEach(([cifra, rotulo], n) => {
+        const sola = n === logros.length - 1 && n % 2 === 0;
+        const x = sola ? W / 2 : W * (n % 2 ? 0.735 : 0.265);
+        const y = pie + aire + Math.floor(n / 2) * z.fila;
+        ctx.fillStyle = '#153A79';
+        ctx.font = bebas(z.cifra);
+        ctx.fillText(cifra, x, y + z.cifra * 0.78);
+        ctx.fillStyle = '#091D45';
+        ajustar(rotulo, z.rotulo, W / 2 - M);
+        ctx.fillText(rotulo, x, y + z.cifra * 0.78 + z.rotulo * 0.98);
+    });
+
+    if (!logros.length) {
+        ctx.fillStyle = '#153A79';
+        const px = ajustar('SANGRE DE CAMPEÓN', alta ? 170 : 130, W - M * 2);
+        ctx.fillText('SANGRE DE CAMPEÓN', W / 2, (pie + final - 40) / 2 + px * 0.36);
     }
+
+    // Pie
+    ctx.fillStyle = '#091D45';
     ctx.font = '700 32px Inter, Arial, sans-serif';
-    ctx.fillText('academiajrstars.com', W / 2, pie + (d.salto > 0 ? (alta ? 124 : 102) : (alta ? 90 : 74)));
+    ctx.fillText('academiajrstars.com', W / 2, final);
     return canvas;
 }
 

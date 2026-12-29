@@ -58,7 +58,7 @@
   <link rel="preload" href="./img/hero-horizontal-2055-fast.avif" as="image" type="image/avif" media="(min-width: 681px)" imagesrcset="./img/hero-horizontal-1280-fast.avif 1280w, ./img/hero-horizontal-2055-fast.avif 2055w" imagesizes="100vw" fetchpriority="high">
   <link rel="preload" href="./img/hero-vertical-1122-fast.avif" as="image" type="image/avif" media="(max-width: 680px)" imagesrcset="./img/hero-vertical-720-fast.avif 720w, ./img/hero-vertical-1122-fast.avif 1122w" imagesizes="100vw" fetchpriority="high">
   <link rel="stylesheet" href="./css/landing-effects.css?v=20261229a">
-  <link rel="stylesheet" href="./css/landing-sport.css?v=20261229c">
+  <link rel="stylesheet" href="./css/landing-sport.css?v=20261229h">
   <link rel="stylesheet" href="./css/jr-motion.css?v=20261229a">
   <script src="./js/jr-motion.js?v=20261229a"></script>
   <script type="application/ld+json">
@@ -450,31 +450,43 @@
       </dl>
     </section>
 
-    <section class="section promise-section" id="propuesta" aria-labelledby="propuesta-title">
-      <figure class="jota-cancha" data-jota-player data-jota-base="./img/jota-landing/" data-jota-playlist="pase,cabezazo,atajada,dribling,lamine,siuu,trofeo,six-seven,dominadas,regate,remate,saludo,muecas">
-          <div class="jota-visual" data-jota-visual>
-            <img src="./img/jota-landing/pase-poster.webp" alt="Jota dando un pase de balón" width="384" height="384" loading="lazy" decoding="async" fetchpriority="low">
-            <canvas aria-hidden="true"></canvas>
-          </div>
-        </figure>
-      <div class="promise-copy">
-        <h2 id="propuesta-title">EL JUEGO NOS <br>HACE EQUIPO</h2>
-          <p class="section-intro">Entrenamiento, partidos los sábados y torneos locales.</p>
-      </div>
-      <figure class="equipo-real esq-foto">
-        <picture>
-          <source type="image/avif" srcset="./img/equipo-jr-stars-cancha.avif">
-          <source type="image/webp" srcset="./img/equipo-jr-stars-cancha.webp">
-          <img src="./img/equipo-jr-stars-cancha.jpg" alt="Equipo de JR Stars con su entrenador, sus medallas y su trofeo en la cancha" width="690" height="654" loading="lazy" decoding="async">
-        </picture>
-      </figure>
-      <div class="portal-callout">
-          <div>
-            <h3>Portal de Jugadores</h3>
-            <p>Asistencia, evolución y mensualidad con el DNI.</p>
-          </div>
-          <a class="button" href="./portal/">Ingresar al Portal con DNI →</a>
+    <section class="equipo" id="propuesta" aria-labelledby="propuesta-title">
+      <div class="equipo-fotos" role="group" aria-roledescription="carrusel" aria-label="Fotos de JR Stars">
+        <ul class="equipo-tira" tabindex="0" aria-label="Fotos, desliza para ver más">
+          <li>
+            <picture>
+              <source type="image/avif" srcset="./img/equipo-jr-stars-cancha.avif">
+              <source type="image/webp" srcset="./img/equipo-jr-stars-cancha.webp">
+              <img src="./img/equipo-jr-stars-cancha.jpg" alt="Equipo de JR Stars con su entrenador, sus medallas y su trofeo en la cancha" width="690" height="654" loading="lazy" decoding="async">
+            </picture>
+            <span>Nuestro equipo</span>
+          </li>
+          <li>
+            <img class="es-yecilu" src="./img/sede-yecilu.webp" alt="Cancha techada de la sede Yecilu durante un entrenamiento" width="860" height="1049" loading="lazy" decoding="async">
+            <span>Cancha Yecilu</span>
+          </li>
+          <li>
+            <img src="./img/sede-el-bosque.webp" alt="Cancha techada de la sede El Bosque" width="1190" height="672" loading="lazy" decoding="async">
+            <span>Cancha El Bosque</span>
+          </li>
+        </ul>
+        <div class="equipo-control" hidden>
+          <button type="button" data-paso="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button type="button" data-paso="1" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
+      </div>
+      <div class="equipo-texto">
+        <h2 id="propuesta-title">EL JUEGO NOS HACE EQUIPO</h2>
+        <p>Entrenamiento, partidos los sábados y torneos locales.</p>
+        <div class="equipo-portal">
+          <div>
+            <h3>Portal del Jugador</h3>
+            <p>Su racha, sus entrenamientos y su avance, listos para presumir.</p>
+            <a class="button" href="./portal/">Entrar al portal</a>
+          </div>
+          <img class="equipo-celular" src="./img/portal-carta-ejemplo.webp" alt="Carta de ejemplo del portal, con datos de prueba: racha de 8 entrenamientos seguidos, 48 en el año y mejoras en salto y velocidad" width="612" height="1088" loading="lazy" decoding="async">
+        </div>
+      </div>
     </section>
 
     <section class="section stages-section" id="etapas" aria-labelledby="etapas-title">
@@ -621,11 +633,6 @@
 
       <div class="venues-foot-bar">
         <span class="venues-director">Dirección técnica: <strong>Edwin Iván Requejo Paredes</strong></span>
-        <nav class="venues-inline-links" aria-label="Accesos relacionados">
-          <a href="./inscripcion/">Pre-inscripción →</a>
-          <a href="./portal/">Portal de jugadores (DNI) →</a>
-          <a href="https://www.google.com/maps/search/?api=1&amp;query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&amp;query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-        </nav>
       </div>
     </section>
 
@@ -728,26 +735,23 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="trama" aria-hidden="true"></div>
-    <div class="footer-brand">
-      <picture>
-        <source type="image/webp" srcset="./img/escudo-ui.webp">
-        <img src="./img/escudo-ui.webp" alt="Escudo JR Stars" width="128" height="128" decoding="async">
-      </picture>
-      <div><strong>JR STARS</strong><span>Sangre de Campeón · Cajamarca</span></div>
+  <footer class="pie">
+    <p class="pie-lema" aria-label="Sangre de campeón"><span>SANGRE DE</span> <span>CAMPEÓN</span></p>
+    <div class="pie-contacto">
+      <a data-wa-location="footer" href="https://api.whatsapp.com/send?phone=51955515693&amp;text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-.9-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.2-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4zM12 21.9a9.9 9.9 0 0 1-5-1.3l-.4-.2-3.5.9.9-3.4-.2-.4A9.9 9.9 0 0 1 2 12a10 10 0 1 1 10 9.9zM12 0A12 12 0 0 0 1.5 17.9L0 24l6.3-1.6A12 12 0 1 0 12 0z"/></svg><span><strong>955 515 693</strong>Escríbenos</span></a>
+      <a href="https://www.google.com/maps/search/?api=1&amp;query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&amp;query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 10.300a2.800 2.800 0 1 1 0-5.600 2.800 2.800 0 0 1 0 5.600z"/></svg><span><strong>Cómo llegar</strong>Jr. Los Álamos 506, Urb. Amauta</span></a>
+      <a href="https://www.facebook.com/p/Academia-de-F%C3%BAtbol-JR-Stars-Cajamarca-100034777191797/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.600 22v-8.200h2.800l.5-3.400h-3.300V8.300c0-1 .4-1.800 1.900-1.800H17V3.500c-.4-.1-1.500-.2-2.700-.2-2.700 0-4.400 1.600-4.400 4.500v2.600H7v3.400h2.900V22z"/></svg><span><strong>Facebook</strong>Fotos y partidos</span></a>
     </div>
-    <div class="footer-links">
-      <a href="#uniformes">Uniformes</a>
-      <a href="https://www.facebook.com/p/Academia-de-F%C3%BAtbol-JR-Stars-Cajamarca-100034777191797/" target="_blank" rel="noopener noreferrer">Facebook</a>
-      <a href="./guia-academia-futbol-cajamarca/">Guía para familias</a>
-      <a href="./portal/">Portal de jugadores</a>
-      <a href="./inscripcion/">Pre-inscripción</a>
-      <a href="./admin/login">Intranet</a>
-      <button class="motion-toggle" type="button" data-motion-toggle>Pausar animaciones</button>
+    <div class="pie-base">
+      <img src="./img/escudo-ui.webp" alt="Escudo JR Stars" width="128" height="128" loading="lazy" decoding="async">
+      <nav aria-label="Enlaces del pie">
+        <a href="./portal/">Portal</a>
+        <a href="./inscripcion/">Pre-inscripción</a>
+        <a href="./guia-academia-futbol-cajamarca/">Guía para familias</a>
+        <a href="./admin/login">Intranet</a>
+      </nav>
+      <p>© <span id="current-year">2026</span> Academia de Fútbol JR Stars, Cajamarca. Imagen de portada ilustrativa, generada con IA (no alumno real). <button class="motion-toggle" type="button" data-motion-toggle>Pausar animaciones</button></p>
     </div>
-    <address>Academia de Fútbol JR Stars · <a href="https://www.google.com/maps/search/?api=1&amp;query=Academia%20de%20Futbol%20JR%20Stars%20Cajamarca&amp;query_place_id=ChIJ588XoHBbspERmZEjeYv1WYU" target="_blank" rel="noopener noreferrer">Jirón Los Álamos 506, Urb. Amauta, Cajamarca, Perú</a> · <a href="tel:+51955515693">+51&nbsp;955&nbsp;515&nbsp;693</a></address>
-    <p>© <span id="current-year">2026</span> Academia de Fútbol JR Stars. · Imagen de portada ilustrativa, generada con IA (no alumno real).</p>
   </footer>
 
   <a class="mobile-whatsapp" data-wa-location="mobile-sticky" href="https://api.whatsapp.com/send?phone=51955515693&text=Hola%2C%20quiero%20consultar%20grupo%2C%20sede%20y%20horario%20en%20JR%20Stars%20para%20mi%20hijo%2Fa." target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp" tabindex="-1" aria-hidden="true">
@@ -891,6 +895,6 @@
     }
   </script>
   <script src="./js/jota-landing.js?v=20261229a" defer></script>
-  <script src="./js/landing-motion.js?v=20261229b" defer></script>
+  <script src="./js/landing-motion.js?v=20261229c" defer></script>
 </body>
 </html>

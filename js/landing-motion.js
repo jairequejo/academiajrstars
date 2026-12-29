@@ -12,7 +12,7 @@
       entry.target.classList.add('is-revealed');
       observer.unobserve(entry.target);
     }), { threshold: 0.1 });
-    $$('.section h2, .portal-callout, .cancha, .schedule-picker, .step-card, .penal, .faq-list details').forEach((element, index) => {
+    $$('.section h2, .equipo-portal, .cancha, .schedule-picker, .step-card, .penal, .faq-list details').forEach((element, index) => {
       if (element.matches('h2')) {
         // El recorte va dentro: un título recortado por sí mismo nunca se detecta como visible.
         const line = document.createElement('span');
@@ -33,7 +33,31 @@
       entries.forEach(({ target, isIntersecting }) => aLaVista[isIntersecting ? 'add' : 'delete'](target));
       flotante.classList.toggle('se-aparta', aLaVista.size > 0);
     });
-    $$('.hero-actions, .picker-action-bar, .kits-panel, .visit-actions').forEach(bloque => vigia.observe(bloque));
+    $$('.hero-actions, .picker-action-bar, .kits-panel, .visit-actions, .pie').forEach(bloque => vigia.observe(bloque));
+  }
+
+  /* Fotos del equipo: se deslizan con el dedo, con las flechas o solas */
+  const tira = $('.equipo-tira');
+  if (tira) {
+    const control = $('.equipo-control');
+    const total = tira.children.length;
+    let pase = 0;
+    const actual = () => Math.round(tira.scrollLeft / tira.clientWidth);
+    const mover = paso => tira.scrollTo({ left: ((actual() + paso + total) % total) * tira.clientWidth, behavior: motion() ? 'smooth' : 'auto' });
+    const parar = () => { window.clearInterval(pase); pase = 0; };
+    control.hidden = false;
+    $$('button', control).forEach(boton => boton.addEventListener('click', () => { parar(); mover(Number(boton.dataset.paso)); }));
+    // En cuanto alguien toca las fotos, dejan de avanzar solas.
+    ['pointerdown', 'wheel', 'keydown', 'focusin'].forEach(tipo => tira.addEventListener(tipo, parar, { passive: true }));
+    if ('IntersectionObserver' in window) {
+      let visto = false;
+      new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) { parar(); return; }
+        if (visto || !motion()) return;
+        visto = true;
+        pase = window.setInterval(() => { if (motion()) mover(1); }, 5000);
+      }, { threshold: 0.4 }).observe(tira);
+    }
   }
 
   /* Etapas: el balón avanza de zona en zona */
@@ -104,8 +128,8 @@
         text.style.fontSize = `${Math.min(88, 560 / Math.max(name.length, 1))}px`;
       });
       $$('.kit-numero', kits).forEach(text => { text.textContent = number; });
-      // Un solo dígito se repite a cada lado para que la camiseta no lo tape.
-      const giant = number.length === 1 ? `${number}  ${number}` : number;
+      const giant = number;
+      bigNumber.classList.toggle('es-solo', number.length === 1);
       if (bigNumber.textContent !== giant) {
         bigNumber.textContent = giant;
         bigNumber.classList.remove('cambia');
