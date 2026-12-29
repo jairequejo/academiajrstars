@@ -26,6 +26,7 @@
       if (savedScale === 'large' || savedScale === 'xlarge' || savedScale === 'normal') {
         document.documentElement.dataset.fontScale = savedScale;
       }
+      if (localStorage.getItem('jr_admin_menu_oculto') === '1') document.documentElement.classList.add('menu-oculto');
     } catch (e) {}
   </script>
   <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
@@ -35,13 +36,13 @@
   <link rel="stylesheet" href="../css/tailwind.css">
   <link rel="stylesheet" href="../css/admin-ux.css?v=20261229a">
   <link rel="stylesheet" href="../css/jr-motion.css?v=20261229a">
-  <link rel="stylesheet" href="../css/admin-sport.css?v=20261230a">
+  <link rel="stylesheet" href="../css/admin-sport.css?v=20261230b">
   <script src="../js/jr-motion.js?v=20261229a"></script>
 </head>
 
 <body data-admin-page="stats">
   <div class="topbar">
-    <button class="hamburger-btn" id="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Abrir menú">
+    <button class="hamburger-btn" id="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Ocultar o mostrar el menú" aria-controls="sidebar">
       <span></span><span></span><span></span>
     </button>
     <a href="../" class="topbar-brand">
@@ -292,6 +293,7 @@
               <p id="lista-cuenta" role="status"></p>
             </div>
             <div class="lista-mover">
+              <button type="button" id="lista-sinclase" hidden>No hubo clases</button>
               <button type="button" id="lista-hoy" hidden>Ir a hoy</button>
               <button type="button" id="lista-anterior" aria-label="Ver días anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
               <label class="lista-otra"><span>Elegir fecha</span><input type="date" id="lista-fecha"></label>
@@ -304,11 +306,18 @@
             <div class="lista-chips" id="lista-vistas" role="group" aria-label="Mostrar"></div>
             <button type="button" class="btn btn-outline" id="lista-todos" hidden></button>
           </div>
+          <div id="lista-aviso"></div>
           <div id="lista-alumnos" class="lista-alumnos"><div class="esq">Cargando…</div></div>
           <div class="lista-pie">
             <p><i class="casilla-ej si"></i> Vino <i class="casilla-ej falto"></i> Faltó <i class="casilla-ej"></i> Sin marcar</p>
             <label class="lista-otros"><input type="checkbox" id="lista-otros"> Mostrar a todos los alumnos</label>
           </div>
+          <div class="lista-guardar" id="lista-guardar" role="region" aria-label="Asistencias sin guardar" hidden>
+            <p id="lista-guardar-texto" role="status"></p>
+            <button type="button" id="lista-guardar-no">Cancelar</button>
+            <button type="button" id="lista-guardar-si">Guardar</button>
+          </div>
+          <dialog class="asis-dialogo" id="asistencia-dialogo"></dialog>
         </div>
 
         <div class="scanner-admin-wrap" id="asistencia-camara" hidden>
@@ -892,6 +901,7 @@
           <div class="legend-item">
             <div class="legend-dot dot-weekend"></div>No entrena
           </div>
+          <div class="legend-item"><strong>SC</strong> Sin clases</div>
           <div class="legend-item">
             <div class="legend-dot dot-today"></div>Hoy
           </div>
@@ -2432,7 +2442,7 @@
   <script src="../js/admin-excel.js?v=20261210a"></script>
   <script src="../js/lib/qrcode-generator-1.4.4.js"></script>
   <script src="../js/qr-local.js?v=20261218a"></script>
-  <script src="../js/admin.js?v=20261230a"></script>
+  <script src="../js/admin.js?v=20261230b"></script>
   <script src="../js/alumno-ficha.js?v=20261229a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261214f"></script>
@@ -2442,8 +2452,8 @@
   <script src="../js/admin-uniformes.js?v=20261229a"></script>
   <script src="../js/admin-preinscripciones.js?v=20261229a"></script>
   <script src="../js/admin-historial.js?v=20261229a"></script>
-  <script src="../js/admin-asistencia.js?v=20261230a"></script>
-  <script src="../js/pwa-actualizar.js?v=20261230a"></script>
+  <script src="../js/admin-asistencia.js?v=20261230b"></script>
+  <script src="../js/pwa-actualizar.js?v=20261230b"></script>
   <script src="../js/admin-ux.js?v=20261229c"></script>
 </body>
 

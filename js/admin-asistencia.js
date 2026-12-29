@@ -31,9 +31,11 @@
   let listo = false;
   let directo = false;
   const cargados = new Set();
-  const pendientes = new Map(); // «alumno|fecha» → 'marcar' | 'quitar'
-  const recienMarcados = new Set();
+  // Los toques quedan aquí, sin guardar, hasta confirmar. Siempre son del día elegido.
+  const borrador = new Map(); // alumno → 'marcar' | 'quitar'
   let guardando = false;
+  let sinClase = []; // días sin clases: { id, fecha, sede, motivo }
+  let sinClaseListo = false; // la tabla existe en la base
 
   // ── Fechas: siempre las de Perú ───────────────────────
   function fechaLima(valor) {
@@ -78,12 +80,15 @@
   }
 
   const entrena = (a, iso) => Boolean(a._dias) && a._dias.includes(diaSemana(iso));
-  const leToca = (a, iso) => !a._dias || entrena(a, iso);
+  const hayClases = iso => alumnos.some(a => entrena(a, iso));
+  const leToca = (a, iso) => a._dias ? entrena(a, iso) : hayClases(iso);
   const guardado = (a, iso) => marcas.has(`${a.id}|${iso}`);
   const vino = (a, iso = fecha) => {
-    const pendiente = pendientes.get(`${a.id}|${iso}`);
-    return pendiente ? pendiente === 'marcar' : guardado(a, iso);
+    const cambio = iso === fecha && borrador.get(String(a.id));
+    return cambio ? cambio === 'marcar' : guardado(a, iso);
   };
+  const mismaSede = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+  const suspendido = (sedeAlumno, iso) => sinClase.find(d => d.fecha === iso && (!d.sede || mismaSede(d.sede, sedeAlumno)));
   const enSede = a => !sede || String(a.sede || '').toLowerCase() === sede.toLowerCase();
 
   // ── Datos ─────────────────────────────────────────────
@@ -111,6 +116,18 @@
 
   async function refrescar(desde, hasta = desde) { guardarMarcas(await traerMarcas(desde, hasta), desde, hasta); }
 
+  async function cargarSinClase() {
+    const { data, error } = await window.supabaseClient.from('dias_sin_clase').select('id, fecha, sede, motivo');
+    if (error) {
+      // Sin la tabla, la lista sigue igual y la opción no se muestra.
+      if (['42P01', 'PGRST205'].includes(error.code)) sinClaseListo = false;
+      else console.warn('Días sin clases:', error);
+      return;
+    }
+    sinClase = data || [];
+    sinClaseListo = true;
+  }
+
   async function cargar() {
     const turno = ++carga;
     if (!listo) lista.innerHTML = '<div class="esq">Cargando…</div>';
@@ -121,7 +138,8 @@
         window.supabaseClient.from('students').select('*').eq('is_active', true).order('full_name'),
         window.supabaseClient.from('training_groups').select('id, code, day_pattern, starts_at, ends_at, sedes(nombre)'),
         traerMarcas(desde, hasta),
-        window.adminSedes?.load?.()
+        window.adminSedes?.load?.(),
+        cargarSinClase()
       ]);
       if (turno !== carga) return;
       if (alumnosRes.error) throw alumnosRes.error;
@@ -160,8 +178,14 @@
   function resumenDia(iso) {
     const grupo = alumnos.filter(delFiltro);
     const cuantos = grupo.filter(a => vino(a, iso)).length;
-    const total = grupo.filter(a => leToca(a, iso) || vino(a, iso)).length;
-    return { cuantos, total, sinLista: !cuantos && iso < hoy() && cargados.has(iso) && grupo.some(a => entrena(a, iso)) };
+    const conClase = grupo.filter(a => !suspendido(a.sede, iso));
+    const total = grupo.filter(a => vino(a, iso) || (leToca(a, iso) && !suspendido(a.sede, iso))).length;
+    const tocaban = grupo.filter(a => entrena(a, iso));
+    return {
+      cuantos, total,
+      suspendido: !cuantos && tocaban.length > 0 && tocaban.every(a => suspendido(a.sede, iso)),
+      sinLista: !cuantos && iso < hoy() && cargados.has(iso) && conClase.some(a => entrena(a, iso))
+    };
   }
 
   function delDia() { return alumnos.filter(a => enSede(a) && (otrosDias || leToca(a, fecha) || vino(a))); }
@@ -189,44 +213,65 @@
   }
 
   function casilla(a, iso, huboLista) {
-    const elegido = iso === fecha;
     const si = vino(a, iso);
-    const falto = !si && iso < hoy() && huboLista && entrena(a, iso) && iso >= a._desde;
-    const clase = si ? 'si' : falto ? 'falto' : leToca(a, iso) ? 'vacia' : 'libre';
-    const estado = si ? 'vino' : falto ? 'faltó' : 'sin marcar';
-    const cargando = !cargados.has(iso);
-    return `<button type="button" class="casilla ${clase}" data-alumno="${escapeAdminHtml(a.id)}" data-casilla="${iso}" aria-pressed="${si}" ${cargando ? 'disabled' : ''} ${pendientes.has(`${a.id}|${iso}`) ? 'aria-busy="true"' : ''} aria-label="${escapeAdminHtml(a.full_name || 'Alumno')}, ${nombreDia(iso)}: ${estado}">
-      <i>${si ? PALOMA : falto ? CRUZ : ''}</i>${elegido ? '<span>Vino</span>' : ''}</button>`;
+    const libreHoy = !si && suspendido(a.sede, iso);
+    const falto = !si && !libreHoy && iso < hoy() && huboLista && entrena(a, iso) && iso >= a._desde;
+    const clase = si ? 'si' : libreHoy ? 'suspendida' : falto ? 'falto' : leToca(a, iso) ? 'vacia' : 'libre';
+    const estado = si ? 'vino' : libreHoy ? 'sin clases' : falto ? 'faltó' : 'sin marcar';
+    const icono = `<i>${si ? PALOMA : falto ? CRUZ : ''}</i>`;
+    // Los otros días solo se miran: para corregirlos hay que entrar a ese día.
+    if (iso !== fecha) return `<span class="casilla ${clase}" role="img" aria-label="${nombreDia(iso)}: ${estado}">${icono}</span>`;
+    if (libreHoy) return '<span class="casilla suspendida">Sin clases</span>';
+    const cambio = borrador.has(String(a.id));
+    return `<button type="button" class="casilla ${clase}${cambio ? ' borrador' : ''}" data-alumno="${escapeAdminHtml(a.id)}" data-casilla="${iso}" aria-pressed="${si}" ${!cargados.has(iso) || guardando ? 'disabled' : ''} aria-label="${escapeAdminHtml(a.full_name || 'Alumno')}, ${nombreDia(iso)}: ${estado}${cambio ? ', sin guardar' : ''}">
+      ${icono}<span>Vino</span></button>`;
   }
 
   function cabecera(iso) {
-    const { cuantos, total, sinLista } = resumenDia(iso);
+    const { cuantos, total, sinLista, suspendido: sinClases } = resumenDia(iso);
     const nombre = iso === hoy() ? 'Hoy' : `${CORTOS[diaSemana(iso)]} ${Number(iso.slice(8))}`;
     return `<button type="button" class="${sinLista ? 'falta' : ''}" data-dia="${iso}" aria-pressed="${iso === fecha}" aria-label="Pasar lista de ${nombreDia(iso)}">
-      <strong>${nombre}</strong><small>${!cargados.has(iso) ? '…' : sinLista ? 'Sin lista' : `${cuantos} de ${total}`}</small></button>`;
+      <strong>${nombre}</strong><small>${!cargados.has(iso) ? '…' : sinClases ? 'Sin clases' : sinLista ? 'Sin lista' : `${cuantos} de ${total}`}</small></button>`;
   }
 
   function pintarResumen() {
     const { base, buscando } = visibles();
     const presentes = base.filter(a => vino(a)).length;
-    const faltan = base.length - presentes;
+    const conClase = base.filter(a => vino(a) || !suspendido(a.sede, fecha)).length;
+    const faltan = conClase - presentes;
     el('lista-titulo').textContent = fecha === hoy() ? `Hoy, ${nombreDia(fecha)}` : nombreDia(fecha).replace(/^./, l => l.toUpperCase());
-    el('lista-cuenta').innerHTML = `<b>${presentes}</b> de ${base.length} vinieron`;
+    el('lista-cuenta').innerHTML = `<b>${presentes}</b> de ${conClase} vinieron`;
     el('lista-vistas').innerHTML = chip('vista', 'todos', 'Todos', vista === 'todos') + chip('vista', 'faltan', 'Faltan', vista === 'faltan', ` <b>${faltan}</b>`);
     const todos = el('lista-todos');
     todos.hidden = buscando || faltan < 2;
-    todos.disabled = pendientes.size > 0;
-    todos.textContent = faltan === base.length ? 'Vinieron todos' : `Marcar a los ${faltan} que faltan`;
+    todos.disabled = guardando;
+    todos.textContent = !presentes ? 'Vinieron todos' : `Marcar a los ${faltan} que faltan`;
     el('lista-siguiente').disabled = fin >= hoy();
     el('lista-hoy').hidden = fecha === hoy() && fin === hoy();
     el('lista-fecha').max = hoy();
     el('lista-fecha').value = fecha;
     el('lista-otros').checked = otrosDias;
+
+    // Día sin clases
+    const avisos = sinClase.filter(d => d.fecha === fecha && (!d.sede || !sede || mismaSede(d.sede, sede)));
+    el('lista-sinclase').hidden = !sinClaseListo || avisos.some(d => !d.sede || sede) || !hayClases(fecha);
+    el('lista-aviso').innerHTML = avisos.map(d => `<div class="lista-aviso"><p><strong>No hubo clases${d.sede ? ` en ${escapeAdminHtml(aliasSede(d.sede))}` : ''}</strong> ${escapeAdminHtml(d.motivo)}. No cuenta como falta.</p>
+      <button type="button" data-hubo-clases="${escapeAdminHtml(d.id)}">Sí hubo clases</button></div>`).join('')
+      || (hayClases(fecha) ? '' : '<div class="lista-aviso"><p><strong>Este día no hay clases programadas.</strong></p></div>');
+
+    // Barra para confirmar
+    const barra = el('lista-guardar');
+    const nuevos = [...borrador.values()].filter(x => x === 'marcar').length;
+    const quitados = borrador.size - nuevos;
+    barra.hidden = !borrador.size;
+    el('lista-guardar-texto').innerHTML = `<strong>${[nuevos && `${nuevos} ${nuevos === 1 ? 'asistencia' : 'asistencias'}`, quitados && `${quitados} por quitar`].filter(Boolean).join(' · ')}</strong> <span>Sin guardar</span>`;
+    el('lista-guardar-si').textContent = guardando ? 'Guardando…' : 'Guardar';
+    barra.querySelectorAll('button').forEach(b => { b.disabled = guardando; });
   }
 
   function pintarTabla() {
     const { base, buscando } = visibles();
-    const filas = vista === 'faltan' ? base.filter(a => !vino(a)) : base;
+    const filas = vista === 'faltan' ? base.filter(a => (!vino(a) && !suspendido(a.sede, fecha)) || borrador.has(String(a.id))) : base;
     if (!filas.length) {
       const vacio = buscando ? ['Nadie con ese nombre', 'Revisa la escritura o busca por DNI.']
         : base.length ? ['¡Lista completa!', 'Todos están marcados.'] : ['Nadie entrena este día', 'Elige otro día o activa «Mostrar a todos los alumnos».'];
@@ -260,27 +305,29 @@
     else if (cabeza) lista.querySelector(`[data-dia="${cabeza}"]`)?.focus({ preventScroll: true });
   }
 
-  // Con cada toque solo cambian esas casillas: la tabla no parpadea ni pierde el lugar.
-  function pintarCambio(claves) {
-    const dia = claves[0].split('|')[1];
-    const conLista = resumenDia(dia).cuantos;
-    if (vista !== 'todos' || claves.length > 12 || conLista <= claves.length) { pintar(); return; }
-    claves.forEach(clave => {
-      const celda = lista.querySelector(`[data-celda="${CSS.escape(clave)}"]`);
-      const a = alumnos.find(x => `${x.id}|${dia}` === clave);
-      if (!celda || !a) return;
-      const foco = celda.contains(document.activeElement);
-      celda.innerHTML = casilla(a, dia, true);
-      if (foco) celda.firstElementChild.focus({ preventScroll: true });
-    });
-    const cabeza = lista.querySelector(`[data-cabeza="${dia}"]`);
-    if (cabeza) cabeza.innerHTML = cabecera(dia);
-    pintarFiltros();
+  // Con cada toque solo cambia esa casilla: la tabla no parpadea ni pierde el lugar.
+  function pintarCasilla(a) {
+    const celda = lista.querySelector(`[data-celda="${CSS.escape(`${a.id}|${fecha}`)}"]`);
+    if (!celda) { pintar(); return; }
+    const foco = celda.contains(document.activeElement);
+    celda.innerHTML = casilla(a, fecha, resumenDia(fecha).cuantos > 0);
+    if (foco) celda.firstElementChild.focus({ preventScroll: true });
+    const cabeza = lista.querySelector(`[data-cabeza="${fecha}"]`);
+    if (cabeza) cabeza.innerHTML = cabecera(fecha);
     pintarResumen();
   }
 
+  // ── Preguntas ─────────────────────────────────────────
+  function preguntar({ titulo, cuerpo, si, no = 'Cancelar', peligro = false }) {
+    const caja = el('asistencia-dialogo');
+    caja.innerHTML = `<form method="dialog"><h2>${escapeAdminHtml(titulo)}</h2><div class="asis-cuerpo">${cuerpo}</div>
+      <div class="asis-botones"><button value="no">${escapeAdminHtml(no)}</button><button value="si" class="${peligro ? 'peligro' : 'principal'}">${escapeAdminHtml(si)}</button></div></form>`;
+    caja.returnValue = '';
+    caja.showModal();
+    return new Promise(listo => caja.addEventListener('close', () => listo(caja.returnValue === 'si' ? new FormData(caja.querySelector('form')) : null), { once: true }));
+  }
+
   // ── Guardar ───────────────────────────────────────────
-  // La casilla cambia al instante y se guarda detrás; si falla, vuelve a como estaba.
   async function marcar(ids, dia) {
     await refrescar(dia); // Otro celular o el escáner pudo marcarlo antes.
     const nuevos = alumnos.filter(a => ids.includes(String(a.id)) && !guardado(a, dia));
@@ -293,7 +340,6 @@
       await refrescar(dia);
     }
     if (alumnos.some(a => ids.includes(String(a.id)) && !guardado(a, dia))) throw new Error('No quedó guardado');
-    nuevos.forEach(a => recienMarcados.add(`${a.id}|${dia}`));
   }
 
   async function quitar(alumnosIds, dia) {
@@ -306,48 +352,115 @@
     if (alumnosIds.some(id => marcas.has(`${id}|${dia}`))) throw new Error('No se quitó');
   }
 
-  // Un guardado a la vez: los toques rápidos se juntan y salen en la siguiente vuelta.
-  async function guardarPendientes() {
-    if (guardando) return;
+  const nombresDe = ids => {
+    const nombres = ids.map(id => alumnos.find(a => String(a.id) === id)?.full_name || 'Alumno');
+    return `<ul>${nombres.slice(0, 6).map(n => `<li>${escapeAdminHtml(n)}</li>`).join('')}${nombres.length > 6 ? `<li>y ${nombres.length - 6} más</li>` : ''}</ul>`;
+  };
+
+  // Devuelve true si no queda nada por guardar.
+  async function guardarBorrador() {
+    if (guardando || !borrador.size) return !borrador.size;
+    if (!navigator.onLine) { showToast('Sin internet. Conéctate para guardar.', 'error'); return false; }
+    const dia = fecha;
+    const nuevos = [...borrador].filter(([, x]) => x === 'marcar').map(([id]) => id);
+    const quitados = [...borrador].filter(([, x]) => x === 'quitar').map(([id]) => id);
+    const fuera = nuevos.filter(id => { const a = alumnos.find(x => String(x.id) === id); return a && !leToca(a, dia); }).length;
+    const alerta = !hayClases(dia) ? 'Este día no hay clases programadas.' : fuera ? `A ${fuera} no ${fuera === 1 ? 'le' : 'les'} toca entrenar este día.` : '';
+    const ok = await preguntar({
+      titulo: '¿Guardar asistencia?',
+      cuerpo: `<p class="asis-dia${dia === hoy() ? '' : ' pasado'}">${dia === hoy() ? 'Hoy, ' : ''}${nombreDia(dia)}</p>
+        ${alerta ? `<p class="asis-alerta">${alerta}</p>` : ''}
+        ${nuevos.length ? `<p><strong>${nuevos.length === 1 ? 'Vino 1 alumno' : `Vinieron ${nuevos.length} alumnos`}</strong></p>${nombresDe(nuevos)}` : ''}
+        ${quitados.length ? `<p><strong>Se quita la asistencia de ${quitados.length}</strong></p>${nombresDe(quitados)}` : ''}`,
+      si: 'Sí, guardar', no: 'Seguir marcando'
+    });
+    if (!ok) return false;
     guardando = true;
-    while (pendientes.size) {
-      const [primera, accion] = pendientes.entries().next().value;
-      const dia = primera.split('|')[1];
-      const claves = [...pendientes].filter(([clave, tipo]) => tipo === accion && clave.endsWith(`|${dia}`)).map(([clave]) => clave);
-      const ids = claves.map(clave => clave.split('|')[0]);
-      try {
-        await (accion === 'marcar' ? marcar : quitar)(ids, dia);
-        if (claves.length > 1 && accion === 'marcar') showToast(`${claves.length} asistencias guardadas`);
-      } catch (e) {
-        console.error('Asistencia:', e);
-        showToast('No se guardó. Inténtalo otra vez.', 'error');
-      }
-      claves.forEach(clave => pendientes.delete(clave));
-      pintarCambio(claves);
+    pintar();
+    try {
+      if (nuevos.length) { await marcar(nuevos, dia); nuevos.forEach(id => borrador.delete(id)); }
+      if (quitados.length) { await quitar(quitados, dia); quitados.forEach(id => borrador.delete(id)); }
+      showToast('Asistencia guardada');
+    } catch (e) {
+      console.error('Asistencia:', e);
+      showToast('No se guardó. Inténtalo otra vez.', 'error');
     }
     guardando = false;
+    pintar();
+    return !borrador.size;
   }
 
-  function pedir(ids, dia, accion) {
-    const claves = ids.map(id => `${id}|${dia}`).filter(clave => !pendientes.has(clave));
-    if (!claves.length) return;
-    if (!navigator.onLine) { showToast('Sin internet. Conéctate para guardar.', 'error'); return; }
-    claves.forEach(clave => pendientes.set(clave, accion));
-    pintarCambio(claves);
-    guardarPendientes();
+  // Antes de cambiar de día no se pierde ni se guarda nada sin preguntar.
+  async function resolverBorrador() {
+    if (guardando) return false;
+    if (!borrador.size) return true;
+    const descartar = await preguntar({ titulo: 'Tienes asistencias sin guardar', cuerpo: `<p>Son del ${nombreDia(fecha)}.</p>`, si: 'Descartarlas', no: 'Volver y guardar', peligro: true });
+    if (!descartar) return false;
+    borrador.clear();
+    return true;
   }
 
-  function tocar(id, dia) {
+  function tocar(id) {
     const a = alumnos.find(x => String(x.id) === id);
-    if (!a || pendientes.has(`${id}|${dia}`)) return;
-    if (!vino(a, dia)) { pedir([id], dia, 'marcar'); return; }
-    // Lo que acabas de marcar se corrige con otro toque; lo anterior pide confirmación.
-    if (recienMarcados.delete(`${id}|${dia}`) || confirm(`¿Quitar la asistencia de ${a.full_name}?\n\n${nombreDia(dia)}`)) pedir([id], dia, 'quitar');
+    if (!a || guardando) return;
+    if (borrador.has(id)) borrador.delete(id);
+    else borrador.set(id, guardado(a, fecha) ? 'quitar' : 'marcar');
+    pintarCasilla(a);
+  }
+
+  // ── Días sin clases ───────────────────────────────────
+  async function marcarSinClases() {
+    if (!await resolverBorrador()) return;
+    pintar();
+    const dia = fecha;
+    const sedes = [...new Set(alumnos.map(a => a.sede).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    const hay = alumnos.filter(a => guardado(a, dia)).length;
+    const opcion = (nombre, valor, texto, activa) => `<label><input type="radio" name="${nombre}" value="${escapeAdminHtml(valor)}" ${activa ? 'checked' : ''}><span>${escapeAdminHtml(texto)}</span></label>`;
+    const datos = await preguntar({
+      titulo: 'No hubo clases',
+      cuerpo: `<p class="asis-dia">${nombreDia(dia)}</p>
+        <fieldset><legend>¿Dónde?</legend>${opcion('sede', '', 'En todas las sedes', !sede)}${sedes.map(s => opcion('sede', s, aliasSede(s), mismaSede(s, sede))).join('')}</fieldset>
+        <fieldset><legend>¿Por qué?</legend>${['Feriado', 'Lluvia', 'Otro motivo'].map((m, i) => opcion('motivo', m, m, !i)).join('')}</fieldset>
+        ${hay ? `<label class="asis-quitar"><input type="checkbox" name="quitar" value="1"> Quitar también las asistencias marcadas ese día por error</label>` : ''}
+        <p>A ningún niño le contará como falta.</p>`,
+      si: 'Sí, no hubo clases'
+    });
+    if (!datos) return;
+    const donde = datos.get('sede') || null;
+    try {
+      if (datos.get('quitar')) {
+        await refrescar(dia);
+        const ids = alumnos.filter(a => guardado(a, dia) && (!donde || mismaSede(a.sede, donde))).map(a => String(a.id));
+        if (ids.length) {
+          const seguro = await preguntar({ titulo: `¿Quitar ${ids.length} ${ids.length === 1 ? 'asistencia' : 'asistencias'}?`, cuerpo: `<p class="asis-dia">${nombreDia(dia)}</p>${nombresDe(ids)}<p>Esto no se puede deshacer.</p>`, si: 'Sí, quitar', peligro: true });
+          if (!seguro) return;
+          await quitar(ids, dia);
+        }
+      }
+      const { error } = await window.supabaseClient.from('dias_sin_clase').insert({ fecha: dia, sede: donde, motivo: datos.get('motivo') });
+      if (error && error.code !== '23505') throw error; // 23505: ya estaba registrado
+      await cargarSinClase();
+      if (!sinClase.some(d => d.fecha === dia && (!d.sede || mismaSede(d.sede, donde)))) throw new Error('No quedó guardado');
+      showToast('Listo: ese día no cuenta como falta');
+    } catch (e) {
+      console.error('Día sin clases:', e);
+      showToast('No se guardó. Inténtalo otra vez.', 'error');
+    }
+    pintar();
+  }
+
+  async function siHuboClases(id) {
+    if (!await preguntar({ titulo: '¿Sí hubo clases?', cuerpo: `<p class="asis-dia">${nombreDia(fecha)}</p><p>Volverá a contar como un día normal.</p>`, si: 'Sí hubo clases' })) return;
+    const { error } = await window.supabaseClient.from('dias_sin_clase').delete().eq('id', id);
+    if (error) { console.error(error); showToast('No se guardó. Inténtalo otra vez.', 'error'); return; }
+    await cargarSinClase();
+    pintar();
   }
 
   // ── Moverse entre días ────────────────────────────────
   async function verDia(iso, nuevoFin = fin) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso > hoy()) { el('lista-fecha').value = fecha; showToast('Elige hoy o un día que ya pasó.', 'error'); return; }
+    if (iso !== fecha && !await resolverBorrador()) { el('lista-fecha').value = fecha; return; }
     fecha = iso;
     vista = 'todos';
     fin = nuevoFin > hoy() ? hoy() : nuevoFin;
@@ -360,8 +473,7 @@
     const pedido = fin;
     try {
       const filas = await traerMarcas(desde, pedido);
-      if (!pendientes.size) guardarMarcas(filas, desde, pedido);
-      else guardarMarcas(filas.filter(f => !cargados.has(fechaLima(f.created_at))), desde, pedido);
+      guardarMarcas(filas, desde, pedido);
       if (fin === pedido) pintar();
     } catch (e) {
       console.error(e);
@@ -370,11 +482,9 @@
   }
 
   function anteriores() {
-    const nuevoFin = sumarDias(diasVisibles()[0], -1);
-    fin = fecha = nuevoFin; // Para calcular qué días se ven desde ahí.
-    const conClase = diasVisibles().filter(iso => alumnos.some(a => entrena(a, iso)));
-    const ultimo = conClase.at(-1) || nuevoFin;
-    verDia(ultimo, ultimo);
+    let iso = sumarDias(diasVisibles()[0], -1);
+    for (let n = 0; n < 7 && !hayClases(iso); n++) iso = sumarDias(iso, -1);
+    verDia(iso, iso);
   }
 
   function siguientes() {
@@ -401,7 +511,11 @@
     const b = event.target.closest('button');
     if (!b) return;
     const d = b.dataset;
-    if (d.casilla) tocar(d.alumno, d.casilla);
+    if (d.casilla) tocar(d.alumno);
+    else if (d.huboClases) siHuboClases(d.huboClases);
+    else if (b.id === 'lista-sinclase') marcarSinClases();
+    else if (b.id === 'lista-guardar-si') guardarBorrador();
+    else if (b.id === 'lista-guardar-no') { borrador.clear(); pintar(); }
     else if (d.dia) verDia(d.dia);
     else if (d.asistenciaModo) modo(d.asistenciaModo === 'camara');
     else if ('listaReintentar' in d) { listo = false; cargar(); }
@@ -412,9 +526,11 @@
     else if (b.id === 'lista-siguiente') siguientes();
     else if (b.id === 'lista-hoy') verDia(hoy(), hoy());
     else if (b.id === 'lista-todos') {
-      const ids = visibles().base.filter(a => !vino(a)).map(a => String(a.id));
-      const donde = [sede && aliasSede(sede), horario].filter(Boolean).join(', ') || 'todas las sedes y horarios';
-      if (ids.length && confirm(`¿Marcar que vinieron ${ids.length} alumnos?\n\n${nombreDia(fecha)} · ${donde}`)) pedir(ids, fecha, 'marcar');
+      // Quedan en borrador: todavía hay que tocar «Guardar».
+      visibles().base.filter(a => !vino(a) && !suspendido(a.sede, fecha)).forEach(a => {
+        if (borrador.has(String(a.id))) borrador.delete(String(a.id)); else borrador.set(String(a.id), 'marcar');
+      });
+      pintar();
     }
   });
   el('lista-buscar').addEventListener('input', () => { if (listo) { pintarResumen(); pintarTabla(); } });
@@ -424,22 +540,29 @@
 
   // Al volver a la tablet se actualiza sola, y si cambió el día pasa a la lista de hoy.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !pagina.classList.contains('active') || el('asistencia-lista').hidden || pendientes.size) return;
-    if (diaAbierto !== hoy()) { fecha = fin = diaAbierto = hoy(); recienMarcados.clear(); }
+    if (document.visibilityState !== 'visible' || !pagina.classList.contains('active') || el('asistencia-lista').hidden || borrador.size || guardando) return;
+    if (diaAbierto !== hoy()) { fecha = fin = diaAbierto = hoy(); }
     cargar();
   });
 
+  addEventListener('beforeunload', event => { if (borrador.size || guardando) event.preventDefault(); });
+
+  // Para «Asistencia del mes».
+  window.adminSinClase = { cargar: cargarSinClase, es: (sedeAlumno, iso) => suspendido(sedeAlumno, iso)?.motivo || '' };
+
   window.adminAsistencia = {
     entrar() {
+      if (borrador.size) { modo(false); return; } // Se vuelve a lo que quedó sin guardar.
       // Entrar desde el menú siempre empieza en hoy, aunque el panel lleve días abierto.
       if (!directo) { fecha = fin = hoy(); vista = 'todos'; el('lista-buscar').value = ''; }
       directo = false;
       diaAbierto = hoy();
       modo(false);
     },
-    guardando: () => pendientes.size > 0,
+    guardando: () => guardando || borrador.size > 0,
     // Desde «Asistencia del mes»: abre la lista en ese día, con el alumno ya buscado.
-    abrir(iso, nombre = '') {
+    async abrir(iso, nombre = '') {
+      if (borrador.size) { goTo('scanner'); showToast('Primero guarda o cancela lo que marcaste.', 'error'); return; }
       directo = true;
       fecha = fin = iso;
       sede = horario = '';

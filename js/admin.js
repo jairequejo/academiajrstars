@@ -88,7 +88,19 @@ function syncAdminTopbarHeight() {
   }
 }
 
+// En tablet y computadora el menú se oculta para dar espacio, y se recuerda cómo quedó.
+function syncMenuOculto() {
+  document.getElementById('menu-toggle')?.setAttribute('aria-expanded', String(!document.documentElement.classList.contains('menu-oculto')));
+}
+syncMenuOculto();
+
 function toggleSidebar() {
+  if (window.matchMedia('(min-width: 701px)').matches) {
+    const oculto = document.documentElement.classList.toggle('menu-oculto');
+    try { localStorage.setItem('jr_admin_menu_oculto', oculto ? '1' : '0'); } catch {}
+    syncMenuOculto();
+    return;
+  }
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
   sidebar.classList.toggle('open');
@@ -2737,14 +2749,14 @@ function computeNotifSignature() {
   const dateKey = `${lima.year}-${String(lima.month).padStart(2, '0')}-${String(lima.day).padStart(2, '0')}`;
   const hoyIds = adminNotifState.hoy.map(s => s.id).join(',');
   const manIds = adminNotifState.manana.map(s => s.id).join(',');
-  return `${dateKey}|h:${hoyIds}|m:${manIds}|p:${adminNotifState.pendingPre}|a:${(adminNotifState.attendanceAlerts || []).map(a => a.id).join(',')}`;
+  return `${dateKey}|h:${hoyIds}|m:${manIds}|p:${adminNotifState.pendingPre}|a:${(adminNotifState.attendanceAlerts || []).map(a => a.id).join(',')}${window.pwaActualizar?.hayNueva() ? '|v' : ''}`;
 }
 
 function renderNotifBadge() {
   const btn = document.getElementById('topbar-notif-btn');
   const badge = document.getElementById('topbar-notif-badge');
   if (!btn || !badge) return;
-  const total = adminNotifState.hoy.length + adminNotifState.manana.length + (adminNotifState.pendingPre || 0) + (adminNotifState.attendanceAlerts || []).length;
+  const total = adminNotifState.hoy.length + adminNotifState.manana.length + (adminNotifState.pendingPre || 0) + (adminNotifState.attendanceAlerts || []).length + (window.pwaActualizar?.hayNueva() ? 1 : 0);
   adminNotifState.signature = computeNotifSignature();
   let seen = false;
   try {
@@ -2781,12 +2793,13 @@ function renderNotifBirthdayRow(student, badgeText, rowClass, showWa) {
 function renderNotifModalBody() {
   const container = document.getElementById('notif-modal-content');
   if (!container) return;
+  const nueva = window.pwaActualizar?.hayNueva() ? `<section class="notif-group"><h3 class="notif-group-title">Actualización</h3><article class="notif-item is-pending"><div class="notif-item-info"><strong>Hay una versión nueva de la app</strong></div><div class="notif-item-actions"><button type="button" class="btn" data-pwa-actualizar>Actualizar</button></div></article></section>` : '';
   if (!adminNotifState.loaded) {
-    container.innerHTML = '<div class="esq esq--mini">Cargando…</div>';
+    container.innerHTML = `${nueva}<div class="esq esq--mini">Cargando…</div>`;
     return;
   }
 
-  const sections = [];
+  const sections = nueva ? [nueva] : [];
   if (adminNotifState.attendanceError) sections.push('<p class="notif-empty">No se pudieron cargar los avisos de asistencia. Pulsa actualizar para reintentar.</p>');
   if (adminNotifState.attendanceAlerts?.length) {
     sections.push(`<section class="notif-group"><h3 class="notif-group-title">Asistencias con pago pendiente</h3>${adminNotifState.attendanceAlerts.map(a => `<article class="notif-item is-pending"><div class="notif-item-info"><strong>${escapeAdminHtml(a.full_name)}</strong><span class="notif-item-meta">Asistió el ${escapeAdminHtml(a.attendance_date)} · ${Number(a.overdue_days)} días desde el vencimiento${a.sede ? ` · ${escapeAdminHtml(a.sede)}` : ''}</span></div><div class="notif-item-actions"><button type="button" class="btn btn-outline" data-notif-student="${escapeAdminHtml(a.student_id)}">Ver ficha</button><button type="button" class="btn" data-attendance-reviewed="${escapeAdminHtml(a.id)}">Revisado</button></div></article>`).join('')}</section>`);
@@ -2962,7 +2975,13 @@ function initAdminNotificationsUi() {
     refreshBtn.disabled = false;
   });
 
+  addEventListener('pwa-nueva', () => { renderNotifBadge(); if (modal.open) renderNotifModalBody(); });
+
   content?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-pwa-actualizar]')) {
+      if (window.pwaActualizar?.actualizar() === false) { closeModal(); showToast('Primero guarda la asistencia.', 'error'); }
+      return;
+    }
     const reviewed = e.target.closest('[data-attendance-reviewed]');
     if (reviewed) {
       reviewed.disabled = true;
@@ -3110,7 +3129,8 @@ async function loadCalendario() {
 
     const [studRes, rangeRes] = await Promise.all([
       window.supabaseClient.from('students').select('id, full_name, first_names, last_names, dni, codigo_legacy, horario, turno, sede, created_at').eq('is_active', true).order('full_name'),
-      traerAsistenciasDelMes(first, last)
+      traerAsistenciasDelMes(first, last),
+      window.adminSinClase?.cargar()
     ]);
 
     if (studRes.error) throw studRes.error;
@@ -3185,7 +3205,7 @@ function renderCalendario() {
       if (new Date(calYear, calMonth, day) > today) return;
       if (schedule && !schedule.includes(dow)) return;
       if (dow === 6 && (!schedule || !schedule.includes(6))) return;
-      if (dateStr < calDesde(s) && !_calAttMap[`${s.id}_${dateStr}`]) return;
+      if ((dateStr < calDesde(s) || window.adminSinClase?.es(s.sede, dateStr)) && !_calAttMap[`${s.id}_${dateStr}`]) return;
       totalEsperadas++;
       if (dateStr === todayStr) esperadosHoy++;
       if (_calAttMap[`${s.id}_${dateStr}`]) {
@@ -3252,6 +3272,9 @@ function renderCalendario() {
 
       if (!isPresent && (isDomingo || (isSabado && (!schedule || !schedule.includes(6))))) {
         html += `<td><div class="day-cell day-weekend">—</div></td>`;
+      } else if (!isPresent && esDiaAlumno && window.adminSinClase?.es(s.sede, dateStr)) {
+        const motivo = escapeAdminHtml(window.adminSinClase.es(s.sede, dateStr));
+        html += `<td><div class="day-cell day-sinclase" role="img" aria-label="${dateStr}: sin clases, ${motivo}" title="Sin clases: ${motivo}">SC</div></td>`;
       } else if (!isPresent && (!esDiaAlumno || dateStr < calDesde(s))) {
         html += `<td><div class="day-cell day-weekend" style="opacity:.3">·</div></td>`;
       } else if (isFuture) {

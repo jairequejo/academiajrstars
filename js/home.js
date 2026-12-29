@@ -33,7 +33,8 @@ function getPortalPaymentState(validUntil,today=getPortalTodayISO()) {
  const limit=shiftPortalISO(value,15);
  return {estado_pago:value>=today?'al-dia':today<=limit?'en-plazo':'bloqueado',limite_plazo:limit};
 }
-function getPortalAttendanceSummary(records,horario,today=getPortalTodayISO()) {
+// sinClase: fechas en que la academia no tuvo clases; no cuentan como falta.
+function getPortalAttendanceSummary(records,horario,today=getPortalTodayISO(),sinClase=new Set()) {
  const dates=[...new Set((Array.isArray(records)?records:[]).map(row=>{
   const date=new Date(row.created_at);return Number.isFinite(date.getTime())?getPortalTodayISO(date):null;
  }).filter(date=>date&&date<=today))].sort().reverse();
@@ -42,7 +43,7 @@ function getPortalAttendanceSummary(records,horario,today=getPortalTodayISO()) {
   const present=new Set(dates),first=dates.at(-1)>shiftPortalISO(today,-365)?dates.at(-1):shiftPortalISO(today,-365);
   for(let day=today;day>=first;day=shiftPortalISO(day,-1)){
    if(!scheduled.includes(new Date(day+'T12:00:00Z').getUTCDay())&&!present.has(day))continue;
-   if(day===today&&!present.has(day))continue;
+   if((day===today||sinClase.has(day))&&!present.has(day))continue;
    if(!present.has(day))break;streak++;
   }
  }
@@ -242,12 +243,17 @@ async function buscar() {
         const demoMode = isDemoCode(dni_or_id);
         const demoEstado = demoEstadoPago(dni_or_id);
         let _portalLook = null;
+        let diasSinClase = [];
         let stErr = null;
         if (demoMode) {
             _portalLook = buildPortalDemoLookup(demoEstado);
         } else {
-            const resp = await window.supabaseClient
-                .rpc('portal_lookup', { p_query: dni_or_id });
+            const [resp, libres] = await Promise.all([
+                window.supabaseClient.rpc('portal_lookup', { p_query: dni_or_id }),
+                // Si esta lectura falla, la ficha se muestra igual.
+                Promise.resolve(window.supabaseClient.from('dias_sin_clase').select('fecha, sede')).catch(() => null)
+            ]);
+            diasSinClase = libres?.data || [];
             _portalLook = resp.data;
             stErr = resp.error;
         }
@@ -274,7 +280,9 @@ async function buscar() {
         const estado_pago=student.demo_estado_pago||payment.estado_pago;
         const debe=estado_pago==='bloqueado';
         const limitePlazoISO=payment.limite_plazo;
-        const attendanceSummary=getPortalAttendanceSummary(_portalLook?.attendance,student.horario,todayISO);
+        const sedeAlumno=String(student.sede||'').trim().toLowerCase();
+        const sinClase=new Set(diasSinClase.filter(d=>!d.sede||String(d.sede).trim().toLowerCase()===sedeAlumno).map(d=>d.fecha));
+        const attendanceSummary=getPortalAttendanceSummary(_portalLook?.attendance,student.horario,todayISO,sinClase);
         const racha=attendanceSummary.streak;
         const fechas_ord=attendanceSummary.dates.map(date=>new Date(date+'T12:00:00Z'));
 

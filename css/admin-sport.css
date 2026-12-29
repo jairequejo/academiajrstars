@@ -431,3 +431,67 @@ button.day-cell { padding: 0; border: 0; cursor: pointer; }
   .registro td.elegido { width: 128px; }
   .registro thead strong { white-space: nowrap; }
 }
+
+/* ---------- Asistencia: borrador, confirmación y días sin clases ---------- */
+span.casilla { cursor: default; }
+.registro td:not(.elegido) .casilla i { width: 30px; height: 30px; }
+.registro td:not(.elegido) .casilla.vacia i { border-width: 2px; border-color: color-mix(in srgb, var(--profundo) 30%, #FFFFFF); }
+.registro td:not(.elegido) .casilla.libre i { visibility: hidden; }
+.casilla.suspendida { font-size: .9rem; font-weight: 600; }
+.casilla.suspendida i { position: relative; border: 0; background: none; }
+.casilla.suspendida i::before { content: ''; width: 16px; height: 3px; border-radius: 2px !important; background: color-mix(in srgb, var(--profundo) 45%, #FFFFFF); }
+.elegido .casilla.suspendida { border-style: dashed; background: none; }
+.elegido .casilla.borrador { border: 3px dashed #F5A623; }
+.elegido .casilla.borrador.si { background: color-mix(in srgb, var(--green) 14%, #FFFFFF); color: var(--profundo); }
+.elegido .casilla.borrador.si i { background: var(--green); color: #FFFFFF; }
+.lista-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .8rem; padding: .8rem 1rem; border-radius: 16px !important; background: color-mix(in srgb, #F5A623 20%, #FFFFFF); color: var(--profundo); }
+.lista-aviso p { margin: 0; }
+.lista-aviso button { min-height: 48px; padding: 0 1rem; border: 2px solid var(--profundo); border-radius: 13px !important; background: #FFFFFF; color: var(--profundo); font: 700 1rem/1 var(--font-body); cursor: pointer; }
+.lista-guardar { position: fixed; z-index: 90; right: 24px; bottom: 20px; display: flex; align-items: center; gap: .6rem; width: min(600px, calc(100vw - 48px)); box-sizing: border-box; padding: .7rem .7rem .7rem 1.2rem; border-radius: 20px !important; background: var(--profundo); color: #FFFFFF; box-shadow: 0 12px 30px rgb(9 29 69 / .35); }
+.lista-guardar[hidden] { display: none; }
+#asistencia-lista:has(.lista-guardar:not([hidden])) { padding-bottom: 110px; }
+.lista-guardar p { flex: 1; margin: 0; }
+.lista-guardar strong { display: block; font-size: 1.15rem; }
+.lista-guardar span { font-size: .95rem; }
+.lista-guardar button, .asis-botones button { min-height: 54px; padding: 0 1.3rem; border: 2px solid transparent; border-radius: 14px !important; font: 700 1.05rem/1.1 var(--font-body); cursor: pointer; }
+#lista-guardar-no { border-color: #FFFFFF; background: none; color: #FFFFFF; }
+#lista-guardar-si { min-width: 150px; background: var(--green); color: #FFFFFF; }
+.asis-dialogo { width: min(480px, calc(100vw - 24px)); max-height: 92dvh; margin: auto; padding: 1.5rem; overflow: auto; border: 0; border-radius: 24px !important; background: #FFFFFF; color: var(--profundo); font: 500 1.05rem/1.4 var(--font-body); }
+.asis-dialogo::backdrop { background: rgb(9 29 69 / .6); }
+.asis-dialogo h2 { margin: 0 0 .6rem; color: inherit; font: 400 2.3rem/.95 var(--font-display); }
+.asis-dialogo p { margin: 0 0 .6rem; }
+.asis-dialogo ul { margin: 0 0 .9rem; padding-left: 1.2rem; }
+.asis-dia { display: inline-block; padding: .35rem .8rem; border-radius: 10px !important; background: color-mix(in srgb, var(--azul) 12%, #FFFFFF); font-weight: 700; }
+.asis-dia.pasado, .asis-alerta { padding: .35rem .8rem; border-radius: 10px !important; background: color-mix(in srgb, #F5A623 30%, #FFFFFF); font-weight: 700; }
+.asis-dialogo fieldset { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 1rem; padding: 0; border: 0; }
+.asis-dialogo legend { margin-bottom: .4rem; padding: 0; font-weight: 700; }
+.asis-dialogo fieldset label { position: relative; cursor: pointer; }
+.asis-dialogo fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.asis-dialogo fieldset span { display: grid; place-items: center; min-height: 48px; padding: 0 1rem; border: 2px solid color-mix(in srgb, var(--azul) 24%, #FFFFFF); border-radius: 13px !important; font-weight: 600; }
+.asis-dialogo fieldset input:checked + span { border-color: var(--profundo); background: var(--profundo); color: #FFFFFF; }
+.asis-quitar { display: flex; align-items: center; gap: .7rem; margin-bottom: .8rem; }
+.asis-quitar input { flex: none; width: 24px; height: 24px; accent-color: var(--azul); }
+.asis-botones { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+.asis-botones button { background: #FFFFFF; color: var(--profundo); border-color: color-mix(in srgb, var(--profundo) 45%, #FFFFFF); }
+.asis-botones .principal { border-color: transparent; background: var(--green); color: #FFFFFF; }
+.asis-botones .peligro { border-color: transparent; background: var(--rojo); color: #FFFFFF; }
+:is(.lista-guardar button, .asis-botones button, .lista-aviso button):focus-visible, .asis-dialogo fieldset input:focus-visible + span { outline: 3px solid #F5A623; outline-offset: 2px; }
+.day-sinclase { background: color-mix(in srgb, #F5A623 22%, #FFFFFF); color: var(--profundo); font: 700 .8rem/1 var(--font-body); }
+@media (max-width: 700px) {
+  .lista-guardar { right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); padding-left: .9rem; gap: .4rem; }
+  .lista-guardar button { padding: 0 .8rem; }
+  #lista-guardar-si { min-width: 0; }
+  .lista-guardar strong { font-size: 1rem; }
+  .lista-resumen { flex-wrap: wrap; }
+  #lista-sinclase { order: 5; }
+  .lista-mover { flex-wrap: wrap; justify-content: flex-end; max-width: 62%; }
+}
+
+/* ---------- Menú lateral que se oculta ---------- */
+@media (min-width: 701px) {
+  .topbar .hamburger-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 48px; height: 48px; margin-right: .8rem; padding: 0; background: none; border-color: #FFFFFF !important; border-radius: 13px !important; cursor: pointer; }
+  .topbar .hamburger-btn span { display: block; width: 20px; height: 2px; }
+  .topbar-brand { margin-right: auto; }
+  .menu-oculto .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .menu-oculto .sidebar { display: none; }
+}
