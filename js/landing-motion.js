@@ -66,7 +66,7 @@
     const nombres = $$('.panel-elegir button');
     let vista = 0;
     let turno = 0;
-    let elegido = false;
+    let visible = false;
     const ver = indice => {
       vista = indice;
       pantallas.forEach((pantalla, n) => {
@@ -75,16 +75,19 @@
       });
       nombres.forEach((nombre, n) => nombre.setAttribute('aria-pressed', String(n === indice)));
     };
-    const quieto = () => { window.clearInterval(turno); turno = 0; };
+    // Avanzan siempre: sin animaciones cambian de golpe, sin deslizarse.
+    const seguir = espera => {
+      window.clearTimeout(turno);
+      if (visible) turno = window.setTimeout(() => { ver((vista + 1) % pantallas.length); seguir(3600); }, espera);
+    };
     nombres[0].parentElement.hidden = false;
-    nombres.forEach((nombre, n) => nombre.addEventListener('click', () => { elegido = true; quieto(); ver(n); }));
+    nombres.forEach((nombre, n) => nombre.addEventListener('click', () => { ver(n); seguir(8000); }));
     ver(0);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([entry]) => {
-        quieto();
-        if (!entry.isIntersecting || elegido) return;
-        pantallas.forEach(pantalla => { pantalla.loading = 'eager'; });
-        turno = window.setInterval(() => { if (motion()) ver((vista + 1) % pantallas.length); }, 3600);
+        visible = entry.isIntersecting;
+        if (visible) pantallas.forEach(pantalla => { pantalla.loading = 'eager'; });
+        seguir(3600);
       }, { threshold: 0.4 }).observe(pantallas[0].parentElement);
     }
   }
