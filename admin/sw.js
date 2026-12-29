@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261229b';
+const ADMIN_VERSION = '20261229c';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -54,10 +54,10 @@ const ADMIN_SHELL = [
   '../js/admin-uniformes.js?v=20261229a',
   '../js/admin-preinscripciones.js?v=20261229a',
   '../js/admin-historial.js?v=20261229a',
-  '../js/admin-ux.js?v=20261229a',
+  '../js/admin-ux.js?v=20261229c',
   '../css/admin-ux.css?v=20261229a',
   '../css/jr-motion.css?v=20261229a',
-  '../css/admin-sport.css?v=20261229b',
+  '../css/admin-sport.css?v=20261229c',
   '../js/jr-motion.js?v=20261229a',
   '../img/jota-carga.webp',
   '../img/trama-jr.svg',

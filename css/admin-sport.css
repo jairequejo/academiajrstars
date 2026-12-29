@@ -221,3 +221,25 @@ body :is(.jr-select-trigger, .jr-select-menu, .jr-select-option), .page [class*=
 body .jr-select-trigger { min-height: 54px; font-size: 1.05rem; }
 /* El botón principal se separa de la trama roja */
 :is(.page-header, .cobranzas-hero, .uniform-hero, .config-hero) :is(#abrir-inscripcion, .uniform-new-button, #pre-copy-link-btn, .cobranzas-bulk-open) { box-shadow: 0 0 0 3px #FFFFFF !important; }
+
+/* Menú «Más» en celular: hoja inferior con botones grandes, cerca del pulgar y sin deslizar */
+.sidebar-sheet-title { display: none; }
+@media (max-width: 700px) {
+  .sidebar { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); align-content: start; gap: .6rem; inset: auto 0 0 0; width: 100%; height: auto; max-height: 92dvh; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); background: var(--profundo); border-radius: 26px 26px 0 0 !important; transform: translateY(105%); transition: visibility .2s; }
+  .sidebar.open { transform: none; }
+  [data-motion='on'] .sidebar { transition: transform .28s var(--salto), visibility .28s; }
+  .sidebar-close-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 0 .3rem; }
+  .sidebar-sheet-title { display: block; color: #FFFFFF; font: 400 2rem/1 var(--font-display); }
+  .sidebar-close-btn { display: grid; place-items: center; width: 52px; height: 52px; background: var(--azul); border-radius: 50% !important; font-size: 1.4rem; }
+  .sidebar-section, .sidebar-item.en-barra { display: none; }
+  .sidebar-item { position: relative; flex-direction: column; justify-content: center; gap: .45rem; width: 100%; min-height: 80px; margin: 0; padding: .6rem .3rem; background: var(--azul); border-radius: 18px !important; font-size: 1.08rem; line-height: 1.15; }
+  .sidebar-item.ultima-sola { grid-column: 1 / -1; }
+  .sidebar-item > span:nth-child(2) { flex: 0 0 auto; text-align: center; }
+  .sidebar-item .sidebar-icon { width: auto; font-size: 1.9rem; line-height: 1; }
+  .sidebar-item.active { background: var(--rojo); }
+  .sidebar-item.active::before { content: none; }
+  .sidebar-item .nav-badge { position: absolute; top: .5rem; right: .5rem; margin: 0; }
+  .sidebar-logout { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: .6rem; margin: 0; padding: 0; background: none; }
+  .sidebar-logout .sidebar-item { min-height: 68px; gap: .25rem; background: none; border: 2px solid var(--azul); font-size: .88rem; }
+  .sidebar-logout .sidebar-icon { font-size: 1.2rem; }
+}

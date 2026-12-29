@@ -175,6 +175,18 @@
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
+  // ── Menú «Más» en celular ─────────────────────────────
+  // Lo que ya está en la barra inferior no se repite en la hoja de opciones.
+  const barra = el('bottom-nav');
+  const marcarRepetidos = () => {
+    const items = [...document.querySelectorAll('#sidebar .sidebar-item[id^="nav-"]')];
+    items.forEach(item => item.classList.toggle('en-barra', Boolean(document.getElementById(item.id.replace('nav-', 'bnav-')))));
+    const visibles = items.filter(item => !item.classList.contains('en-barra'));
+    items.forEach(item => item.classList.toggle('ultima-sola', visibles.length % 2 === 1 && item === visibles.at(-1)));
+  };
+  new MutationObserver(marcarRepetidos).observe(barra, { childList: true });
+  marcarRepetidos();
+
   // ── Esqueletos ────────────────────────────────────────
   // Un 0 mientras carga parece un dato real: el número queda en silueta hasta que llega.
   const numeros = '.dash-kpi-value, #s-presentes, #s-ausentes, #s-total, .cobranza-metric strong, .cobranzas-tab-count, [id^="uniform-metric-"]';
