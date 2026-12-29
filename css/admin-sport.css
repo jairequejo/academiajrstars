@@ -171,3 +171,53 @@
 #page-uniformes .uniform-stage-tab { border: 0; border-bottom: 3px solid var(--profundo); background: none; }
 #page-uniformes .uniform-stage-tab.is-active { color: #FFFFFF; background: var(--profundo); }
 #page-uniformes .uniform-stage-tab.is-active strong { color: #FFFFFF; }
+
+/* Uso diario: formas suaves, toques grandes y botones separados.
+   La energía deportiva queda en el color, la trama, los títulos y Jota. */
+:root { --suave: 14px; }
+.main-content :is(.btn, .cobranzas-refresh, .cobranzas-bulk-open, .uniform-new-button, .uniform-refresh-button, .esq-reintentar),
+.topbar :is(.topbar-home-btn, .topbar-font-btn, .topbar-search-btn, .topbar-notif-btn),
+:is(dialog, .modal-box) :is(.btn, button:not([class*="chip"])),
+#page-uniformes button:not(.uniform-tab) { border-radius: var(--suave) !important; }
+body :is(.input-jr, .select-jr, .inicio-search, .admin-select-trigger),
+body :is(.main-content, dialog, .modal-box) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { border-radius: var(--suave) !important; }
+body :is(.input-jr, .select-jr) { min-height: 54px; font-size: 1.08rem !important; border: 2px solid color-mix(in srgb, var(--profundo) 45%, #FFFFFF) !important; }
+body :is(.input-jr, .select-jr):focus { border-color: var(--azul) !important; outline: 4px solid color-mix(in srgb, var(--azul) 28%, transparent) !important; outline-offset: 0; }
+.main-content .form-label { font-size: 1rem !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--profundo) !important; }
+.main-content .btn { min-height: 50px; }
+
+.page-header, .cobranzas-hero, .uniform-hero, .config-hero, .inicio-tablero { clip-path: none; border-radius: 22px !important; }
+.page-header, .cobranzas-hero, .uniform-hero, .config-hero { padding-right: 1.6rem !important; }
+.inicio-search { min-height: 66px; border-width: 2px; }
+.inicio-actions { gap: .8rem; background: none; }
+.inicio-action { min-height: 84px; background: var(--profundo); border-radius: 18px !important; }
+.inicio-action--primary { background: var(--rojo); clip-path: none; }
+.alumnos-estado-chips button, .cobranzas-tab, #page-uniformes .uniform-stage-tab { border-radius: var(--suave) !important; }
+#page-uniformes .uniform-stage-tab, .main-content .cobranza-metric { border: 0 !important; background: color-mix(in srgb, var(--azul) 8%, #FFFFFF); border-radius: var(--suave) !important; }
+#page-uniformes .uniform-stage-tab.is-active { background: var(--profundo); }
+.dash-sede-card { border-radius: 18px !important; }
+.config-device-note, .esq-num { border-radius: 10px !important; }
+.toast { border-radius: 18px !important; }
+
+.sidebar-item { width: calc(100% - 1.2rem); margin: 0 .6rem; padding-left: .8rem; border-radius: 12px !important; }
+.sidebar-item.active::before { inset: 0; clip-path: none; border-radius: 12px !important; }
+.bottom-nav-item.active, #bnav-cobranzas.has-pending.active, #bnav-cobranzas.is-clear.active { clip-path: none; border-radius: 14px !important; margin: 4px 3px; }
+
+/* La banda entra deslizándose; el recorte diagonal dejaría esquinas duras. */
+[data-motion='on'] .page.active :is(.page-header, .cobranzas-hero, .uniform-hero, .config-hero, .inicio-tablero) { animation: banda-suave .38s var(--salto); }
+[data-motion='on'] .sidebar-item.active::before { animation: banda-suave .25s var(--salto); }
+@keyframes banda-suave { from { transform: translateX(-28px); opacity: 0; } }
+@media (max-width: 700px) {
+  .page { padding-top: .8rem !important; }
+  .page-header, .cobranzas-hero, .uniform-hero, .config-hero, .inicio-tablero { margin-inline: 0 !important; border-radius: 18px !important; }
+  .page-header, .cobranzas-hero, .uniform-hero, .config-hero { padding-right: 1rem !important; }
+  .inicio-action { min-height: 76px; }
+}
+
+/* Buscadores y filtros con la misma forma suave */
+.main-content :is(.alumnos-search-box, .cobranzas-search, .search-input-group, .uniform-list-search, .uniform-search-box, .historial-search),
+body :is(.jr-select-trigger, .jr-select-menu, .jr-select-option), .page [class*="filter-toggle"], .cobranzas-filter-button { border-radius: var(--suave) !important; }
+.main-content :is(.alumnos-search-box, .cobranzas-search, .search-input-group, .uniform-list-search) input { border-radius: var(--suave) !important; }
+body .jr-select-trigger { min-height: 54px; font-size: 1.05rem; }
+/* El botón principal se separa de la trama roja */
+:is(.page-header, .cobranzas-hero, .uniform-hero, .config-hero) :is(#abrir-inscripcion, .uniform-new-button, #pre-copy-link-btn, .cobranzas-bulk-open) { box-shadow: 0 0 0 3px #FFFFFF !important; }
