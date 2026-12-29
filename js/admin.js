@@ -908,7 +908,7 @@ function renderAlumnos(data) {
       const est = getAlumnoEstado(a);
       const safeName = escapeAdminHtml(a.full_name || '');
       const safeDoc = a.dni ? `DNI: ${escapeAdminHtml(a.dni)}` : a.codigo_legacy ? `Código: ${escapeAdminHtml(a.codigo_legacy)}` : 'Sin DNI ni código';
-      const safeHorario = escapeAdminHtml(a.horario || 'Por asignar');
+      const safeHorario = escapeAdminHtml(horarioCorto(a.horario) || 'Por asignar');
       return `
       <div class="alumno-card">
         <div class="alumno-card-header">
@@ -943,7 +943,7 @@ function renderAlumnos(data) {
       const safeDoc = a.dni ? `DNI: ${escapeAdminHtml(a.dni)}` : a.codigo_legacy ? `Código: ${escapeAdminHtml(a.codigo_legacy)}` : 'Sin DNI ni código';
       const displaySede = window.adminSedes?.getAlias ? window.adminSedes.getAlias(a.sede) : a.sede;
       const sedeGrupo = [displaySede || 'Sin sede', a.grupo ? `Grupo ${a.grupo}` : null].filter(Boolean).map(escapeAdminHtml).join(' · ');
-      const safeHorario = escapeAdminHtml(a.horario || 'Por asignar');
+      const safeHorario = escapeAdminHtml(horarioCorto(a.horario) || 'Por asignar');
       return `
           <tr class="${est.row}">
             <td>
@@ -1791,7 +1791,7 @@ function renderListaPagos(lista) {
       a.dni ? `DNI ${a.dni}` : (a.codigo_legacy ? `Cód. ${a.codigo_legacy}` : 'Sin DNI'),
       displaySede || null,
       a.grupo ? `Grupo ${a.grupo}` : null,
-      a.horario || null,
+      horarioCorto(a.horario) || null,
     ].filter(Boolean).map(escapeAdminHtml).join(' · ');
 
     const parentName = escapeAdminHtml(a.parent_name || (phone ? 'Apoderado' : 'Apoderado no registrado'));
@@ -3058,6 +3058,10 @@ const CAL_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio
 const CAL_DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
 const CAL_SCHEDULE = { 'LMV': [1, 3, 5], 'LXS': [1, 3, 6], 'MJS': [2, 4, 6] };
 
+// LMV, LXS y MJS son códigos internos: en pantalla se leen los días.
+const HORARIO_CORTO = { LMV: 'Lu Mi Vi', LXS: 'Lu Mi Sá', MJS: 'Ma Ju Sá' };
+function horarioCorto(codigo) { return HORARIO_CORTO[String(codigo || '').trim().toUpperCase()] || codigo; }
+
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let _calStudents = [];
@@ -3105,7 +3109,7 @@ async function loadCalendario() {
     const last = `${calYear}-${mm}-${dd}T23:59:59.999-05:00`;
 
     const [studRes, rangeRes] = await Promise.all([
-      window.supabaseClient.from('students').select('id, full_name, first_names, last_names, dni, codigo_legacy, horario, turno, sede').eq('is_active', true).order('full_name'),
+      window.supabaseClient.from('students').select('id, full_name, first_names, last_names, dni, codigo_legacy, horario, turno, sede, created_at').eq('is_active', true).order('full_name'),
       traerAsistenciasDelMes(first, last)
     ]);
 
@@ -3140,6 +3144,13 @@ async function loadCalendario() {
 }
 
 
+// No se cuentan faltas de antes de que el alumno se inscribiera.
+function calDesde(s) {
+  if (!s.created_at) return '';
+  const p = getAdminLimaParts(new Date(s.created_at));
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+
 function renderCalendario() {
   const turnoFilter = document.getElementById('cal-filter-turno')?.value || '';
   const sedeFilter = document.getElementById('cal-filter-sede')?.value || '';
@@ -3165,7 +3176,7 @@ function renderCalendario() {
   }
 
   // Stats globales
-  let totalPresencias = 0, totalEsperadas = 0, presentHoy = 0;
+  let totalPresencias = 0, totalEsperadas = 0, presentHoy = 0, esperadosHoy = 0;
   students.forEach(s => {
     const schedule = CAL_SCHEDULE[s.horario] || null;
     days.forEach(({ day, dow }) => {
@@ -3174,7 +3185,9 @@ function renderCalendario() {
       if (new Date(calYear, calMonth, day) > today) return;
       if (schedule && !schedule.includes(dow)) return;
       if (dow === 6 && (!schedule || !schedule.includes(6))) return;
+      if (dateStr < calDesde(s) && !_calAttMap[`${s.id}_${dateStr}`]) return;
       totalEsperadas++;
+      if (dateStr === todayStr) esperadosHoy++;
       if (_calAttMap[`${s.id}_${dateStr}`]) {
         totalPresencias++;
         if (dateStr === todayStr) presentHoy++;
@@ -3188,7 +3201,7 @@ function renderCalendario() {
   const elPct = document.getElementById('cal-pct');
   if (elTotal) elTotal.textContent = students.length;
   if (elPresent) elPresent.textContent = presentHoy;
-  if (elAbsent) elAbsent.textContent = Math.max(0, students.length - presentHoy);
+  if (elAbsent) elAbsent.textContent = Math.max(0, esperadosHoy - presentHoy);
   if (elPct) elPct.textContent = totalEsperadas > 0
     ? `${Math.round((totalPresencias / totalEsperadas) * 100)}%` : '—';
 
@@ -3216,7 +3229,7 @@ function renderCalendario() {
     const schedule = CAL_SCHEDULE[s.horario] || null;
     let presentCount = 0, workdayCount = 0;
     const horarioBadge = s.horario
-      ? `<span style="font-size:.65rem;font-family:var(--font-cond);letter-spacing:.1em;color:var(--gold);margin-left:.4rem">${escapeAdminHtml(s.horario)}</span>`
+      ? `<span style="font-size:.65rem;font-family:var(--font-cond);letter-spacing:.1em;color:var(--gold);margin-left:.4rem">${escapeAdminHtml(horarioCorto(s.horario))}</span>`
       : '';
 
     html += `<tr>
@@ -3237,9 +3250,9 @@ function renderCalendario() {
         ? schedule.includes(dow)
         : (!isDomingo && !isSabado);
 
-      if (isDomingo || (isSabado && (!schedule || !schedule.includes(6)))) {
+      if (!isPresent && (isDomingo || (isSabado && (!schedule || !schedule.includes(6))))) {
         html += `<td><div class="day-cell day-weekend">—</div></td>`;
-      } else if (!esDiaAlumno) {
+      } else if (!isPresent && (!esDiaAlumno || dateStr < calDesde(s))) {
         html += `<td><div class="day-cell day-weekend" style="opacity:.3">·</div></td>`;
       } else if (isFuture) {
         html += `<td><div class="day-cell day-future">·</div></td>`;
@@ -3261,6 +3274,10 @@ function renderCalendario() {
 
   html += '</tbody></table>';
   container.innerHTML = html;
+  // En pantallas chicas se abre mostrando los últimos días, no el día 1.
+  const marco = container.parentElement;
+  const columnaHoy = container.querySelector('.today-h');
+  marco.scrollLeft = columnaHoy ? columnaHoy.offsetLeft + columnaHoy.offsetWidth * 2 - marco.clientWidth : 0;
 }
 
 document.getElementById('cal-table-container')?.addEventListener('click', event => {
@@ -3482,7 +3499,7 @@ async function cargarRanking() {
         .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
       const previous = horarioVal;
       horarioSelect.replaceChildren(new Option('Todos', ''));
-      horarios.forEach(horario => horarioSelect.add(new Option(horario, horario)));
+      horarios.forEach(horario => horarioSelect.add(new Option(horarioCorto(horario), horario)));
       horarioVal = horarios.includes(previous) ? previous : '';
       horarioSelect.value = horarioVal;
     }
@@ -3562,7 +3579,7 @@ async function cargarRanking() {
           </td>
           <td><strong>${escapeAdminHtml(row.full_name)}</strong></td>
           <td class="is-center"><span class="jr-cell-sub" style="color:#475569">${escapeAdminHtml(displaySede)}</span></td>
-          <td class="is-center"><span class="jr-pill jr-pill--neutral">${escapeAdminHtml(row.horario || '—')}</span></td>
+          <td class="is-center"><span class="jr-pill jr-pill--neutral">${escapeAdminHtml(horarioCorto(row.horario) || '—')}</span></td>
           <td class="is-center">
             ${hasMeasurement ? `<strong class="jr-cell-money">${row.valor} ${unit}</strong>` : '<span class="jr-cell-sub">Sin registro</span>'}
           </td>

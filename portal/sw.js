@@ -1,5 +1,5 @@
 // sw.js — Service Worker del Portal del Jugador (JR Stars)
-const PORTAL_VERSION = '20261229g';
+const PORTAL_VERSION = '20261230a';
 const CACHE_PREFIX = 'jr-portal-shell-';
 const PORTAL_CACHE = CACHE_PREFIX + PORTAL_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -19,7 +19,8 @@ const PORTAL_SHELL = [
   '../img/balon.svg',
   '../img/jota-accion.webp',
   '../js/home.js?v=20261229d',
-  '../js/portal-pwa.js?v=20261214a'
+  '../js/portal-pwa.js?v=20261230a',
+  '../js/pwa-actualizar.js?v=20261230a'
 ].map(assetUrl);
 
 function isCacheable(response) {
@@ -51,12 +52,17 @@ async function putIfCacheable(request, response) {
   }
 }
 
+// La página se pide saltando el caché de 10 minutos del servidor, para ver el cambio apenas se publica.
+function pedirFresco(request) {
+  return fetch(new Request(request, { cache: 'no-cache' }));
+}
+
 async function networkFirst(request) {
   if (self.navigator && self.navigator.onLine === false) {
     const cachedOffline = await caches.match(request);
     if (cachedOffline) return cachedOffline;
   }
-  const network = await withTimeout(fetch(request), NETWORK_TIMEOUT_MS);
+  const network = await withTimeout(pedirFresco(request), NETWORK_TIMEOUT_MS);
   if (network && isCacheable(network)) {
     await putIfCacheable(request, network);
     return network;
@@ -82,7 +88,7 @@ async function cacheFirst(request) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(PORTAL_CACHE)
-      .then((cache) => Promise.all(PORTAL_SHELL.map((url) => cache.add(url).catch(() => null))))
+      .then((cache) => Promise.all(PORTAL_SHELL.map((url) => cache.add(new Request(url, { cache: 'no-cache' })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });

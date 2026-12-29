@@ -12,7 +12,7 @@
 
   function registerPortalSw() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch((err) => {
       console.warn('No se pudo registrar el Service Worker del portal:', err?.message || err);
     });
   }

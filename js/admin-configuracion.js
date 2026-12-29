@@ -16,8 +16,8 @@ const ADMIN_NAV_CATALOG = {
     preinscripciones: { label: 'Solicitudes', shortLabel: 'Solicitudes', icon: 'clipboard' },
     cobranzas: { label: 'Cobros', shortLabel: 'Cobros', icon: 'cash' },
     batidos: { label: 'Caja y batidos', shortLabel: 'Caja', icon: 'wallet' },
-    calendario: { label: 'Asistencia del mes', shortLabel: 'Asistencia', icon: 'calendar' },
-    scanner: { label: 'Tomar asistencia', shortLabel: 'Lista', icon: 'clipboard' },
+    calendario: { label: 'Asistencia del mes', shortLabel: 'Del mes', icon: 'calendar' },
+    scanner: { label: 'Tomar asistencia', shortLabel: 'Asistencia', icon: 'lista' },
     rendimiento: { label: 'Talla y peso', shortLabel: 'Medidas', icon: 'ruler' },
     ranking: { label: 'Ranking', shortLabel: 'Ranking', icon: 'medal' },
     entrenadores: { label: 'Entrenadores', shortLabel: 'Equipo', icon: 'activity' },
@@ -70,7 +70,7 @@ function getAdminBottomNavSelection() {
 }
 
 function bottomNavIcon(icon) {
-    return `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261206b#${icon}"></use></svg>`;
+    return `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="${icon === 'lista' ? '../img/icono-lista.svg' : '../img/admin-icons.svg?v=20261206b'}#${icon}"></use></svg>`;
 }
 
 function renderAdminBottomNav() {

@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261229d';
+const ADMIN_VERSION = '20261230a';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -37,28 +37,30 @@ const ADMIN_SHELL = [
   '../css/inscripcion.css?v=20261217a',
   '../css/alumno-ficha.css?v=20261214a',
   '../js/supabaseClient.js',
-  '../js/admin-icons.js?v=20261214f',
+  '../js/admin-icons.js?v=20261230a',
   '../js/inscripcion-catalogo.js?v=20261210a',
   '../js/admin-sedes.js?v=20261210a',
   '../js/admin-select.js?v=20261210a',
   '../js/admin-excel.js?v=20261210a',
   '../js/lib/qrcode-generator-1.4.4.js',
   '../js/qr-local.js?v=20261218a',
-  '../js/admin.js?v=20261229b',
+  '../js/admin.js?v=20261230a',
   '../js/inscripcion.js?v=20261217a',
   '../js/inscripcion-foto.js?v=20261210a',
   '../js/inscripcion-boleta.js?v=20261214f',
   '../js/alumno-ficha.js?v=20261229a',
-  '../js/admin-configuracion.js?v=20261229b',
-  '../js/admin-cobranzas.js?v=20261229a',
+  '../js/admin-configuracion.js?v=20261230a',
+  '../js/admin-cobranzas.js?v=20261230a',
   '../js/admin-uniformes.js?v=20261229a',
   '../js/admin-preinscripciones.js?v=20261229a',
   '../js/admin-historial.js?v=20261229a',
-  '../js/admin-asistencia.js?v=20261229a',
+  '../js/admin-asistencia.js?v=20261230a',
+  '../js/pwa-actualizar.js?v=20261230a',
+  '../img/icono-lista.svg',
   '../js/admin-ux.js?v=20261229c',
   '../css/admin-ux.css?v=20261229a',
   '../css/jr-motion.css?v=20261229a',
-  '../css/admin-sport.css?v=20261229d',
+  '../css/admin-sport.css?v=20261230a',
   '../js/jr-motion.js?v=20261229a',
   '../img/jota-carga.webp',
   '../img/trama-jr.svg',
@@ -93,6 +95,11 @@ async function putIfCacheable(request, response) {
   }
 }
 
+// La página se pide saltando el caché de 10 minutos del servidor, para ver el cambio apenas se publica.
+function pedirFresco(request) {
+  return fetch(new Request(request, { cache: 'no-cache' }));
+}
+
 async function networkFirst(request) {
   const pathname = new URL(request.url).pathname;
   const isLoginRequest = pathname.endsWith('/login') || pathname.endsWith('/login.html');
@@ -105,7 +112,7 @@ async function networkFirst(request) {
       if (loginShell) return loginShell;
     }
   }
-  const network = await withTimeout(fetch(request), NETWORK_TIMEOUT_MS);
+  const network = await withTimeout(pedirFresco(request), NETWORK_TIMEOUT_MS);
   if (network && isCacheable(network)) {
     await putIfCacheable(request, network);
     return network;
@@ -136,7 +143,7 @@ async function cacheFirst(request) {
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(ADMIN_CACHE)
-      .then(cache => Promise.all(ADMIN_SHELL.map(url => cache.add(url).catch(() => null))))
+      .then(cache => Promise.all(ADMIN_SHELL.map(url => cache.add(new Request(url, { cache: 'no-cache' })).catch(() => null))))
       .then(() => self.skipWaiting())
   );
 });

@@ -171,7 +171,7 @@ async function registerAdminPwa() {
         return null;
     }
     try {
-        adminServiceWorkerRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        adminServiceWorkerRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
         updateCobranzasAlertsUi();
         return adminServiceWorkerRegistration;
     } catch (error) {
@@ -1155,7 +1155,7 @@ function renderPaidCobranzaRow({ student, payment, paidThisMonthAmount, isFromCu
         identificador,
         displaySede || null,
         student.grupo ? `Grupo ${student.grupo}` : null,
-        student.horario || null,
+        horarioCorto(student.horario) || null,
     ].filter(Boolean).join(' · ');
 
     const openDebts = cobranzasOpenDebtsByStudent.get(String(student.id)) || [];
@@ -1419,7 +1419,7 @@ function renderCobranzaRow(student, now) {
         identificador,
         displaySede || null,
         student.grupo ? `Grupo ${student.grupo}` : null,
-        student.horario || null,
+        horarioCorto(student.horario) || null,
     ].filter(Boolean).join(' · ');
     const creditos = Number(student.batido_credits ?? 0);
     const enMora = due.days < 0;
