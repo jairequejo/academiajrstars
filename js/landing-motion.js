@@ -12,7 +12,7 @@
       entry.target.classList.add('is-revealed');
       observer.unobserve(entry.target);
     }), { threshold: 0.1 });
-    $$('.section h2, .promise-list li, .portal-callout, .cancha, .schedule-picker, .step-card, .penal, .faq-list details').forEach((element, index) => {
+    $$('.section h2, .portal-callout, .cancha, .schedule-picker, .step-card, .penal, .faq-list details').forEach((element, index) => {
       if (element.matches('h2')) {
         // El recorte va dentro: un título recortado por sí mismo nunca se detecta como visible.
         const line = document.createElement('span');
@@ -23,6 +23,17 @@
       element.style.setProperty('--espera', `${(index % 4) * 70}ms`);
       observer.observe(element);
     });
+  }
+
+  /* El WhatsApp flotante se aparta cuando ya hay otro botón de contacto a la vista */
+  const flotante = $('.mobile-whatsapp');
+  if (flotante && 'IntersectionObserver' in window) {
+    const aLaVista = new Set();
+    const vigia = new IntersectionObserver(entries => {
+      entries.forEach(({ target, isIntersecting }) => aLaVista[isIntersecting ? 'add' : 'delete'](target));
+      flotante.classList.toggle('se-aparta', aLaVista.size > 0);
+    });
+    $$('.hero-actions, .picker-action-bar, .kits-panel, .visit-actions').forEach(bloque => vigia.observe(bloque));
   }
 
   /* Etapas: el balón avanza de zona en zona */

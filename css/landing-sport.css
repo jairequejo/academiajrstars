@@ -79,10 +79,6 @@
 .jota-ready .jota-visual canvas { display: block; }
 .jota-ready .jota-visual img { opacity: 0; }
 .jota-cancha .jota-visual { width: min(118%, 560px); aspect-ratio: 1; margin: 0 0 -1rem 4%; }
-.promise-list { margin: 2rem 0 0; padding: 0; list-style: none; }
-.promise-list li { display: grid; grid-template-columns: minmax(9.5rem, .7fr) 1fr; gap: .2rem 1.5rem; align-items: baseline; padding: 1.05rem 0; border-top: 3px solid var(--profundo); }
-.promise-list h3 { margin: 0; color: var(--profundo); font: 2rem/1 var(--display); }
-.promise-list p { margin: 0; }
 .portal-callout { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.1rem 2rem; padding: 1.5rem clamp(1.25rem, 3vw, 2.25rem); background: var(--profundo); color: #FFFFFF; clip-path: polygon(1.6rem 0, 100% 0, calc(100% - 1.6rem) 100%, 0 100%); }
 .portal-callout > div { flex: 1 1 26rem; padding-left: .8rem; }
 .portal-callout h3 { margin: 0 0 .3rem; font: 2.1rem/1 var(--display); }
@@ -271,7 +267,6 @@
   .faq-heading { position: static; }
   .jota-faq { display: none; }
   .promise-section { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
-  .promise-list li { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {
@@ -327,4 +322,57 @@
 @media (max-width: 760px) {
   .promise-section > .equipo-real, .promise-section > .equipo-real + .portal-callout { grid-column: 1; }
   .promise-section > .equipo-real { margin-inline: calc(var(--page-gutter) * -1); }
+}
+
+/* ── Horarios: la cancha de cada sede, translúcida, detrás ── */
+.schedule-picker { overflow: hidden; border-radius: 28px; }
+.venue-panel-body { --velo: color-mix(in srgb, var(--profundo) 66%, transparent); background: linear-gradient(var(--velo), var(--velo)), var(--foto) center / cover no-repeat; text-shadow: 0 1px 6px var(--profundo); }
+#venue-panel-bosque { --foto: url('../img/sede-el-bosque.webp'); }
+#venue-panel-yecilu { --foto: url('../img/sede-yecilu.webp'); background-position: center, center 38%; min-height: 420px; }
+.slot-chip { border-radius: 16px; text-shadow: none; }
+.picker-action-bar { background: var(--profundo); }
+
+/* ── Celular: tarjetas suaves con margen, sin cortes en diagonal ── */
+@media (max-width: 760px) {
+  .marcador { gap: .6rem; padding: 1rem var(--ancho) 0; }
+  .marcador div, .marcador div + div { padding: .95rem .5rem; border-radius: 20px; background: color-mix(in srgb, var(--azul) 8%, #FFFFFF); text-align: center; }
+  .promise-section { gap: .9rem; padding-top: 1.6rem; }
+  .promise-section > .promise-copy { display: contents; }
+  .promise-section h2 { z-index: 1; grid-area: 1 / 1; align-self: center; width: 54%; padding-left: 1.35rem; color: #FFFFFF; font-size: clamp(2.9rem, 14.5vw, 5rem); text-wrap: wrap; }
+  .promise-section h2 br { display: none; }
+  .promise-section > .jota-cancha { grid-area: 1 / 1; place-items: end; min-height: 250px; overflow: hidden; border-radius: 28px; }
+  .jota-cancha::before { inset: 0; clip-path: none; background: linear-gradient(90deg, var(--azul) 40%, transparent), url('../img/trama-jr.svg') right bottom / cover no-repeat, var(--azul); }
+  .jota-cancha .jota-visual { width: min(56%, 300px); margin: 0 -.6rem .3rem 0; }
+  .promise-section > .equipo-real { margin: 0; overflow: hidden; border-radius: 28px; }
+  .promise-section .section-intro { order: 1; margin: .4rem 0 0; }
+  .promise-section > .equipo-real + .portal-callout { order: 3; margin: 0; padding: 1.6rem 1.35rem 1.35rem; border-radius: 28px; }
+  .promise-section .button, .picker-action-bar .button, .hero-actions .button, .visit-actions .button { border-radius: 16px; min-height: 58px; }
+  .cancha { overflow: hidden; border-radius: 28px; }
+  .kits-elegir button, .kits-listo .kits-panel { border-radius: 22px; }
+  .kits-campos input, .kit-switch, .kits-panel .button { border-radius: 14px; }
+  .schedule-picker { margin-inline: 0; }
+  #venue-panel-yecilu { background-position: center, center 62%; }
+}
+
+.mobile-whatsapp.se-aparta { visibility: hidden; opacity: 0; pointer-events: none; }
+
+/* ── Propuesta en computadora: foto grande y dos tarjetas parejas ── */
+@media (min-width: 761px) {
+  .promise-section { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: 1.35fr 1fr; gap: 1.25rem; align-items: stretch; }
+  .promise-section > .equipo-real { grid-area: 1 / 1 / 3 / 2; overflow: hidden; border-radius: 28px; }
+  .equipo-real picture, .equipo-real img { display: block; height: 100%; }
+  .equipo-real img { object-fit: cover; }
+  .promise-section > .jota-cancha { grid-area: 1 / 2; place-items: end; min-height: 340px; overflow: hidden; border-radius: 28px; }
+  .jota-cancha::before { inset: 0; clip-path: none; background: linear-gradient(90deg, var(--azul) 40%, transparent), url('../img/trama-jr.svg') right bottom / cover no-repeat, var(--azul); }
+  .jota-cancha .jota-visual { width: min(52%, 330px); margin: 0 -.4rem .4rem 0; }
+  .promise-section > .promise-copy { z-index: 1; grid-area: 1 / 2; align-self: center; width: 58%; padding-left: clamp(1.4rem, 2.6vw, 2.5rem); color: #FFFFFF; pointer-events: none; }
+  .promise-section h2 { color: #FFFFFF; font-size: clamp(2.9rem, 5vw, 5rem); text-wrap: wrap; }
+  .promise-section h2 br { display: none; }
+  .promise-section > .equipo-real + .portal-callout { grid-area: 2 / 2; padding: clamp(1.4rem, 2.6vw, 2.5rem); gap: 1.1rem; justify-content: center; border-radius: 28px; }
+  .promise-section .portal-callout > div { padding: 0; }
+  .promise-section .portal-callout h3 { font-size: clamp(2.3rem, 3.6vw, 3.4rem); }
+  .promise-section .portal-callout .button { margin: 0; border-radius: 16px; }
+}
+@media (min-width: 761px) {
+  #venue-panel-yecilu { background: linear-gradient(90deg, var(--profundo) 38%, transparent 62%), linear-gradient(color-mix(in srgb, var(--profundo) 45%, transparent) 0 0), var(--foto) right 88% / 62% auto no-repeat, var(--profundo); }
 }

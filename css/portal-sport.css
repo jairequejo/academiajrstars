@@ -52,7 +52,7 @@ body.portal-player-view .portal-topbar-help { display: none; }
   .portal-search-card { padding: 1.9rem max(1.25rem, calc(50vw - 250px)) 1.6rem; border-radius: 34px 34px 0 0; box-shadow: none; }
   .portal-gate-info { background: #FFFFFF !important; padding-top: .5rem !important; }
   .portal-info-inner { max-width: 500px; margin-inline: auto; }
-  .portal-gate-info :is(h2, p, strong, summary, a, code) { color: #091D45 !important; }
+  .portal-gate-info :is(h2, h3, p, strong, summary, a, code) { color: #091D45 !important; }
   .portal-info-head h2 { font-size: 1.7rem; }
   .portal-info-faq details { background: color-mix(in srgb, #153A79 7%, #FFFFFF) !important; border: 0 !important; }
 }
@@ -187,3 +187,11 @@ body.portal-player-view .pc-accounts-card { margin-top: 1rem; padding: 1.5rem 1.
 .carta-compartir:not([hidden]) + .carta-guardar { background: color-mix(in srgb, #153A79 9%, #FFFFFF); color: #091D45; }
 .carta-guardar[aria-disabled] { opacity: .5; }
 [data-motion='on'] .carta-vista img { animation: portal-ficha .45s cubic-bezier(.2, .9, .25, 1); }
+
+/* La explicación queda plegada: quien la necesita, la abre. */
+.portal-info-faq { margin-top: 0; }
+.portal-info-head { max-width: none; margin: 0; text-align: left; }
+.portal-info-faq .portal-info-head h2 { margin: 0; font: inherit; letter-spacing: 0; text-transform: none; color: inherit; }
+.portal-info-faq .portal-info-head p { margin: 0; }
+.portal-info-head h3 { margin: 0; padding: .4rem 1.15rem .35rem; color: inherit; font: 700 1rem/1.35 'Inter', sans-serif; }
+@media (min-width: 1200px) { .portal-info-head h3 { color: #FFFFFF; } }
