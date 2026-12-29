@@ -1,3 +1,5 @@
+@font-face { font-family: 'Inter'; src: url('../fonts/inter-latin-var.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Bebas Neue'; src: url('../fonts/bebas-neue-latin.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
 /* ═══════════════════════════════════════════
    ENTRENADOR.CSS — Light Sport Panel | JR Stars
    Paleta: #ffffff / #111111 / #da1212 / #ffc107
@@ -1333,3 +1335,127 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     grid-template-columns: 1fr;
   }
 }
+
+/* Cancha: asistencia como acción principal; las mediciones son opcionales. */
+[hidden] { display: none !important; }
+body { background: #f5f5f5; color: #111; }
+.topbar { background: #090909; color: white; border: 0; border-bottom: 3px solid #e5191b; height: 76px; }
+.topbar-name, .coach-profile-copy strong { color: white; }
+.topbar-name span { color: #f52c32; }
+.topbar-logo-circle { background: transparent; border: 0; }
+.coach-profile-copy span { color: #bbb; }
+.coach-avatar { background: #e5191b; color: white; border-radius: 8px; }
+.coach-layout { max-width: 1080px; padding-top: 24px; }
+.coach-date-bar { grid-template-columns: 40px minmax(0,1fr) auto; box-shadow: none; border-radius: 8px; background: white; }
+.today-icon { font-size: 26px; text-align: center; color: #d3151a; }
+.today-lock { font-size: 11px; font-weight: 800; color: #555; padding: 6px 8px; background: #f3f3f3; border-radius: 4px; }
+.coach-date-kicker { font-size: 10px; color: #666; }
+.page-header { border: 0; padding-left: 0; margin: 24px 0; align-items: center; }
+.page-title { font-style: normal; font-size: clamp(36px,5vw,54px); line-height: 1; }
+.page-title span { color: #d3151a; }
+.page-subtitle { font-size: 13px; line-height: 1.6; color: #606066; margin-top: 10px; max-width: 530px; }
+.section-kicker { color: #b61116; font-size: 10px; letter-spacing: .14em; }
+.btn-refresh { min-width: auto; min-height: 44px; border-radius: 6px; background: white; font: 700 12px Inter,sans-serif; }
+.asistencia-stats { gap: 0; border: 1px solid #ddd; background: white; border-radius: 8px; margin-bottom: 18px; overflow: hidden; }
+.stat-pill { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 8px; border: 0; border-radius: 0; box-shadow: none; padding: 16px 8px; }
+.stat-pill + .stat-pill { border-left: 1px solid #e5e5e5; }
+.stat-pill-num { font: 700 28px Inter,sans-serif; }
+.stat-pill-num.red { color: #65656a; }
+.stat-pill-label { font-size: 11px; color: #606066; letter-spacing: 0; text-transform: none; }
+.attendance-tools { padding: 18px; border-radius: 8px; box-shadow: none; }
+.search-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.roster-search { display: flex; align-items: center; gap: 10px; background: #f6f6f6; border: 1px solid #d6d6d6; border-radius: 6px; padding: 0 12px; }
+.roster-search span { font-size: 24px; color: #555; }
+.roster-search input { background: transparent; border: 0; min-height: 48px; min-width: 0; width: 100%; outline: none; color: #111; font: 14px Inter,sans-serif; }
+.roster-search:focus-within { outline: 2px solid #153a79; outline-offset: 2px; }
+.asistencia-chips { display: flex; gap: 8px; margin: 14px 0; overflow-x: auto; padding: 0; }
+.chip { border-radius: 6px; min-height: 44px; min-width: 0; font: 700 12px Inter,sans-serif; padding: 10px 16px; background: white; color: #555; border: 1px solid #d5d5d5; }
+.chip.active { background: #111; color: white; border-color: #111; }
+.roster-filter-details { border-top: 1px solid #e5e5e5; padding-top: 4px; }
+.roster-filter-details summary, .coach-extras summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: 12px; font-weight: 700; color: #333; }
+#filter-summary { display: inline-block; font-weight: 500; color: #626268; font-size: 11px; margin-left: 8px; }
+.coach-filter-buttons fieldset { border: 0; padding: 8px 0; }
+.coach-filter-buttons legend { font-size: 11px; font-weight: 800; color: #666; }
+.coach-filter-buttons fieldset > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.text-action { border: 0; background: transparent; color: #a40e14; min-height: 44px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.roster-scope { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid #eee; padding-top: 8px; font-size: 11px; color: #666; }
+.scope-button { border: 1px solid #d3d3d3; background: white; color: #333; padding: 8px 12px; min-height: 44px; border-radius: 6px; font: 700 11px Inter,sans-serif; cursor: pointer; }
+.scope-button.is-day-active { background: #f2f5fa; border-color: #b9c8de; color: #153a79; }
+.coach-extras { margin: 4px 0 12px; }
+.coach-extras summary { color: #65656a; font-weight: 500; }
+.asistencia-grid { grid-template-columns: 1fr; gap: 8px; }
+.alumno-card { display: grid; grid-template-columns: 28px minmax(0,1fr) 116px; gap: 14px; border: 1px solid #dedede; border-left: 1px solid #dedede; border-radius: 8px; min-height: 96px; padding: 14px 18px; box-shadow: none; }
+.alumno-card.presente { border-color: #c9dfd4; background: #fcfffd; }
+.attendance-mark { color: #a0a0a5; font-size: 25px; text-align: center; }
+.presente .attendance-mark { color: #187447; }
+.student-history-link { display: block; width: 100%; text-align: left; border: 0; padding: 0; background: transparent; color: #161616; font: 700 14px/1.4 Inter,sans-serif; text-transform: none; cursor: pointer; }
+.student-history-link > span { display: block; font-size: 11px; font-weight: 500; color: #666; margin: 3px 0 5px; }
+.alumno-meta { font-size: 11px; color: #68686e; line-height: 1.4; }
+.payment-note { display: inline-block; font-size: 10px; color: #855b05; background: #fff8e7; border-radius: 4px; margin-top: 6px; padding: 3px 6px; }
+.att-action { width: 116px; min-width: 0; min-height: 52px; border-radius: 6px; color: white; background: #151515; border: 1px solid #151515; font-size: 13px; }
+.att-action:hover { background: #d3151a; border-color: #d3151a; }
+.att-action.is-present { color: #17663e; background: #eaf6ee; border-color: #c6e4d1; }
+.att-action small { display: block; font-size: 10px; margin-top: 3px; }
+.att-action:disabled { opacity: .5; cursor: wait; }
+.bio-action { min-height: 52px; border-radius: 6px; }
+.bottom-nav { border-radius: 8px; padding: 5px; max-width: 390px; box-shadow: 0 8px 30px #0003; }
+.bnav-btn { border-radius: 5px; min-height: 56px; }
+.bnav-btn.active { background: #d3151a; }
+.bnav-label { font-family: Inter,sans-serif; text-transform: none; font-size: 12px; }
+#bnav-asistencia { order: -1; }
+.attendance-history { width: min(520px,calc(100% - 24px)); max-height: 85dvh; border: 0; border-top: 5px solid #d3151a; border-radius: 8px; padding: 24px; margin: auto; overflow: auto; color: #111; background: white; }
+.attendance-history::backdrop { background: #0009; }
+.attendance-history header { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 20px; }
+.attendance-history h2 { font: 700 19px/1.3 Inter,sans-serif; margin-top: 8px; }
+.history-close { min-width: 44px; min-height: 44px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer; }
+.streak-summary { display: flex; align-items: center; gap: 12px; padding: 16px; background: #f7f4ed; border-radius: 6px; }
+.streak-summary strong { font: 700 36px Inter,sans-serif; color: #a40e14; }
+.streak-summary span { font-size: 13px; }
+.history-explainer { font-size: 11px; line-height: 1.6; color: #666; margin: 12px 0 20px; }
+.attendance-history h3 { font-size: 13px; }
+.session-history { list-style: none; margin-top: 8px; }
+.session-history li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; border-bottom: 1px solid #eee; font-size: 12px; }
+.session-history span { color: #666; }
+.session-history .history-present { color: #17663e; font-weight: 700; }
+button:focus-visible, summary:focus-visible { outline: 3px solid #153a79; outline-offset: 3px; }
+@media(max-width:600px) {
+ .coach-layout { padding: 14px 12px 112px; }
+ .coach-date-bar { margin-bottom: 16px; }
+ .page-header { gap: 12px; flex-wrap: nowrap; margin: 20px 0; }
+ .page-title { font-size: 38px; }
+ .page-subtitle { font-size: 12px; }
+ .btn-refresh { width: auto; font-size: 11px; padding: 10px; flex-shrink: 0; }
+ .stat-pill { padding: 12px 5px; gap: 4px; flex-direction: column; align-items: center; }
+ .stat-pill-num { font-size: 25px; }
+ .stat-pill-label { font-size: 10px; }
+ .attendance-tools { padding: 12px; }
+ .asistencia-chips { margin: 12px 0; gap: 6px; }
+ .asistencia-chips .chip { flex: 1; min-width: 0; padding: 8px; font-size: 11px; }
+ .alumno-card { grid-template-columns: 20px minmax(0,1fr) 84px; padding: 13px 10px; gap: 8px; }
+ .student-history-link { font-size: 12px; }
+ .student-history-link > span, .alumno-meta { font-size: 10px; }
+ .att-action { width: 84px; min-height: 54px; font-size: 12px; padding: 8px; }
+ .bottom-nav { width: calc(100% - 24px); bottom: max(12px,env(safe-area-inset-bottom)); }
+ #filter-summary { display: block; margin: 6px 0 0; }
+}
+
+@media(max-width:600px) { .coach-layout { margin-top:76px; } }
+
+dialog:not([open]) { display: none !important; }
+#modal-biometria { width:100%; height:100%; max-width:100%; max-height:100%; border:0; margin:0; }
+#modal-biometria::backdrop { background: #0008; }
+.coach-date-bar { padding: 8px 12px; }
+.attendance-tools { margin-bottom: 12px; }
+@media(max-width:600px) {
+ .coach-date-bar { min-height:52px; margin-bottom:12px; }
+ .page-header { margin:16px 0; }
+ .page-title { font-size:36px; }
+ .btn-refresh { min-height:44px; }
+ .asistencia-stats { margin-bottom:12px; }
+ .stat-pill { padding:10px 5px; }
+ .page-subtitle { margin-top:6px; }
+ .attendance-tools { padding:12px; }
+}
+
+.undo-actions { display:flex; justify-content:flex-end; gap:8px; }
+.undo-actions .att-action { width:auto; }

@@ -42,6 +42,8 @@ const ADMIN_SHELL = [
   '../js/admin-sedes.js?v=20261210a',
   '../js/admin-select.js?v=20261210a',
   '../js/admin-excel.js?v=20261210a',
+  '../js/lib/qrcode-generator-1.4.4.js',
+  '../js/qr-local.js?v=20261218a',
   '../js/admin.js?v=20261228a',
   '../js/inscripcion.js?v=20261217a',
   '../js/inscripcion-foto.js?v=20261210a',

@@ -18,6 +18,43 @@ function extractPortalCredential(value) {
     return raw.trim();
 }
 
+
+// Dates for attendance/payment always use the academy calendar in Lima.
+function getPortalTodayISO(now = new Date()) {
+ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+}
+function shiftPortalISO(iso,days) {
+ const date=new Date(iso+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);
+}
+function getPortalPaymentState(validUntil,today=getPortalTodayISO()) {
+ const value=String(validUntil||'').slice(0,10);
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(value)?new Date(value+'T12:00:00Z'):null;
+ if(!date||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value) return {estado_pago:'en-plazo',limite_plazo:null};
+ const limit=shiftPortalISO(value,15);
+ return {estado_pago:value>=today?'al-dia':today<=limit?'en-plazo':'bloqueado',limite_plazo:limit};
+}
+function getPortalAttendanceSummary(records,horario,today=getPortalTodayISO()) {
+ const dates=[...new Set((Array.isArray(records)?records:[]).map(row=>{
+  const date=new Date(row.created_at);return Number.isFinite(date.getTime())?getPortalTodayISO(date):null;
+ }).filter(date=>date&&date<=today))].sort().reverse();
+ const scheduled={LMV:[1,3,5],LXS:[1,3,6],MJS:[2,4,6]}[String(horario||'').trim().toUpperCase()];let streak=0;
+ if(scheduled&&dates.length){
+  const present=new Set(dates),first=dates.at(-1)>shiftPortalISO(today,-365)?dates.at(-1):shiftPortalISO(today,-365);
+  for(let day=today;day>=first;day=shiftPortalISO(day,-1)){
+   if(!scheduled.includes(new Date(day+'T12:00:00Z').getUTCDay())&&!present.has(day))continue;
+   if(day===today&&!present.has(day))continue;
+   if(!present.has(day))break;streak++;
+  }
+ }
+ return {dates,streak,scheduleKnown:Boolean(scheduled)};
+}
+function setPortalLookupMessage(message){
+ const box=$('err');if(!box)return;let detail=$('portal-lookup-message');
+ if(!detail){detail=document.createElement('p');detail.id='portal-lookup-message';box.appendChild(detail);}
+ detail.textContent=message;box.classList.remove('hidden');
+}
+let portalLookupRequest=0;
+
 // ── MODO DEMO (sin Supabase) ─────────────────────────
 // Código de prueba que dibuja una ficha de EJEMPLO, marcada como DEMO.
 // No consulta ninguna tabla ni muestra datos de menores reales.
@@ -121,11 +158,11 @@ function leerSesion() {
     let raw = null;
     try { raw = localStorage.getItem('jrstars_portal_session'); } catch (e) { return null; }
     if (!raw) return null;
-    if (!raw.trim().startsWith('{')) return raw; // sesiones antiguas, solo el código
+    if (!raw.trim().startsWith('{')) { try { localStorage.removeItem('jrstars_portal_session'); } catch {} return null; }
     try {
         const data = JSON.parse(raw);
         if (!data || !data.code) return null;
-        if (Date.now() - Number(data.t || 0) > PORTAL_SESSION_DAYS * 86400000) {
+        if (!Number.isFinite(Number(data.t)) || Number(data.t) > Date.now() || Date.now() - Number(data.t || 0) > PORTAL_SESSION_DAYS * 86400000) {
             localStorage.removeItem('jrstars_portal_session');
             return null;
         }
@@ -138,7 +175,8 @@ function leerSesion() {
 document.addEventListener('DOMContentLoaded', () => {
     // Leer ?code= de la URL (viene de chip NFC)
     const urlParams = new URLSearchParams(window.location.search);
-    const nfcCode = urlParams.get('dni') || urlParams.get('code');
+    const nfcCode = window.portalEntryCredential || urlParams.get('dni') || urlParams.get('code');
+    delete window.portalEntryCredential;
     if (nfcCode) {
         window.history.replaceState({}, '', window.location.pathname);
         handleScanCode(nfcCode.trim());
@@ -178,12 +216,14 @@ async function buscar() {
     const errEl = $('err');
     const ldEl  = $('ld');
     if (!dniEl) return;
+    const request = ++portalLookupRequest;
 
     const dni_or_id = extractPortalCredential(dniEl.value);
     dniEl.value = dni_or_id;
     if (errEl) errEl.classList.add('hidden');
 
     if (dni_or_id.length < 8) {
+        setPortalLookupMessage('Ingresa un DNI de 8 dígitos o el código completo de la credencial.');
         dniEl.style.borderBottomColor = 'var(--red)';
         setTimeout(() => dniEl.style.borderBottomColor = '', 900);
         return;
@@ -208,6 +248,8 @@ async function buscar() {
             _portalLook = resp.data;
             stErr = resp.error;
         }
+        if (request !== portalLookupRequest) return;
+        if (stErr) throw stErr;
         marcarDemo(demoMode, demoEstado);
 
         const stData = (_portalLook && _portalLook.found) ? [_portalLook.student] : [];
@@ -216,91 +258,43 @@ async function buscar() {
             if (btn) btn.disabled = false;
             if (errEl) {
                 errEl.classList.remove('hidden');
-                // Si la función aún no existe en Supabase, lo decimos en pantalla.
-                if (stErr && /could not find the function|does not exist|PGRST202/i.test(`${stErr.code || ''} ${stErr.message || ''}`)) {
-                    if (!errEl.querySelector('#portal-rpc-hint')) {
-                        const hint = document.createElement('p');
-                        hint.id = 'portal-rpc-hint';
-                        hint.style.cssText = 'font:400 12px/1.45 Inter,system-ui,sans-serif;color:#9aa6c4';
-                        hint.textContent = 'Nota técnica: la función portal_lookup todavía no está aplicada en Supabase. Para probar la interfaz usa el código demo 00000000.';
-                        errEl.appendChild(hint);
-                    }
-                }
+                setPortalLookupMessage('No encontramos una ficha activa con ese DNI o código. Revisa el dato o contacta a la academia.');
                 errEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
             return;
         }
         
         const student = stData[0];
-        const sid = student.id;
-        
-        const hoy = new Date();
-        // Regla de pago vigente: la mensualidad se registra dentro de los primeros
-        // 15 días de cada mes. Hasta el día 15 se avisa "pago pendiente" sin bloquear;
-        // desde el día 16, si no hay pago registrado, la ficha se bloquea.
-        const diaDeHoy = hoy.getDate();
-        const limitePlazo = new Date(hoy.getFullYear(), hoy.getMonth(), 15, 23, 59, 59, 999);
-        let fecha_venc = null;
-        if (student.valid_until) {
-            const parts = student.valid_until.split('-');
-            fecha_venc = new Date(parts[0], parts[1] - 1, parts[2]);
-            fecha_venc.setHours(23, 59, 59, 999);
-        }
-        let estado_pago = (fecha_venc && fecha_venc >= hoy)
-            ? 'al-dia'
-            : (diaDeHoy <= 15 ? 'en-plazo' : 'bloqueado');
-        // Sólo para la vista de prueba: permite ver el mes en curso y el bloqueo.
-        if (student.demo_estado_pago) estado_pago = student.demo_estado_pago;
-        const debe = estado_pago === 'bloqueado';
-        // Fecha local (no UTC) para que el plazo no se corra al día siguiente.
-        const limitePlazoISO = `${limitePlazo.getFullYear()}-${String(limitePlazo.getMonth() + 1).padStart(2, '0')}-${String(limitePlazo.getDate()).padStart(2, '0')}`;
-        
-        const inicio_ciclo = new Date(hoy.getFullYear(), 0, 1);
-        
-        const attData = (_portalLook && _portalLook.attendance) ? _portalLook.attendance : [];
-            
-        let racha = 0;
-        let fechas_ord = [];
-        if (attData && attData.length > 0) {
-            const fechas_vistas = new Set();
-            for (const r of attData) {
-                const date = new Date(r.created_at);
-                const localDateStr = date.toLocaleDateString();
-                if (!fechas_vistas.has(localDateStr)) {
-                    fechas_vistas.add(localDateStr);
-                    fechas_ord.push(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
-                }
-            }
-            if (fechas_ord.length > 0) {
-                racha = 1;
-                for (let i = 1; i < fechas_ord.length; i++) {
-                    const diff = (fechas_ord[i - 1] - fechas_ord[i]) / (1000 * 60 * 60 * 24);
-                    if (diff <= 4) racha++;
-                    else break;
-                }
-            }
-        }
+        const todayISO=getPortalTodayISO();
+        const hoy=new Date(todayISO+'T12:00:00Z');
+        const payment=getPortalPaymentState(student.valid_until,todayISO);
+        const estado_pago=student.demo_estado_pago||payment.estado_pago;
+        const debe=estado_pago==='bloqueado';
+        const limitePlazoISO=payment.limite_plazo;
+        const attendanceSummary=getPortalAttendanceSummary(_portalLook?.attendance,student.horario,todayISO);
+        const racha=attendanceSummary.streak;
+        const fechas_ord=attendanceSummary.dates.map(date=>new Date(date+'T12:00:00Z'));
 
         const total_sesiones = fechas_ord.length;
         const sesiones_mes = fechas_ord.filter(fecha =>
-            fecha.getFullYear() === hoy.getFullYear() && fecha.getMonth() === hoy.getMonth()
+            fecha.getUTCFullYear() === hoy.getUTCFullYear() && fecha.getUTCMonth() === hoy.getUTCMonth()
         ).length;
         const ultima_sesion = fechas_ord.length
-            ? fechas_ord[0].toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }).replace('.', '')
+            ? fechas_ord[0].toLocaleDateString('es-PE', { day: '2-digit', month: 'short', timeZone:'UTC' }).replace('.', '')
             : '—';
 
         // Ritmo por mes: seis cubos con los días de asistencia realmente
         // registrados. Es el único gráfico del portal que sale de la asistencia
         // y no de una medición corporal.
         const meses = (() => {
-            const base = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+            const base = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1));
             const cubos = [];
             for (let i = 5; i >= 0; i--) {
-                const d0 = new Date(base.getFullYear(), base.getMonth() - i, 1);
-                cubos.push({ y: d0.getFullYear(), m: d0.getMonth(), n: 0 });
+                const d0 = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - i, 1));
+                cubos.push({ y: d0.getUTCFullYear(), m: d0.getUTCMonth(), n: 0 });
             }
             for (const f of fechas_ord) {
-                const c = cubos.find(x => x.y === f.getFullYear() && x.m === f.getMonth());
+                const c = cubos.find(x => x.y === f.getUTCFullYear() && x.m === f.getUTCMonth());
                 if (c) c.n += 1;
             }
             return cubos;
@@ -338,7 +332,8 @@ async function buscar() {
                 talla: r.talla != null ? Number.parseFloat(r.talla) : null,
                 peso: r.peso != null ? Number.parseFloat(r.peso) : null,
                 salto_cm: r.salto_cm != null ? Number.parseFloat(r.salto_cm) : null,
-                sprint_10m_seg: r.sprint_10m_seg != null ? Number.parseFloat(r.sprint_10m_seg) : null
+                sprint_10m_seg: r.sprint_10m_seg != null ? Number.parseFloat(r.sprint_10m_seg) : null,
+                sprint_20m_seg: r.tiempo_sprint != null ? Number.parseFloat(r.tiempo_sprint) : null
             }));
         }
         
@@ -357,6 +352,7 @@ async function buscar() {
             limite_plazo: limitePlazoISO,
             debe,
             racha,
+            racha_disponible: attendanceSummary.scheduleKnown,
             total_sesiones,
             sesiones_mes,
             ultima_sesion,
@@ -380,10 +376,11 @@ async function buscar() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
     } catch (e) {
-        console.error(e);
+        if (request !== portalLookupRequest) return;
+        console.error('No se pudo consultar el portal.');
         if (ldEl) ldEl.classList.add('hidden');
         if (btn) btn.disabled = false;
-        alert('Error de conexión. Verifica tu internet.');
+        setPortalLookupMessage('No pudimos consultar la ficha. Revisa tu conexión e inténtalo nuevamente.');
     }
 }
 
@@ -525,7 +522,14 @@ document.addEventListener('keydown', event => {
 });
 
 function volver() {
-    localStorage.removeItem('jrstars_portal_session');
+    portalLookupRequest++;
+    try { localStorage.removeItem('jrstars_portal_session'); } catch {}
+    closeMetricModal();
+    if($('card-wrap'))$('card-wrap').replaceChildren();
+    window._currentHistoryData=[];window._shareData=null;window._currentPlayerShareName='';
+    resetShareDownload();
+    $('ld')?.classList.add('hidden');
+    if($('btnC'))$('btnC').disabled=false;
     marcarDemo(false);
     cerrarNotif();
     window._portalNotifs = [];
@@ -694,7 +698,7 @@ function buildMetricSparkline(history, key, unit, label) {
     // Paleta de la academia: azul para la mejora, rojo para el retroceso.
     const trendColor = diff > 0 ? '#153a79' : diff < 0 ? '#c41315' : '#6b7488';
     // For sprint, lower is better — invert trend color
-    const isInverse = key === 'sprint_10m_seg';
+    const isInverse = key.startsWith('sprint_');
     const finalColor = isInverse ? (diff < 0 ? '#153a79' : diff > 0 ? '#c41315' : '#6b7488') : trendColor;
 
     // El cambio se muestra en la unidad que la familia entiende:
@@ -703,7 +707,8 @@ function buildMetricSparkline(history, key, unit, label) {
         talla: { factor: 100, unit: 'cm', decimals: 0 },
         peso: { factor: 1, unit: 'kg', decimals: 1 },
         salto_cm: { factor: 1, unit: 'cm', decimals: 1 },
-        sprint_10m_seg: { factor: 1, unit: 's', decimals: 2 }
+        sprint_10m_seg: { factor: 1, unit: 's', decimals: 2 },
+        sprint_20m_seg: { factor: 1, unit: 's', decimals: 2 }
     };
     const du = deltaUnits[key] || { factor: 1, unit: unit, decimals: 1 };
     const deltaText = (Math.abs(diff) * du.factor).toFixed(du.decimals);
@@ -777,7 +782,7 @@ function renderCard(d) {
         const b = partes.length > 1 ? partes[partes.length - 1][0] : (partes[0][1] || '');
         return (a + b).toUpperCase();
     })();
-    const season = new Date().getFullYear();
+    const season = Number(getPortalTodayISO().slice(0,4));
     const totalSessions = Number(d.total_sesiones) || 0;
     const monthSessions = Number(d.sesiones_mes) || 0;
     const streak = Number(d.racha) || 0;
@@ -799,7 +804,7 @@ function renderCard(d) {
         ? '<span class="epic-status is-locked">Acceso restringido</span>'
         : '<span class="epic-status">Jugador activo</span>';
     const streakTitle = streak >= 8 ? 'Muy constante' : streak >= 4 ? 'Buen ritmo' : streak > 0 ? 'Racha encendida' : 'Aún sin racha';
-    const streakCopy = streak > 0
+    const streakCopy = d.racha_disponible === false ? 'Confirma su horario con la academia para calcular la racha.' : streak > 0
         ? `Vino ${streak} ${streak === 1 ? 'entrenamiento seguido' : 'entrenamientos seguidos'}.`
         : 'Cuando venga al siguiente entrenamiento empieza su racha.';
     const lastBio = historyData[0] || {};
@@ -840,8 +845,7 @@ function renderCard(d) {
     const plazoText = (() => {
         const m = String(d.limite_plazo || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (m) return `${Number(m[3])} de ${MESES[Number(m[2]) - 1]}`;
-        const hoy = new Date();
-        return `15 de ${MESES[hoy.getMonth()]}`;
+        return 'por confirmar con administración';
     })();
 
     // Resumen "antes → ahora": se entiende sin leer un gráfico.
@@ -893,6 +897,7 @@ function renderCard(d) {
       <div class="pc-charts">
         ${buildMetricSparkline(historyData, 'salto_cm', 'cm', 'Salto')}
         ${buildMetricSparkline(historyData, 'sprint_10m_seg', 's', 'Sprint 10 m')}
+        ${buildMetricSparkline(historyData, 'sprint_20m_seg', 's', 'Sprint 20 m')}
       </div>` : `
       <div class="performance-empty">
         <span aria-hidden="true">+</span>
@@ -935,7 +940,7 @@ function renderCard(d) {
     const LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
     const mesesData = Array.isArray(d.meses) ? d.meses : [];
     const maxMes = Math.max(1, ...mesesData.map(m => Number(m.n) || 0));
-    const mesHoy = new Date().getMonth();
+    const mesHoy = Number(getPortalTodayISO().slice(5,7))-1;
     // Resumen hablado del gráfico: el dibujo solo no dice nada a un lector de pantalla.
     const ariaMeses = mesesData.length
         ? mesesData.map(m => `${LARGOS[m.m]}: ${m.n} ${m.n === 1 ? 'día' : 'días'}`).join('; ')
@@ -1005,7 +1010,7 @@ function renderCard(d) {
     if (adminPagoSub) {
         adminPagoSub.textContent = estadoPago === 'al-dia'
             ? (vencText ? `Cubierta hasta el ${vencText}.` : 'Según el registro de la academia.')
-            : `Plazo: ${plazoText}. Se registra dentro de los primeros 15 días del mes.`;
+            : `Plazo de regularización: ${plazoText}.`;
     }
 
     // La barra de escritorio oculta las secciones que no existen en esta vista.
@@ -1027,7 +1032,7 @@ function renderCard(d) {
             tone: 'warn',
             tag: 'Mensualidad',
             title: 'Mensualidad pendiente',
-            body: `Se registra dentro de los primeros 15 días del mes. Plazo: ${plazoText}.`
+            body: `Plazo de regularización: ${plazoText}.`
         });
     } else {
         notifs.push({
@@ -1094,7 +1099,7 @@ function renderCard(d) {
                 <div class="epic-lock-mark" aria-hidden="true">PENDIENTE</div>
                 <div class="epic-lock-icon" aria-hidden="true">!</div>
                 <h3>HISTORIAL EN PAUSA</h3>
-                <p>La evolución de <strong>${firstName}</strong> sigue guardada. La mensualidad se registra dentro de los primeros 15 días del mes y todavía figura pendiente${vencText ? ` (mes anterior cubierto hasta el ${escapePortalHtml(vencText)})` : ''}. Regularízala para volver a ver sus métricas e historial.</p>
+                <p>La evolución de <strong>${firstName}</strong> sigue guardada. La mensualidad figura pendiente y ya pasó el plazo de 15 días desde su vencimiento${vencText ? ` (mes anterior cubierto hasta el ${escapePortalHtml(vencText)})` : ''}. Regularízala para volver a ver sus métricas e historial.</p>
                 <button class="epic-pay" onclick="document.getElementById('modal-yape').classList.remove('hidden')">COORDINAR PAGO · YAPE / PLIN</button>
               </div>
             </section>
