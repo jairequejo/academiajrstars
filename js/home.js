@@ -713,9 +713,18 @@ function buildMetricSparkline(history, key, unit, label) {
     const du = deltaUnits[key] || { factor: 1, unit: unit, decimals: 1 };
     const deltaText = (Math.abs(diff) * du.factor).toFixed(du.decimals);
     const smallUnit = `<span style="text-transform:none">${du.unit}</span>`;
+    // En velocidad, menos segundos es mejor: se dice con palabras.
+    const trendText = isInverse && diff !== 0
+        ? `${deltaText} ${smallUnit} más ${diff < 0 ? 'rápido' : 'lento'}`
+        : `${trendArrow} ${deltaText} ${smallUnit}`;
     // Las métricas se muestran con la tipografía de titulares (Bebas), que no tiene
     // minúsculas: la unidad va en Inter para que se lea "m" y no "M".
     const realUnit = `<span class="pc-unit">${unit}</span>`;
+
+    const mesCorto = raw => {
+        const m = String(raw || '').match(/^(\d{4})-(\d{2})/);
+        return m ? `${['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Set', 'Oct', 'Nov', 'Dic'][Number(m[2]) - 1]} ${m[1]}` : String(raw || '');
+    };
 
     const gradId = `sg-${key}`;
     const colors = {
@@ -741,7 +750,7 @@ function buildMetricSparkline(history, key, unit, label) {
             <span class="ms-label">${metricIcon}${escapePortalHtml(label)}</span>
             <span class="ms-value">${escapePortalHtml(last[key])}${realUnit}</span>
           </span>
-          <span class="ms-trend" style="color:${finalColor};">${trendArrow} ${deltaText}${smallUnit}</span>
+          <span class="ms-trend" style="color:${finalColor};">${trendText}</span>
         </span>
         <svg viewBox="0 0 ${W} ${H}" class="ms-svg" role="img" aria-label="Evolución de ${escapePortalHtml(label.replace(/[^\p{L}\p{N}\s.]/gu, '').trim().toLowerCase())}">
           <defs>
@@ -759,9 +768,8 @@ function buildMetricSparkline(history, key, unit, label) {
           ).join('')}
         </svg>
         <span class="ms-foot">
-          <span>${escapePortalHtml(points[0].fecha || 'Inicio')}</span>
-          <span class="ms-minmax">MIN ${min}${realUnit} · MAX ${max}${realUnit}</span>
-          <span>${escapePortalHtml(last.fecha || 'Hoy')}</span>
+          <span>${escapePortalHtml(mesCorto(points[0].fecha) || 'Inicio')}</span>
+          <span>${escapePortalHtml(mesCorto(last.fecha) || 'Hoy')}</span>
         </span>
       </button>`;
 }
@@ -805,7 +813,7 @@ function renderCard(d) {
         : '<span class="epic-status">Jugador activo</span>';
     const streakTitle = streak >= 8 ? 'Muy constante' : streak >= 4 ? 'Buen ritmo' : streak > 0 ? 'Racha encendida' : 'Aún sin racha';
     const streakCopy = d.racha_disponible === false ? 'Confirma su horario con la academia para calcular la racha.' : streak > 0
-        ? `Vino ${streak} ${streak === 1 ? 'entrenamiento seguido' : 'entrenamientos seguidos'}.`
+        ? (streak === 1 ? 'Vino al último entrenamiento.' : `Vino a ${streak} entrenamientos seguidos.`)
         : 'Cuando venga al siguiente entrenamiento empieza su racha.';
     const lastBio = historyData[0] || {};
     const saltoCmLatest = Number.isFinite(lastBio.salto_cm) ? `${lastBio.salto_cm}cm` : '—';
@@ -817,10 +825,6 @@ function renderCard(d) {
         ? (/^sede\b/i.test(sedeTexto) ? sedeTexto : `Sede ${sedeTexto}`)
         : null;
     const horarioChip = d.training_group?.label || [d.turno, d.horario].map(v => (v ? String(v).trim() : '')).filter(Boolean).join(' · ') || null;
-    const metaChips = [d.category, sedeChip, d.grupo ? `Grupo ${d.grupo}` : null, horarioChip]
-      .filter(Boolean)
-      .map(i => `<li class="pc-chip">${escapePortalHtml(i)}</li>`)
-      .join('');
     const nameLengthClass = fullName.length > 30
       ? ' is-xlong'
       : fullName.length > 23
@@ -864,29 +868,14 @@ function renderCard(d) {
         if (valido(primerControl.sprint_10m_seg) !== null && valido(ultimoControl.sprint_10m_seg) !== null)
             cambios.push(['Sprint 10 m', `${primerControl.sprint_10m_seg}${u('s')} → ${ultimoControl.sprint_10m_seg}${u('s')}`]);
     }
-    const cambiosHtml = cambios.length
-        ? cambios.map(([k, v]) => `<div><span>${escapePortalHtml(k)}</span><strong>${v}</strong></div>`).join('')
-        : '';
-    const fechaPrimera = primerControl ? mesLabel(primerControl.fecha) : '';
-    const fechaUltima = ultimoControl ? mesLabel(ultimoControl.fecha) : '';
-    const rangoLabel = (fechaPrimera && fechaUltima && fechaPrimera !== fechaUltima)
-        ? `De ${fechaPrimera} a ${fechaUltima}`
-        : 'Comparación entre controles';
 
     // ── Reto cercano: el siguiente hito de 5 entrenamientos de la temporada ──
     const siguienteHito = (Math.floor(totalSessions / 5) + 1) * 5;
     const faltanHito = Math.max(1, siguienteHito - totalSessions);
     const retoTexto = totalSessions === 0
-        ? 'Su primer hito son <strong>5</strong> entrenamientos de la temporada.'
+        ? 'Su primera meta: <strong>5</strong> entrenamientos.'
         : `Le faltan <strong>${faltanHito}</strong> ${faltanHito === 1 ? 'entrenamiento' : 'entrenamientos'} para llegar a <strong>${siguienteHito}</strong> de la temporada.`;
-    const anilloLargo = 2 * Math.PI * 52;
-    const anilloPct = Math.max(0, Math.min(1, totalSessions / siguienteHito));
-    const anilloFin = (anilloLargo * (1 - anilloPct)).toFixed(2);
 
-    // La línea que responde la pregunta de la familia sin leer nada más.
-    const resumenLinea = monthSessions > 0
-        ? `Este mes vino a <strong>${monthSessions}</strong> ${monthSessions === 1 ? 'entrenamiento' : 'entrenamientos'}; en la temporada suma <strong>${totalSessions}</strong>.`
-        : `Este mes todavía no registra entrenamientos; en la temporada suma <strong>${totalSessions}</strong>.`;
 
     // Lo deportivo se compara consigo mismo. El cuerpo va aparte y plegado.
     const cuerpoKeys = ['Estatura', 'Peso'];
@@ -896,18 +885,13 @@ function renderCard(d) {
     const chartsJuego = historyData.length ? `
       <div class="pc-charts">
         ${buildMetricSparkline(historyData, 'salto_cm', 'cm', 'Salto')}
-        ${buildMetricSparkline(historyData, 'sprint_10m_seg', 's', 'Sprint 10 m')}
-        ${buildMetricSparkline(historyData, 'sprint_20m_seg', 's', 'Sprint 20 m')}
+        ${buildMetricSparkline(historyData, 'sprint_10m_seg', 's', 'Velocidad 10 m')}
+        ${buildMetricSparkline(historyData, 'sprint_20m_seg', 's', 'Velocidad 20 m')}
       </div>` : `
       <div class="performance-empty">
         <span aria-hidden="true">+</span>
-        <div><strong>Primera medición pendiente</strong><p>Cuando el entrenador registre el primer control, aquí aparecerá su evolución.</p></div>
+        <div><strong>Aún sin mediciones</strong><p>Aparecerán después de su primer control.</p></div>
       </div>`;
-    const chartsCuerpo = historyData.length ? `
-      <div class="pc-charts is-cuerpo">
-        ${buildMetricSparkline(historyData, 'talla', 'm', 'Estatura')}
-        ${buildMetricSparkline(historyData, 'peso', 'kg', 'Peso')}
-      </div>` : '';
 
     // ── Datos de la tarjeta que se comparte ────────────────────────────
     // La imagen se construye aparte, con medidas fijas, para no heredar la
@@ -958,47 +942,41 @@ function renderCard(d) {
           </div>`;
     }).join('');
 
+    const datosJugador = [d.category, sedeChip, d.grupo ? `Grupo ${d.grupo}` : null, horarioChip]
+        .filter(Boolean).map(escapePortalHtml).join(' · ');
+    const abrirPago = "document.getElementById('modal-yape').classList.remove('hidden')";
+    const estadoHtml = estadoPago === 'al-dia'
+        ? `<p class="fj-pago is-ok">Mensualidad al día${vencText ? ` hasta el ${vencText}` : ''}</p>`
+        : `<div class="fj-pago is-aviso">
+             <p><strong>${estadoPago === 'bloqueado' ? 'Mensualidad vencida' : 'Mensualidad pendiente'}</strong>${estadoPago === 'en-plazo' ? `Plazo: ${plazoText}` : 'Coordina el pago con la academia'}</p>
+             <button type="button" onclick="${abrirPago}">Pagar</button>
+           </div>`;
+    const fotoEnlace = `https://wa.me/51955515693?text=${encodeURIComponent('Hola, quisiera solicitar poner la foto de mi niño en el Portal del Jugador.')}`;
+
     const playerPanel = `
-      <header class="pc-hero">
-        <div class="pc-topline">
-          <p class="pc-kicker">Ficha del jugador · Temporada ${season}</p>
-          ${estadoPago === 'bloqueado'
-            ? '<p class="pc-status-locked">Mensualidad vencida</p>'
-            : estadoPago === 'en-plazo'
-              ? '<p class="pc-status-pending">Pago pendiente</p>'
-              : '<p class="pc-status-active">Al día</p>'}
-          ${estadoPago !== 'bloqueado' ? `
-          <button type="button" onclick="compartirProgreso()" class="pc-hero-share" aria-label="Descargar o compartir carta de progreso">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-            <span>Presumir carta</span>
-          </button>` : ''}
+      <header class="fj-hero">
+        <div class="fj-figura">
+          <a class="fj-marco" href="${fotoEnlace}" target="_blank" rel="noopener" aria-label="${d.foto_url ? `Cambiar la foto de ${name}` : 'Poner su foto'} por WhatsApp">
+            <span class="fj-marco-vacio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500A2.500 2.500 0 0 1 5.500 6H7l1.500-2.500h7L17 6h1.500A2.500 2.500 0 0 1 21 8.500v9a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17.500z"/><circle cx="12" cy="13" r="3.800"/></svg>
+              Poner su foto
+            </span>
+            ${d.foto_url ? `<img class="fj-foto" src="${escapePortalHtml(d.foto_url)}" alt="Foto de ${name}" onerror="this.remove()">` : ''}
+          </a>
+          <img class="fj-jota" src="../img/jota-accion.webp" alt="" width="640" height="764">
         </div>
-        <div class="pc-hero-body">
-          <div class="pc-photo">
-            <button type="button" class="pc-photo-button" aria-label="Solicitar poner tu foto" aria-expanded="false" onclick="this.parentElement.classList.toggle('is-open');this.setAttribute('aria-expanded',String(this.parentElement.classList.contains('is-open')))">
-              <img class="pc-avatar" src="${escapePortalHtml(d.foto_url || '../img/player-default.svg')}" alt="${d.foto_url ? `Foto de ${name}` : 'Foto predeterminada del jugador'}" onerror="this.onerror=null;this.src='../img/player-default.svg'">
-            </button>
-            <a class="pc-photo-request" href="https://wa.me/51955515693?text=${encodeURIComponent('Hola, quisiera solicitar poner la foto de mi niño en el Portal del Jugador.')}" target="_blank" rel="noopener">Solicitar poner tu foto <strong>955 515 693</strong></a>
-          </div>
-          <div class="pc-identity">
-            <h1 class="pc-name${nameLengthClass}" id="ficha-nombre">${name}</h1>
-            <ul class="pc-meta">${metaChips}</ul>
-            <p class="pc-hero-line">${resumenLinea}</p>
-            ${d.training_group?.saturday_note ? `<p class="pc-training-note">${escapePortalHtml(d.training_group.saturday_note)}</p>` : ''}
-          </div>
-          <aside class="pc-streak" aria-label="Constancia">
-            <p class="pc-streak-label">Constancia</p>
-            <p class="pc-streak-value">
-              <span class="pc-streak-flame" aria-hidden="true">🔥</span>
-              <strong class="pc-streak-number">${streak > 0 ? streak : '—'}</strong>
-              <span class="pc-streak-unit">${streak > 0 ? 'seguidas' : 'sin racha'}</span>
-            </p>
-            <div class="pc-streak-info">
-              <p class="pc-streak-title">${streakTitle}</p>
-              <p class="pc-streak-copy">${streakCopy}</p>
-            </div>
-          </aside>
+        <div class="fj-quien">
+          <h1 class="fj-nombre${nameLengthClass}" id="ficha-nombre">${name}</h1>
+          <p class="fj-datos">${datosJugador}</p>
+          ${d.training_group?.saturday_note ? `<p class="fj-datos">${escapePortalHtml(d.training_group.saturday_note)}</p>` : ''}
+          ${d.foto_url ? `<a class="fj-poner-foto" href="${fotoEnlace}" target="_blank" rel="noopener">Cambiar foto</a>` : ''}
         </div>
+        ${estadoHtml}
+        <dl class="fj-numeros">
+          <div><dd data-contar="${monthSessions}">${monthSessions}</dd><dt>este mes</dt></div>
+          <div><dd data-contar="${totalSessions}">${totalSessions}</dd><dt>en ${season}</dt></div>
+          <div><dd>${escapePortalHtml(String(d.ultima_sesion || '—').replace('-', ' '))}</dd><dt>última vez</dt></div>
+        </dl>
       </header>`;
 
     // Administración al final y separada de lo deportivo.
@@ -1085,23 +1063,15 @@ function renderCard(d) {
     notifs.forEach(n => { n.id = `${playerKey}-${n.id}`; });
     publicarNotif(notifs);
 
-    // En escritorio el tablero muestra el crecimiento desplegado; en móvil
-    // sigue siendo un bloque plegable para no alargar la ficha.
-    const crecimientoAbierto = window.matchMedia('(min-width: 1024px)').matches ? ' open' : '';
-
     if (estadoPago === 'bloqueado') {
         wrap.innerHTML = `
-          <article class="epic-card is-locked" id="ficha-jugador">
+          <article class="fj is-locked" id="ficha-jugador" aria-labelledby="ficha-nombre">
             ${playerPanel}
-            <section class="epic-data-panel epic-locked-panel">
-              <div class="epic-report-head"><div><span>REPORTE DE TEMPORADA</span><h3>PROGRESO</h3></div><strong>${season}</strong></div>
-              <div class="epic-lock">
-                <div class="epic-lock-mark" aria-hidden="true">PENDIENTE</div>
-                <div class="epic-lock-icon" aria-hidden="true">!</div>
-                <h3>HISTORIAL EN PAUSA</h3>
-                <p>La evolución de <strong>${firstName}</strong> sigue guardada. La mensualidad figura pendiente y ya pasó el plazo de 15 días desde su vencimiento${vencText ? ` (mes anterior cubierto hasta el ${escapePortalHtml(vencText)})` : ''}. Regularízala para volver a ver sus métricas e historial.</p>
-                <button class="epic-pay" onclick="document.getElementById('modal-yape').classList.remove('hidden')">COORDINAR PAGO · YAPE / PLIN</button>
-              </div>
+            <section class="fj-bloque fj-pausa">
+              <img src="../img/jota-anim/saludo-poster.webp" alt="" width="200" height="200">
+              <h2>Su historial está guardado</h2>
+              <p>Al regularizar la mensualidad, vuelves a ver el avance de ${firstName}.</p>
+              <button type="button" class="fj-boton" onclick="${abrirPago}">Pagar con Yape o Plin</button>
             </section>
           </article>`;
         return;
@@ -1110,36 +1080,11 @@ function renderCard(d) {
     // Guardar para el modal
     window._currentHistoryData = historyData;
 
-    // Logros reales cumplidos por el jugador (cero inventados).
-    const logrosReales = [];
-    if (streak >= 3) logrosReales.push({ t: `${streak} seguidos`, d: 'Racha activa' });
-    if (monthSessions >= 4) logrosReales.push({ t: `${monthSessions} este mes`, d: 'Ritmo constante' });
-    if (physicalRecords >= 1) logrosReales.push({ t: `${physicalRecords} ${physicalRecords === 1 ? 'control' : 'controles'}`, d: 'Evolución medida' });
-    if (totalSessions >= 10) logrosReales.push({ t: `${totalSessions} entrenos`, d: 'Temporada sólida' });
-    const hitoPct = Math.max(0, Math.min(100, Math.round((anilloPct || 0) * 100)));
-    const badgeIconSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>';
-    const logrosSectionHtml = `
-      <section class="pc-achievements" aria-label="Logros de la temporada">
-        <div class="pc-achievements-head">
-          <span>Logros reales de temporada</span>
-          <strong>${totalSessions} de ${siguienteHito} entrenamientos (${hitoPct}%)</strong>
-        </div>
-        ${logrosReales.length ? `
-        <div class="pc-badges-grid">
-          ${logrosReales.slice(0, 3).map(l => `
-            <div class="pc-badge-card">
-              <span class="pc-badge-icon">${badgeIconSvg}</span>
-              <div><strong>${escapePortalHtml(l.t)}</strong><span>${escapePortalHtml(l.d)}</span></div>
-            </div>`).join('')}
-        </div>` : ''}
-        <div class="pc-milestone-bar">
-          <div class="pc-milestone-labels">
-            <span>Camino a los ${siguienteHito} entrenamientos</span>
-            <span>Faltan ${faltanHito}</span>
-          </div>
-          <div class="pc-milestone-track"><i class="pc-milestone-fill" style="width:${hitoPct}%"></i></div>
-        </div>
-      </section>`;
+    // Cinco balones: los entrenamientos que lleva hacia el siguiente hito.
+    const llenos = totalSessions % 5;
+    const balonesHtml = Array.from({ length: 5 }, (_, i) => i < llenos
+        ? `<img src="../img/balon.svg" alt="" width="64" height="64" class="is-lleno" style="--i:${i}">`
+        : `<span>${siguienteHito - 4 + i}</span>`).join('');
 
     const bannerPlaylist = estadoPago === 'al-dia'
         ? (streak >= 4
@@ -1151,124 +1096,50 @@ function renderCard(d) {
     const bannerFirstSlug = bannerPlaylist[0];
 
     wrap.innerHTML = `
-      <article class="epic-card" id="ficha-jugador" aria-labelledby="ficha-nombre">
+      <article class="fj" id="ficha-jugador" aria-labelledby="ficha-nombre">
         ${playerPanel}
-        <div class="pc-body">
 
-          <div class="pc-summary-strip" role="group" aria-label="Resumen rápido">
-            <div class="pc-summary-pill">
-              <span>Este mes</span>
-              <strong data-contar="${monthSessions}">${monthSessions}</strong>
-              <small>${monthSessions === 1 ? 'entrenamiento' : 'entrenamientos'}</small>
-            </div>
-            <div class="pc-summary-pill">
-              <span>En la temporada</span>
-              <strong data-contar="${totalSessions}">${totalSessions}</strong>
-              <small>${totalSessions === 1 ? 'entrenamiento' : 'entrenamientos'}</small>
-            </div>
-            <div class="pc-summary-pill">
-              <span>Último entreno</span>
-              <strong>${escapePortalHtml(d.ultima_sesion || '—')}</strong>
-              <small>${physicalRecords} ${physicalRecords === 1 ? 'control físico' : 'controles físicos'}</small>
-            </div>
-          </div>
+        <section class="fj-bloque" id="asistencia" aria-labelledby="ritmo-titulo">
+          <h2 id="ritmo-titulo">Asistencia</h2>
+          <div class="fj-balones" role="img" aria-label="Lleva ${llenos} de 5 entrenamientos hacia la siguiente meta">${balonesHtml}</div>
+          <p class="fj-meta">${retoTexto}</p>
+          ${mesesHtml ? `<div class="pc-ritmo-grafica" role="img" aria-label="Días entrenados por mes: ${escapePortalHtml(ariaMeses)}">
+            ${mesesHtml}
+          </div>` : ''}
+          <p class="fj-nota">${streakCopy}</p>
+        </section>
 
-          ${logrosSectionHtml}
-
-          <div class="pc-dashboard-grid">
-            <!-- RITMO: asistencia real por mes -->
-            <section class="pc-band pc-band--ritmo" id="asistencia" aria-labelledby="ritmo-titulo">
-              <header class="pc-band-head">
-                <p class="pc-band-kicker">La temporada</p>
-                <h2 class="pc-band-title" id="ritmo-titulo">Su ritmo de entrenamiento</h2>
-                <p class="pc-band-sub">${retoTexto}</p>
-              </header>
-
-              <div class="pc-ritmo">
-                <figure class="pc-ritmo-fig">
-                  <div class="pc-ritmo-grafica" role="img" aria-label="Días entrenados por mes: ${escapePortalHtml(ariaMeses)}">
-                    ${mesesHtml}
-                  </div>
-                </figure>
-
-                <div class="pc-ritmo-lado">
-                  <figure class="pc-anillo">
-                    <svg viewBox="0 0 120 120" aria-hidden="true">
-                      <circle class="pc-anillo-track" cx="60" cy="60" r="52"></circle>
-                      <circle class="pc-anillo-fill" cx="60" cy="60" r="52"
-                              style="--aro-fin:${anilloFin};stroke-dasharray:${anilloLargo.toFixed(2)};stroke-dashoffset:${anilloLargo.toFixed(2)}"></circle>
-                    </svg>
-                    <figcaption class="pc-anillo-centro">
-                      <strong data-contar="${totalSessions}">${totalSessions}</strong>
-                      <span>entrenos</span>
-                    </figcaption>
-                  </figure>
-                  <div class="pc-ritmo-copy">
-                    <dl class="pc-ritmo-datos">
-                      <div><dt>Este mes</dt><dd data-contar="${monthSessions}">${monthSessions}</dd></div>
-                      <div><dt>Último entreno</dt><dd>${escapePortalHtml(d.ultima_sesion || '—')}</dd></div>
-                    </dl>
-                    <div class="pc-ritmo-hito">
-                      <progress class="pc-ritmo-hito-pista" value="${totalSessions}" max="${siguienteHito}">${totalSessions} de ${siguienteHito}</progress>
-                      <p>Siguiente hito: <strong>${siguienteHito}</strong> entrenos de la temporada</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <!-- EVOLUCIÓN: sus marcas y su tendencia -->
-            <section class="pc-band pc-band--evolucion" id="progreso" aria-labelledby="evo-titulo">
-              <header class="pc-band-head">
-                <p class="pc-band-kicker">Comparado consigo mismo</p>
-                <h2 class="pc-band-title" id="evo-titulo">Su evolución</h2>
-                <p class="pc-band-sub">${escapePortalHtml(rangoLabel)} · ${physicalRecords} ${physicalRecords === 1 ? 'control registrado' : 'controles registrados'}</p>
-              </header>
-
-              ${chartsJuego}
-
-              <p class="pc-evo-note">Son sus propias marcas, del primer control al último: sirven para ver cómo cambia, no son una nota ni una comparación con otros niños.</p>
-            </section>
-          </div>
-
+        <section class="fj-bloque" id="progreso" aria-labelledby="evo-titulo">
+          <h2 id="evo-titulo">Su evolución</h2>
+          ${chartsJuego}
+          <p class="fj-nota">Se compara solo consigo mismo.</p>
           ${cambiosCuerpoHtml ? `
-          <details class="pc-crecimiento"${crecimientoAbierto}>
-            <summary>Crecimiento (registro del entrenador)</summary>
-            <p class="pc-aviso">Medidas de acompañamiento del desarrollo, tomadas hasta dos veces por trimestre. No evalúan su rendimiento ni su salud y no se comparan con otros niños.</p>
+          <details class="pc-crecimiento">
+            <summary>Ver estatura y peso</summary>
             <dl class="pc-compare">${cambiosCuerpoHtml}</dl>
-            ${chartsCuerpo}
+            <p class="fj-nota">Medidas del entrenador. No evalúan su salud ni su rendimiento.</p>
           </details>` : ''}
+        </section>
 
-          <section class="pc-share-banner" aria-label="Compartir progreso del jugador">
-            <div class="jota-epic-stage jota-epic-stage--banner" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="${bannerPlaylist.join(',')}" title="Toca para cambiar la celebración de Jota">
-              <span class="jota-epic-ring" aria-hidden="true"></span>
-              <span class="jota-spark jota-spark--1" aria-hidden="true"></span>
-              <span class="jota-spark jota-spark--2" aria-hidden="true"></span>
-              <img class="pc-share-jota jota-epic-img" src="../img/jota-anim/${bannerFirstSlug}.webp" alt="Jota celebrando el progreso" width="384" height="384">
-              <span class="jota-epic-shadow" aria-hidden="true"></span>
-            </div>
-            <div class="pc-share-copy">
-              <span>Carta oficial JR Stars</span>
-              <h3>PRESUME SU PROGRESO</h3>
-              <p>Descarga su carta en alta definición para compartir en WhatsApp, Instagram o Facebook.</p>
-            </div>
-            <button type="button" onclick="compartirProgreso()" class="pc-share" id="btn-compartir">
-              <span id="share-text">DESCARGAR / COMPARTIR CARTA</span><b id="share-icon" aria-hidden="true">↗</b>
+        <section class="fj-compartir" aria-label="Compartir su carta">
+          <div class="jota-epic-stage jota-epic-stage--banner" data-jota-player data-jota-base="../img/jota-anim/" data-jota-playlist="${bannerPlaylist.join(',')}">
+            <img class="jota-epic-img" src="../img/jota-anim/${bannerFirstSlug}.webp" alt="Jota celebrando" width="384" height="384">
+          </div>
+          <div>
+            <h2>Presume su carta</h2>
+            <button type="button" onclick="compartirProgreso()" class="fj-boton" id="btn-compartir">
+              <span id="share-text">Compartir</span><b id="share-icon" aria-hidden="true">↗</b>
             </button>
-          </section>
-        </div>
+          </div>
+        </section>
       </article>`;
 
-    // Los números entran contando y el anillo se llena: refuerzo breve, sin
+    // Los números entran contando y cada balón se llena: refuerzo breve, sin
     // retrasar la lectura ni mover nada de sitio.
     animarContadores(wrap);
     if (typeof window.initJotaPlayers === 'function') {
         window.initJotaPlayers(wrap);
     }
-    requestAnimationFrame(() => {
-        const aro = wrap.querySelector('.pc-anillo-fill');
-        if (aro) aro.classList.add('is-on');
-    });
 }
 
 // Refuerzo visual: cuenta desde 0 hasta el dato. Se salta con movimiento
@@ -2139,3 +2010,27 @@ async function compartirProgreso() {
         }
     }
 }
+
+// Barra del pulgar: marca la parte de la ficha que se está mirando.
+(() => {
+    const enlaces = [...document.querySelectorAll('.fj-tabs a')];
+    if (!enlaces.length) return;
+    let espera = false;
+    const marcar = () => {
+        espera = false;
+        if (!document.body.classList.contains('portal-player-view')) return;
+        const visibles = enlaces.filter(a => a.offsetParent && document.querySelector(a.hash));
+        const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        const aqui = alFinal && window.scrollY > 0
+            ? visibles[visibles.length - 1]
+            : visibles.filter(a => document.querySelector(a.hash).getBoundingClientRect().top < window.innerHeight * 0.4).pop() || visibles[0];
+        enlaces.forEach(a => {
+            a.classList.toggle('is-aqui', a === aqui);
+            if (a === aqui) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+        });
+    };
+    const pedir = () => { if (!espera) { espera = true; requestAnimationFrame(marcar); } };
+    window.addEventListener('scroll', pedir, { passive: true });
+    window.addEventListener('resize', pedir);
+    new MutationObserver(pedir).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
