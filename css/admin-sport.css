@@ -506,25 +506,28 @@ span.casilla { cursor: default; }
 .hoja-cabeza span { padding: .75rem 1rem; }
 .hoja-fila > button { display: flex; flex-direction: column; justify-content: center; gap: .7rem; min-width: 0; min-height: 104px; padding: .8rem 1rem; border: 0; border-radius: 0 !important; background: #FFFFFF; color: inherit; font: 500 1rem/1.25 var(--font-body); text-align: left; cursor: pointer; }
 .hoja-fila > button:hover { background: color-mix(in srgb, var(--azul) 5%, #FFFFFF); }
-.hoja-parte { display: flex; align-items: center; gap: .7rem; }
-.hoja-ficha { display: inline-grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 9px !important; font-size: 1.25rem; }
-.hoja-ficha.hoja-formativo { background: var(--azul); color: #FFFFFF; }
-.hoja-ficha.hoja-competencia { background: var(--rojo); color: #FFFFFF; }
-.hoja-ficha.hoja-partido { background: #F5A623; color: var(--profundo); }
-.hoja-ficha.hoja-opcional { background: color-mix(in srgb, var(--azul) 14%, #FFFFFF); color: var(--profundo); }
-.hoja-fila [data-cuadro] b { display: flex; flex-wrap: wrap; gap: 0 .75rem; font: 700 1.15rem/1.3 var(--font-body); font-variant-numeric: tabular-nums; }
-.hoja-leyenda { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin: 0 0 1rem; color: var(--profundo); font: 500 .95rem/1.2 var(--font-body); }
-.hoja-leyenda > span { display: inline-flex; align-items: center; gap: .45rem; }
-.hoja-leyenda .hoja-ficha { width: 28px; height: 28px; font-size: 1.05rem; }
-.hoja-leyenda > span > svg { font-size: 1.35rem; }
+/* El color dice la categoría: un solo lugar para la tabla, la leyenda y la ventana de edición. */
+.hoja-formativo, .modo-formativo { --fondo: var(--azul); --texto: #FFFFFF; }
+.hoja-competencia, .modo-competencia { --fondo: var(--rojo); --texto: #FFFFFF; }
+.hoja-partido, .modo-partido { --fondo: #F5A623; --texto: var(--profundo); }
+.hoja-opcional, .modo-opcional { --fondo: color-mix(in srgb, var(--azul) 22%, #FFFFFF); --texto: var(--profundo); }
+.hoja-fila > .hoja-anos { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); align-content: center; gap: 6px; }
+.hoja-anos b { padding: .5rem .2rem; border-radius: 8px !important; background: var(--fondo); color: var(--texto); font: 700 1.1rem/1 var(--font-body); font-variant-numeric: tabular-nums; text-align: center; }
+/* Cada categoría empieza en su propio renglón. */
+.hoja-competencia + :is(.hoja-formativo, .hoja-opcional), .hoja-formativo + .hoja-opcional, .hoja-partido + .hoja-opcional { grid-column-start: 1; }
+.hoja-leyenda { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin: -.8rem 0 1.5rem; color: var(--profundo); font: 500 1rem/1.2 var(--font-body); }
+.hoja-leyenda span { display: inline-flex; align-items: center; gap: .5rem; }
+.hoja-leyenda b { width: 26px; height: 26px; border-radius: 7px !important; background: var(--fondo); }
+.hoja-leyenda svg { font-size: 1.6rem; }
 .hoja i { font-style: normal; white-space: nowrap; }
-.hoja-fila .hoja-grupo { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: baseline; gap: .2rem .4rem; }
-.hoja-grupo b { font: 700 1.2rem/1.2 var(--font-body); font-variant-numeric: tabular-nums; }
-.hoja-grupo small { font: 500 .85rem/1.2 var(--font-body); white-space: nowrap; }
-.hoja-grupo em { display: flex; flex-wrap: wrap; grid-column: 1 / -1; align-items: center; gap: .3rem .8rem; margin-top: .3rem; font-style: normal; }
-.hoja-grupo strong { padding: .15rem .6rem; border-radius: 7px !important; background: var(--profundo); color: #FFFFFF; font: 700 1rem/1.3 var(--font-body); }
+/* Grupo grande, alumnos en la esquina y la hora siempre en una línea: su letra se ajusta al ancho de la celda. */
+.hoja-fila .hoja-grupo { position: relative; display: grid; grid-template-columns: 1fr; align-content: center; align-items: center; gap: .5rem .3rem; container-type: inline-size; background: var(--azul); color: #FFFFFF; }
+.hoja-fila .hoja-grupo:hover { background: color-mix(in srgb, var(--azul) 88%, #FFFFFF); }
+.hoja-grupo strong { font: 400 2.4rem/.9 var(--font-display); }
+.hoja-grupo b { grid-column: 1 / -1; font: 700 min(1.25rem, 11.4cqi)/1.2 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hoja-grupo small { font-size: .78em; font-weight: 500; }
+.hoja-grupo span { position: absolute; top: .7rem; right: .8rem; font: 600 1rem/1.2 var(--font-body); }
 .hoja-grupo span, .hoja-cabeza span { display: inline-flex; align-items: center; gap: .35rem; }
-.hoja-grupo span { font: 600 1rem/1.2 var(--font-body); }
 .hoja-fila :is(.hoja-nada, .hoja-vacia) { align-items: center; font-size: 1.6rem; }
 .hoja-fila .hoja-nada { color: color-mix(in srgb, var(--profundo) 55%, #FFFFFF); }
 .hoja-fila .hoja-vacia { color: var(--azul); }
@@ -532,12 +535,9 @@ span.casilla { cursor: default; }
 .hoja-anios legend { grid-column: 1 / -1; }
 .hoja-anios button { min-height: 50px; padding: 0; border: 2px solid color-mix(in srgb, var(--azul) 24%, #FFFFFF); border-radius: 12px !important; background: #FFFFFF; color: var(--profundo); font: 700 1.1rem/1 var(--font-body); cursor: pointer; }
 .hoja-anios [aria-pressed='true'] { border-color: transparent; }
-.hoja-anios .hoja-formativo { background: var(--azul); color: #FFFFFF; }
-.hoja-anios .hoja-competencia { background: var(--rojo); color: #FFFFFF; }
-.hoja-anios .hoja-partido { background: color-mix(in srgb, #F5A623 30%, #FFFFFF); }
-.hoja-anios .hoja-opcional { border-color: var(--azul); background: color-mix(in srgb, var(--azul) 14%, #FFFFFF); }
-.asis-dialogo .hoja-modo { display: inline-flex; align-items: center; gap: .5rem; padding-left: .5rem; }
-.asis-dialogo fieldset input:checked + .hoja-modo { border-color: var(--profundo); background: #FFFFFF; color: var(--profundo); box-shadow: inset 0 0 0 1px var(--profundo); font-weight: 700; }
+.hoja-anios button[class^='hoja-'] { background: var(--fondo); color: var(--texto); }
+.asis-dialogo fieldset [class^='modo-'] { border-color: var(--fondo); background: var(--fondo); color: var(--texto); }
+.asis-dialogo fieldset input:checked + [class^='modo-'] { border-color: var(--fondo); background: var(--fondo); color: var(--texto); box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 5px var(--profundo); font-weight: 700; }
 :is(.hoja, .hoja-anios) button:focus-visible { outline: 3px solid #F5A623; outline-offset: -3px; }
 :is(.hs-cerrar, .empieza button):focus-visible { z-index: 2; outline: 3px solid #F5A623; outline-offset: 1px; }
 .asis-dialogo .hs-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
@@ -569,28 +569,25 @@ span.casilla { cursor: default; }
 
 @media (max-width: 1000px) {
   .hoja-fila > [data-cuadro] { padding-inline: .7rem; }
-  .hoja-parte { gap: .5rem; }
 }
 
 @media (max-width: 700px) {
-  .hoja-fila { grid-template-columns: 80px repeat(var(--hoja-dias), minmax(0, 1fr)); }
+  .hoja-fila { grid-template-columns: 106px repeat(var(--hoja-dias), minmax(0, 1fr)); }
   .hoja-cabeza { font-size: .8rem; }
   .hoja-cabeza span { padding: .65rem .3rem; }
   .hoja h3 { padding: .45rem .5rem; }
   .hoja-fila > button { padding: .7rem .3rem; }
   .hoja-fila > [data-cuadro] { padding-inline: .3rem; }
-  .hoja-parte { gap: .3rem; }
-  .hoja-grupo em { gap: .3rem .5rem; }
-  .hoja-grupo strong { padding-inline: .45rem; }
-  .hoja-parte .hoja-ficha { width: 28px; height: 28px; font-size: 1.05rem; }
-  .hoja-fila [data-cuadro] b { gap: 0 .55rem; font-size: 1.02rem; }
-  .hoja-fila .hoja-grupo { grid-template-columns: 1fr; gap: .1rem; }
-  .hoja-grupo b { font-size: 1.1rem; }
-  .hoja-grupo span { font-size: .95rem; }
-  .hoja-leyenda { gap: .5rem .9rem; font-size: .88rem; }
+  .hoja-anos b { padding-block: .4rem; font-size: 1.02rem; }
+  .hoja-leyenda { gap: .6rem 1rem; }
+  .hoja-fila .hoja-grupo { padding-inline: 6px; }
+  .hoja-grupo strong { font-size: 2rem; }
+  .hoja-grupo b { font-size: min(1.05rem, 15.2cqi); letter-spacing: -.02em; }
+  .hoja-grupo b small { display: none; } /* «Mañana» o «Tarde» ya está escrito encima */
+  .hoja-grupo span { top: 8px; right: 6px; gap: .2rem; font-size: .9rem; }
   /* Con cuatro días o más, la tabla se desliza de lado en vez de apretar las palabras. */
   .hoja-ancha .hoja-tabla { overflow-x: auto; }
-  .hoja-ancha :is(.hoja-fila, h3) { min-width: calc(80px + var(--hoja-dias) * 96px); }
+  .hoja-ancha :is(.hoja-fila, h3) { min-width: calc(106px + var(--hoja-dias) * 96px); }
   .hs-campos { grid-template-columns: 1fr 1fr; }
   #page-horarios .page-header { flex-wrap: nowrap; }
   #page-horarios .page-header .btn { width: auto; }
