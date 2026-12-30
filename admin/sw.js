@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261231c';
+const ADMIN_VERSION = '20261231d';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -39,7 +39,7 @@ const ADMIN_SHELL = [
   '../js/supabaseClient.js',
   '../js/admin-icons.js?v=20261230a',
   '../js/horarios.js?v=20261231c',
-  '../js/admin-horarios.js?v=20261231a',
+  '../js/admin-horarios.js?v=20261231d',
   '../js/admin-planes.js?v=20261231c',
   '../js/inscripcion-catalogo.js?v=20261231c',
   '../js/admin-sedes.js?v=20261210a',
@@ -63,7 +63,7 @@ const ADMIN_SHELL = [
   '../js/admin-ux.js?v=20261231b',
   '../css/admin-ux.css?v=20261229a',
   '../css/jr-motion.css?v=20261229a',
-  '../css/admin-sport.css?v=20261231c',
+  '../css/admin-sport.css?v=20261231d',
   '../js/jr-motion.js?v=20261229a',
   '../img/jota-carga.webp',
   '../img/trama-jr.svg',
