@@ -74,15 +74,8 @@
   const nombres = dias => juntar(dias.map((d, i) => i ? DIAS[d].toLowerCase() : DIAS[d]));
   const hoyAnio = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric' }).format(new Date()));
 
-  // 2010, 2011, 2012, 2015 → «2010 a 2012 y 2015»
-  function enPalabras(anios) {
-    const tramos = [];
-    [...anios].sort((a, b) => a - b).forEach(y => {
-      const t = tramos[tramos.length - 1];
-      if (t && y === t[1] + 1) t[1] = y; else tramos.push([y, y]);
-    });
-    return juntar(tramos.flatMap(([de, a]) => a - de > 1 ? `${de} a ${a}` : a > de ? [de, a] : de));
-  }
+  // Cada año va escrito y no se parte entre dos líneas.
+  const cadaAnio = anios => [...anios].sort((a, b) => a - b).map(y => `<i>${y}</i>`).join(' ');
 
   function hojas() {
     const mapa = new Map();
@@ -113,14 +106,14 @@
   function cuadro(g, dias) {
     const abre = `type="button" data-cuadro="${esc(g.id)}" data-dias="${dias.join()}" style="grid-column:span ${dias.length}"`;
     const donde = `Grupo ${esc(g.code)}, ${nombres(dias).toLowerCase()}`;
-    if (!diasDe(g).includes(dias[0])) return `<button ${abre} class="hoja-nada" aria-label="${donde}: no hay clase. Cambiar">No hay clase</button>`;
+    if (!diasDe(g).includes(dias[0])) return `<button ${abre} class="hoja-nada" aria-label="${donde}: sin clase. Editar">Sin clase</button>`;
     const filas = deCelda(g, dias[0]);
-    if (!filas.length) return `<button ${abre} class="hoja-vacia" aria-label="${donde}: poner los años">+ Poner años</button>`;
+    if (!filas.length) return `<button ${abre} class="hoja-vacia" aria-label="${donde}: agregar años">+ Agregar años</button>`;
     const bloques = Object.keys(TIPOS).map(tipo => [tipo, filas.filter(c => !c.opcional && c.tipo === tipo)]).filter(([, l]) => l.length)
-      .map(([tipo, l]) => `<span class="hoja-${tipo}"><small>${TIPOS[tipo]}</small> <b>${enPalabras(l.map(c => c.anio))}</b></span>`);
+      .map(([tipo, l]) => `<span class="hoja-${tipo}"><small>${TIPOS[tipo]}</small> <b>${cadaAnio(l.map(c => c.anio))}</b></span>`);
     const aveces = filas.filter(c => c.opcional).map(c => c.anio);
-    if (aveces.length) bloques.push(`<span class="hoja-opcional">A veces: ${enPalabras(aveces)}</span>`);
-    return `<button ${abre} aria-label="${donde}. ${esc(bloques.join('. ').replace(/<[^>]+>/g, ''))}. Cambiar">${bloques.join('')}</button>`;
+    if (aveces.length) bloques.push(`<span class="hoja-opcional"><small>Opcional</small> <b>${cadaAnio(aveces)}</b></span>`);
+    return `<button ${abre} aria-label="${donde}. ${esc(bloques.join('. ').replace(/<[^>]+>/g, ''))}. Editar">${bloques.join('')}</button>`;
   }
 
   function pintar() {
@@ -137,15 +130,15 @@
         }).join('')}`).join('')}</section>`).join('')}`;
   }
 
-  // ── Cambiar un cuadro: se elige cómo vienen y se tocan los años ──
+  // ── Cambiar un cuadro: se elige la categoría y se tocan los años ──
   function abrirCuadro(g, dias) {
     const caja = el('horarios-dialogo');
     const sabado = dias[0] === 6;
     const habia = diasDe(g).includes(dias[0]);
     const elegidos = new Map(deCelda(g, dias[0]).map(c => [c.anio, { tipo: c.tipo, opcional: c.opcional }]));
     const normal = sabado ? 'partido' : 'formativo';
-    const modos = sabado ? [['partido', 'Vienen']] : [['formativo', 'Formativo'], ['competencia', 'Competencia']];
-    modos.push(['opcional', 'A veces vienen']);
+    const modos = sabado ? [['partido', 'Participan']] : [['formativo', 'Formativo'], ['competencia', 'Competencia']];
+    modos.push(['opcional', 'Opcional']);
     let modo = normal;
     const anios = new Set(elegidos.keys());
     for (let y = hoyAnio - 16; y <= hoyAnio - 3; y++) anios.add(y);
@@ -154,10 +147,10 @@
     const cuantos = alumnosDe(g).length;
     caja.innerHTML = `<form method="dialog" novalidate><h2>Grupo ${esc(g.code)}</h2>
       <p class="asis-dia">${sabado ? 'Sábado, partidos' : rango(g.de, g.a)} · ${esc(alias(g.sede))}</p>
-      ${opciones.length > 1 ? `<fieldset><legend>¿Qué días?</legend>${opciones.map(d => `<label><input type="checkbox" name="dia" value="${d}" ${dias.includes(d) || (d === 6 && mismosSabado) ? 'checked' : ''}><span>${DIAS[d]}</span></label>`).join('')}</fieldset>` : ''}
+      ${opciones.length > 1 ? `<fieldset><legend>Días</legend>${opciones.map(d => `<label><input type="checkbox" name="dia" value="${d}" ${dias.includes(d) || (d === 6 && mismosSabado) ? 'checked' : ''}><span>${DIAS[d]}</span></label>`).join('')}</fieldset>` : ''}
       <div data-con-clase>
-        <fieldset><legend>¿Cómo vienen?</legend>${modos.map(([t, texto]) => `<label><input type="radio" name="modo" value="${t}" ${t === modo ? 'checked' : ''}><span class="modo-${t}">${texto}</span></label>`).join('')}</fieldset>
-        <fieldset class="hoja-anios"><legend>Toca el año en que nacieron</legend>${[...anios].sort((a, b) => a - b).map(y => `<button type="button" data-anio="${y}">${y}</button>`).join('')}</fieldset>
+        <fieldset><legend>Categoría</legend>${modos.map(([t, texto]) => `<label><input type="radio" name="modo" value="${t}" ${t === modo ? 'checked' : ''}><span class="modo-${t}">${texto}</span></label>`).join('')}</fieldset>
+        <fieldset class="hoja-anios"><legend>Año de nacimiento</legend>${[...anios].sort((a, b) => a - b).map(y => `<button type="button" data-anio="${y}">${y}</button>`).join('')}</fieldset>
         <p class="hoja-resumen" role="status"></p>
       </div>
       <label class="asis-quitar"><input type="checkbox" name="nohay" ${habia ? '' : 'checked'}> <span data-nohay></span></label>
@@ -172,7 +165,7 @@
       const cuales = marcados();
       caja.querySelector('[data-con-clase]').hidden = nohay;
       caja.querySelector('[data-aviso]').hidden = !(nohay && habia && cuantos);
-      caja.querySelector('[data-nohay]').textContent = `No hay clase${cuales.length ? ` el ${nombres(cuales).toLowerCase()}` : ''}`;
+      caja.querySelector('[data-nohay]').textContent = `Sin clase${cuales.length ? ` el ${nombres(cuales).toLowerCase()}` : ''}`;
       const grupos = new Map();
       [...elegidos].sort((a, b) => a[0] - b[0]).forEach(([y, v]) => grupos.set(claseDe(v), [...(grupos.get(claseDe(v)) || []), y]));
       caja.querySelectorAll('[data-anio]').forEach(b => {
@@ -180,7 +173,7 @@
         b.className = v ? `hoja-${claseDe(v)}` : '';
         b.setAttribute('aria-pressed', Boolean(v));
       });
-      caja.querySelector('.hoja-resumen').innerHTML = modos.filter(([t]) => grupos.has(t)).map(([t, texto]) => `<span><b>${texto}:</b> ${enPalabras(grupos.get(t))}</span>`).join('');
+      caja.querySelector('.hoja-resumen').innerHTML = modos.filter(([t]) => grupos.has(t)).map(([t, texto]) => `<span><b>${texto}:</b> ${cadaAnio(grupos.get(t))}</span>`).join('');
       error('');
     }
     form.addEventListener('click', event => {
@@ -199,7 +192,7 @@
       const cuales = marcados();
       if (nohay && !habia) return caja.close();
       if (!cuales.length) return error('Elige al menos un día.');
-      if (!nohay && !elegidos.size) return error('Toca al menos un año, o marca que no hay clase.');
+      if (!nohay && !elegidos.size) return error('Elige al menos un año o marca «Sin clase».');
       const quedan = nohay ? diasDe(g).filter(d => !cuales.includes(d)) : [...new Set([...diasDe(g), ...cuales])];
       if (!quedan.length) return error(`El grupo se queda sin días. Para quitarlo, toca ${g.code} y luego «Cerrar este grupo».`);
       const botones = form.querySelectorAll('button');
@@ -240,7 +233,7 @@
     };
     caja.innerHTML = `<form method="dialog" novalidate><h2>${grupo ? `Grupo ${esc(grupo.code)}` : 'Nuevo grupo'}</h2>
       <p class="asis-dia">${esc(alias(nombreSede))}</p>
-      <fieldset class="hs-dias"><legend>¿Qué días?</legend>${ORDEN.map(d => `<label><input type="checkbox" name="dia" value="${d}" aria-label="${DIAS[d]}" ${elegidos.includes(d) ? 'checked' : ''}><span>${DIAS[d].slice(0, 3)}</span></label>`).join('')}</fieldset>
+      <fieldset class="hs-dias"><legend>Días</legend>${ORDEN.map(d => `<label><input type="checkbox" name="dia" value="${d}" aria-label="${DIAS[d]}" ${elegidos.includes(d) ? 'checked' : ''}><span>${DIAS[d].slice(0, 3)}</span></label>`).join('')}</fieldset>
       <div class="hs-campos"><label>Empieza<select name="de">${opciones(de)}</select></label><label>Termina<select name="a">${opciones(a)}</select></label>
         <label>Nombre<input name="code" maxlength="6" autocomplete="off" value="${esc(grupo?.code || sugerirNombre(nombreSede))}"></label></div>
       <p class="hs-frase" role="status"></p>
