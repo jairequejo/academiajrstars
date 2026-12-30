@@ -24,6 +24,9 @@
   const hora = min => `${numero(min)} ${parte(min)}`;
   const rango = (a, b) => parte(a) === parte(b) ? `${numero(a)} a ${hora(b)}` : `${hora(a)} a ${hora(b)}`;
 
+  // Hora completa para la tabla: «8:00 – 9:00» y aparte «a. m.»
+  const exacta = min => `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, '0')}`;
+
   const deSede = () => grupos.filter(g => g.is_active && g.sede === sede);
   const alumnosDe = g => alumnos.filter(a => a.training_group_id === g.id
     || (!a.training_group_id && a.sede === g.sede && a.grupo === g.code && a.horario === g.day_pattern));
@@ -68,7 +71,10 @@
   const MESA = [1, 2, 3, 4, 5, 6, 0];
   const deCelda = (g, dia) => categorias.filter(c => c.group_id === g.id && c.dia === dia).sort((a, b) => a.anio - b.anio);
   const diasDe = g => jrHorario.dias(g.day_pattern) || [];
-  const TIPOS = { competencia: 'Competencia', formativo: 'Formativo', partido: 'Partidos' };
+  const icono = (nombre, clase = '') => `<svg class="admin-icon ${clase}" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${nombre === 'opcional' ? '<circle cx="12" cy="12" r="9" stroke-dasharray="3.6 3.4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>' : `<use href="../img/admin-icons.svg?v=20261214a#${nombre}"></use>`}</svg>`;
+  const ICONOS = { competencia: 'medal', formativo: 'school', partido: 'ball', opcional: 'opcional' };
+  const NOMBRES = { competencia: 'Competencia', formativo: 'Formativo', partido: 'Partidos', opcional: 'Opcional' };
+  const ficha = clase => `<i class="hoja-ficha hoja-${clase}">${icono(ICONOS[clase])}</i>`;
   const claseDe = c => c.opcional ? 'opcional' : c.tipo;
   const juntar = lista => lista.length < 2 ? lista.join('') : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`;
   const nombres = dias => juntar(dias.map((d, i) => i ? DIAS[d].toLowerCase() : DIAS[d]));
@@ -92,66 +98,48 @@
       }));
   }
 
-  // Días seguidos con los mismos años forman un solo cuadro. El sábado va aparte: son partidos.
-  function tramosDe(g, dias) {
-    const firma = d => deCelda(g, d).map(c => c.anio + claseDe(c)).join();
-    const tramos = [];
-    dias.forEach(d => {
-      const t = tramos[tramos.length - 1];
-      if (t && d !== 6 && t[0] !== 6 && firma(d) === firma(t[0])) t.push(d); else tramos.push([d]);
-    });
-    return tramos;
-  }
-
-  function cuadro(g, dias) {
-    const abre = `type="button" data-cuadro="${esc(g.id)}" data-dias="${dias.join()}" style="grid-column:span ${dias.length}"`;
-    const donde = `Grupo ${esc(g.code)}, ${nombres(dias).toLowerCase()}`;
-    if (!diasDe(g).includes(dias[0])) return `<button ${abre} class="hoja-nada" aria-label="${donde}: sin clase. Editar">Sin clase</button>`;
-    const filas = deCelda(g, dias[0]);
-    if (!filas.length) return `<button ${abre} class="hoja-vacia" aria-label="${donde}: agregar años">+ Agregar años</button>`;
-    const bloques = Object.keys(TIPOS).map(tipo => [tipo, filas.filter(c => !c.opcional && c.tipo === tipo)]).filter(([, l]) => l.length)
-      .map(([tipo, l]) => `<span class="hoja-${tipo}"><small>${TIPOS[tipo]}</small> <b>${cadaAnio(l.map(c => c.anio))}</b></span>`);
-    const aveces = filas.filter(c => c.opcional).map(c => c.anio);
-    if (aveces.length) bloques.push(`<span class="hoja-opcional"><small>Opcional</small> <b>${cadaAnio(aveces)}</b></span>`);
-    return `<button ${abre} aria-label="${donde}. ${esc(bloques.join('. ').replace(/<[^>]+>/g, ''))}. Editar">${bloques.join('')}</button>`;
+  function cuadro(g, dia) {
+    const abre = `type="button" data-cuadro="${esc(g.id)}" data-dia="${dia}"`;
+    const donde = `Grupo ${esc(g.code)}, ${DIAS[dia].toLowerCase()}`;
+    if (!diasDe(g).includes(dia)) return `<button ${abre} class="hoja-nada" title="Sin clase" aria-label="${donde}: sin clase. Editar">${icono('ban')}</button>`;
+    const filas = deCelda(g, dia);
+    if (!filas.length) return `<button ${abre} class="hoja-vacia" title="Agregar años" aria-label="${donde}: agregar años">${icono('plus')}</button>`;
+    const partes = Object.keys(ICONOS).map(clase => [clase, filas.filter(c => claseDe(c) === clase).map(c => c.anio)]).filter(([, anios]) => anios.length);
+    return `<button ${abre} aria-label="${donde}. ${partes.map(([clase, anios]) => `${NOMBRES[clase]}: ${anios.join(', ')}`).join('. ')}. Editar">${partes.map(([clase, anios]) => `<span class="hoja-parte" title="${NOMBRES[clase]}">${ficha(clase)}<b>${cadaAnio(anios)}</b></span>`).join('')}</button>`;
   }
 
   function pintar() {
     el('horarios-sedes').innerHTML = sedes.map(s => `<button type="button" data-horarios-sede="${esc(s.nombre)}" aria-pressed="${s.nombre === sede}">${esc(alias(s.nombre))}</button>`).join('');
     const todas = hojas();
     if (!todas.length) { semana.innerHTML = '<div class="ux-empty"><strong>Esta sede todavía no tiene grupos</strong></div>'; return; }
-    semana.innerHTML = `${sinTabla ? '<p class="asis-alerta">Para guardar los años falta pegar la consulta en Supabase.</p>' : ''}${todas.map(h => `<section class="hoja" style="--hoja-dias:${h.dias.length}" aria-label="${nombres(h.dias)}">
-        <h2>${nombres(h.dias)}</h2>
-        <div class="hoja-fila hoja-cabeza"><span>Grupo</span>${h.dias.map(d => `<span>${DIAS[d]}</span>`).join('')}</div>
+    semana.innerHTML = `${sinTabla ? '<p class="asis-alerta">Para guardar los años falta pegar la consulta en Supabase.</p>' : ''}<div class="hoja-leyenda">${Object.keys(ICONOS).map(c => `<span>${ficha(c)}${NOMBRES[c]}</span>`).join('')}<span>${icono('ban')}Sin clase</span></div>${todas.map(h => `<section class="hoja ${h.dias.length > 3 ? 'hoja-ancha' : ''}" style="--hoja-dias:${h.dias.length}" aria-label="${nombres(h.dias)}">
+        <div class="hoja-tabla"><div class="hoja-fila hoja-cabeza"><span>${icono('clock')}Hora</span>${h.dias.map(d => `<span>${DIAS[d]}</span>`).join('')}</div>
         ${[['Mañana', h.grupos.filter(g => g.de < 720)], ['Tarde', h.grupos.filter(g => g.de >= 720)]].filter(([, l]) => l.length).map(([titulo, lista]) => `<h3>${titulo}</h3>${lista.map(g => {
           const n = alumnosDe(g).length;
           return `<div class="hoja-fila"><button type="button" class="hoja-grupo" data-grupo="${esc(g.id)}" aria-label="Grupo ${esc(g.code)}, ${rango(g.de, g.a)}, ${n} alumnos. Cambiar hora o días">
-            <strong>${esc(g.code)}</strong><b>${numero(g.de)} a ${numero(g.a)}</b><span>${n} ${n === 1 ? 'alumno' : 'alumnos'}</span></button>${tramosDe(g, h.dias).map(dias => cuadro(g, dias)).join('')}</div>`;
-        }).join('')}`).join('')}</section>`).join('')}`;
+            <b><i>${exacta(g.de)} –</i> <i>${exacta(g.a)}</i></b><small>${parte(g.a)}</small><em><strong>${esc(g.code)}</strong><span title="Alumnos">${icono('users')}${n}</span></em></button>${h.dias.map(d => cuadro(g, d)).join('')}</div>`;
+        }).join('')}`).join('')}</div></section>`).join('')}`;
   }
 
   // ── Cambiar un cuadro: se elige la categoría y se tocan los años ──
-  function abrirCuadro(g, dias) {
+  function abrirCuadro(g, dia) {
     const caja = el('horarios-dialogo');
-    const sabado = dias[0] === 6;
-    const habia = diasDe(g).includes(dias[0]);
-    const elegidos = new Map(deCelda(g, dias[0]).map(c => [c.anio, { tipo: c.tipo, opcional: c.opcional }]));
+    const sabado = dia === 6;
+    const habia = diasDe(g).includes(dia);
+    const elegidos = new Map(deCelda(g, dia).map(c => [c.anio, { tipo: c.tipo, opcional: c.opcional }]));
     const normal = sabado ? 'partido' : 'formativo';
-    const modos = sabado ? [['partido', 'Participan']] : [['formativo', 'Formativo'], ['competencia', 'Competencia']];
-    modos.push(['opcional', 'Opcional']);
+    const modos = sabado ? ['partido', 'opcional'] : ['formativo', 'competencia', 'opcional'];
     let modo = normal;
     const anios = new Set(elegidos.keys());
     for (let y = hoyAnio - 16; y <= hoyAnio - 3; y++) anios.add(y);
     const opciones = sabado ? [] : MESA.filter(d => diasDe(g).includes(d));
-    const mismosSabado = deCelda(g, 6).map(c => c.anio + String(c.opcional)).join() === [...elegidos].map(([y, v]) => y + String(v.opcional)).join();
     const cuantos = alumnosDe(g).length;
     caja.innerHTML = `<form method="dialog" novalidate><h2>Grupo ${esc(g.code)}</h2>
-      <p class="asis-dia">${sabado ? 'Sábado, partidos' : rango(g.de, g.a)} · ${esc(alias(g.sede))}</p>
-      ${opciones.length > 1 ? `<fieldset><legend>Días</legend>${opciones.map(d => `<label><input type="checkbox" name="dia" value="${d}" ${dias.includes(d) || (d === 6 && mismosSabado) ? 'checked' : ''}><span>${DIAS[d]}</span></label>`).join('')}</fieldset>` : ''}
+      <p class="asis-dia">${sabado ? 'Sábado, partidos' : `${exacta(g.de)} – ${exacta(g.a)} ${parte(g.a)}`} · ${esc(alias(g.sede))}</p>
+      ${opciones.length > 1 ? `<fieldset><legend>Días</legend>${opciones.map(d => `<label><input type="checkbox" name="dia" value="${d}" ${d === dia ? 'checked' : ''}><span>${DIAS[d]}</span></label>`).join('')}</fieldset>` : ''}
       <div data-con-clase>
-        <fieldset><legend>Categoría</legend>${modos.map(([t, texto]) => `<label><input type="radio" name="modo" value="${t}" ${t === modo ? 'checked' : ''}><span class="modo-${t}">${texto}</span></label>`).join('')}</fieldset>
+        <fieldset><legend>Categoría</legend>${modos.map(t => `<label><input type="radio" name="modo" value="${t}" ${t === modo ? 'checked' : ''}><span class="hoja-modo">${ficha(t)}${NOMBRES[t]}</span></label>`).join('')}</fieldset>
         <fieldset class="hoja-anios"><legend>Año de nacimiento</legend>${[...anios].sort((a, b) => a - b).map(y => `<button type="button" data-anio="${y}">${y}</button>`).join('')}</fieldset>
-        <p class="hoja-resumen" role="status"></p>
       </div>
       <label class="asis-quitar"><input type="checkbox" name="nohay" ${habia ? '' : 'checked'}> <span data-nohay></span></label>
       <p class="asis-alerta" data-aviso hidden>${cuantos === 1 ? 'Su alumno deja' : `Sus ${cuantos} alumnos dejan`} de tener clase esos días.</p>
@@ -159,21 +147,19 @@
       <div class="asis-botones"><button value="no">Cancelar</button><button value="si" class="principal">Guardar</button></div></form>`;
     const form = caja.querySelector('form');
     const error = texto => { const p = caja.querySelector('.hs-error'); p.textContent = texto; p.hidden = !texto; };
-    const marcados = () => opciones.length > 1 ? [...form.querySelectorAll('[name=dia]:checked')].map(i => Number(i.value)) : dias;
+    const marcados = () => opciones.length > 1 ? [...form.querySelectorAll('[name=dia]:checked')].map(i => Number(i.value)) : [dia];
     function repintar() {
       const nohay = form.elements.nohay.checked;
       const cuales = marcados();
       caja.querySelector('[data-con-clase]').hidden = nohay;
       caja.querySelector('[data-aviso]').hidden = !(nohay && habia && cuantos);
       caja.querySelector('[data-nohay]').textContent = `Sin clase${cuales.length ? ` el ${nombres(cuales).toLowerCase()}` : ''}`;
-      const grupos = new Map();
-      [...elegidos].sort((a, b) => a[0] - b[0]).forEach(([y, v]) => grupos.set(claseDe(v), [...(grupos.get(claseDe(v)) || []), y]));
       caja.querySelectorAll('[data-anio]').forEach(b => {
         const v = elegidos.get(Number(b.dataset.anio));
         b.className = v ? `hoja-${claseDe(v)}` : '';
         b.setAttribute('aria-pressed', Boolean(v));
+        b.setAttribute('aria-label', `${b.dataset.anio}${v ? `, ${NOMBRES[claseDe(v)]}` : ''}`);
       });
-      caja.querySelector('.hoja-resumen').innerHTML = modos.filter(([t]) => grupos.has(t)).map(([t, texto]) => `<span><b>${texto}:</b> ${cadaAnio(grupos.get(t))}</span>`).join('');
       error('');
     }
     form.addEventListener('click', event => {
@@ -323,7 +309,7 @@
     if (!b) return;
     if (b.dataset.horariosSede) { sede = b.dataset.horariosSede; pintar(); }
     else if (b.dataset.grupo) abrir(grupos.find(g => String(g.id) === b.dataset.grupo));
-    else if (b.dataset.cuadro) abrirCuadro(grupos.find(g => String(g.id) === b.dataset.cuadro), b.dataset.dias.split(',').map(Number));
+    else if (b.dataset.cuadro) abrirCuadro(grupos.find(g => String(g.id) === b.dataset.cuadro), Number(b.dataset.dia));
     else if (b.id === 'horarios-nuevo' && sede) abrir(null);
     else if ('horariosReintentar' in b.dataset) cargar();
   });
