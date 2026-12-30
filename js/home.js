@@ -38,7 +38,7 @@ function getPortalAttendanceSummary(records,horario,today=getPortalTodayISO(),si
  const dates=[...new Set((Array.isArray(records)?records:[]).map(row=>{
   const date=new Date(row.created_at);return Number.isFinite(date.getTime())?getPortalTodayISO(date):null;
  }).filter(date=>date&&date<=today))].sort().reverse();
- const scheduled={LMV:[1,3,5],LXS:[1,3,6],MJS:[2,4,6]}[String(horario||'').trim().toUpperCase()];let streak=0;
+ const scheduled=window.jrHorario?.dias(horario);let streak=0;
  if(scheduled&&dates.length){
   const present=new Set(dates),first=dates.at(-1)>shiftPortalISO(today,-365)?dates.at(-1):shiftPortalISO(today,-365);
   for(let day=today;day>=first;day=shiftPortalISO(day,-1)){

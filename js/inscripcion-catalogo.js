@@ -4,7 +4,6 @@
   const form = el('inscripcion-form');
   if (!form) return;
   let groups = [], promotions = [], loaded = false;
-  const dayLabels = { LXS: 'Lunes, miércoles y sábado', MJS: 'Martes, jueves y sábado', LMV: 'Lunes, miércoles y viernes' };
   const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const promotion = () => promotions.find((p) => p.id === el('a-promocion').value && p.available_from <= today() && p.available_until >= today()) || null;
   const group = () => groups.find((g) => g.sede_nombre === el('a-sede').value && g.code === el('a-grupo').value && g.day_pattern === el('a-horario').value) || null;
@@ -15,6 +14,79 @@
       card.setAttribute('aria-checked', String(active));
     });
   }
+  // Los horarios y grupos creados en «Horarios» aparecen solos en la inscripción y en la edición.
+  function ofrecerHorarios() {
+    const dias = [...new Set(groups.map((g) => g.day_pattern))];
+    for (const id of ['a-horario', 'edit-horario']) {
+      const select = el(id);
+      for (const d of dias) if (select && ![...select.options].some((o) => o.value === d)) select.add(new Option(jrHorario.largo(d), d));
+    }
+    const editGrupo = el('edit-grupo');
+    for (const { code } of groups) if (editGrupo && ![...editGrupo.options].some((o) => o.value === code)) editGrupo.add(new Option(code, code));
+    const tarjetas = form.querySelector('[data-sync-select="a-horario"]');
+    for (const d of dias) {
+      if ([...tarjetas.children].some((c) => c.dataset.choiceValue === d)) continue;
+      const card = document.createElement('button');
+      card.type = 'button'; card.className = 'inscripcion-choice-card'; card.dataset.choiceValue = d;
+      card.setAttribute('role', 'radio'); card.setAttribute('aria-checked', 'false');
+      const strong = document.createElement('strong'); strong.textContent = jrHorario.corto(d).replaceAll(' ', ' · ');
+      const span = document.createElement('span'); const n = jrHorario.dias(d).length; span.textContent = `${n} ${n === 1 ? 'día' : 'días'} por semana`;
+      card.append(strong, span);
+      tarjetas.insertBefore(card, tarjetas.querySelector('[data-choice-value=""]'));
+    }
+  }
+
+  // ── Desde qué día empieza: calendario con sus días de entrenamiento resaltados ──
+  let mesVisto = '';
+  const sumar = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const diaDe = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
+  const leer = (iso, opciones) => new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', ...opciones }).format(new Date(iso + 'T12:00:00Z')).replace(',', '');
+  function proximaClase() {
+    const dias = jrHorario.dias(el('a-horario').value);
+    if (!dias) return '';
+    for (let n = 1; n <= 7; n++) if (dias.includes(diaDe(sumar(today(), n)))) return sumar(today(), n);
+    return '';
+  }
+  function renderEmpieza(seguir = true) {
+    const caja = el('empieza-calendario');
+    if (!caja) return;
+    const elegido = el('a-fecha-inicio').value || today();
+    if (seguir || !mesVisto) mesVisto = elegido.slice(0, 7);
+    const dias = jrHorario.dias(el('a-horario').value) || [];
+    const primero = `${mesVisto}-01`;
+    const total = new Date(Date.UTC(Number(mesVisto.slice(0, 4)), Number(mesVisto.slice(5)), 0)).getUTCDate();
+    const proxima = proximaClase();
+    const atajo = (iso, texto) => `<button type="button" class="empieza-atajo" data-empieza="${iso}" aria-pressed="${iso === elegido}">${texto}</button>`;
+    caja.innerHTML = `<div class="empieza-atajos">${atajo(today(), 'Hoy')}${proxima ? atajo(proxima, `Próxima clase: ${leer(proxima, { weekday: 'long', day: 'numeric' })}`) : ''}</div>
+      <div class="empieza-mes"><button type="button" data-empieza-mes="-1" aria-label="Mes anterior">‹</button><strong>${leer(primero, { month: 'long', year: 'numeric' })}</strong><button type="button" data-empieza-mes="1" aria-label="Mes siguiente">›</button></div>
+      <div class="empieza-dias">${['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map((d) => `<span>${d}</span>`).join('')}
+        ${Array.from({ length: total }, (_, i) => {
+          const iso = sumar(primero, i);
+          const clase = dias.includes(diaDe(iso));
+          return `<button type="button" data-empieza="${iso}" ${i ? '' : `style="grid-column:${diaDe(iso) || 7}"`} class="${clase ? 'con-clase' : ''}" aria-pressed="${iso === elegido}" aria-label="${leer(iso, { weekday: 'long', day: 'numeric', month: 'long' })}${clase ? ', entrena' : ''}">${i + 1}</button>`;
+        }).join('')}</div>`;
+    const frase = `Empieza el ${leer(elegido, { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    el('empieza-frase').textContent = dias.length && !dias.includes(diaDe(elegido)) ? `${frase}. Ese día no le toca entrenar.` : frase;
+    el('empieza-resumen').textContent = frase;
+  }
+  el('empieza-calendario')?.addEventListener('click', (event) => {
+    const b = event.target.closest('button');
+    if (!b) return;
+    if (b.dataset.empiezaMes) {
+      const d = new Date(`${mesVisto}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + Number(b.dataset.empiezaMes));
+      mesVisto = d.toISOString().slice(0, 7);
+      renderEmpieza(false);
+      el('empieza-calendario').querySelector(`[data-empieza-mes="${b.dataset.empiezaMes}"]`).focus();
+      return;
+    }
+    const campo = el('a-fecha-inicio');
+    campo.value = b.dataset.empieza;
+    campo.dataset.elegida = '1';
+    campo.dispatchEvent(new Event('change', { bubbles: true }));
+    el('empieza-calendario').querySelector(`.empieza-dias [data-empieza="${b.dataset.empieza}"]`)?.focus({ preventScroll: true });
+  });
+  el('a-fecha-inicio').addEventListener('change', () => renderEmpieza());
+
   function renderGroups() {
     const sede = el('a-sede').value;
     const available = groups.filter((g) => g.sede_nombre === sede);
@@ -42,6 +114,7 @@
     }
     select.value = filtered.some((g) => g.code === selected) ? selected : '';
     ['a-horario','a-turno','a-grupo'].forEach(syncCards);
+    renderEmpieza();
     let note = el('inscripcion-saturday-note');
     if (!note) { note = document.createElement('p'); note.id = 'inscripcion-saturday-note'; note.className = 'inscripcion-field-hint'; cards.after(note); }
     note.textContent = available.find((g) => g.saturday_note)?.saturday_note || '';
@@ -58,12 +131,12 @@
     const validity = el('inscripcion-validity-hint');
     if (validity) validity.textContent = p ? 'El plan cubre del 1 de enero al 28 de febrero de 2027.' : 'El alumno quedará habilitado hasta el fin del mes calendario actual.';
     if (el('inscripcion-resumen-plan')) el('inscripcion-resumen-plan').textContent = p?.label || 'Mensualidad regular';
-    const mat = el('a-pago-mat'), first = el('a-pago-primer'), start = el('a-fecha-inicio'), price = el('a-pago-uni');
-    for (const field of [mat, first, start, price]) field.readOnly = Boolean(p);
+    const mat = el('a-pago-mat'), first = el('a-pago-primer'), price = el('a-pago-uni');
+    for (const field of [mat, first, price]) field.readOnly = Boolean(p);
     el('a-pago-mes').readOnly = Boolean(p);
     form.querySelectorAll('[data-quick-target="a-pago-mat"], [data-quick-target="a-pago-mes"]').forEach((b) => { b.disabled = Boolean(p); });
     if (!p) { el('a-promocion-detalle').textContent = loaded ? 'Matrícula regular: S/40. Mensualidad según tarifa.' : 'Cargando planes…'; return; }
-    mat.value = '0.00'; first.value = Number(p.amount).toFixed(2); start.value = p.training_from;
+    mat.value = '0.00'; first.value = Number(p.amount).toFixed(2);
     el('a-pago-mes').value = '80.00'; price.value = '0.00';
     const hasUniform = p.uniform_variants.length > 0;
     el('a-uniforme-quiere').value = hasUniform ? 'si' : 'no';
@@ -87,9 +160,15 @@
       reset();
       el('a-pago-mat').value = '40.00'; el('a-pago-uni').value = '60.00';
       el('a-uniforme-quiere').value = 'no';
-      el('a-fecha-inicio').value = today();
+      if (!el('a-fecha-inicio').dataset.elegida) el('a-fecha-inicio').value = today();
       el('a-fecha-inicio').dispatchEvent(new Event('change', { bubbles: true }));
-    } else applyPromotion();
+    } else {
+      // El plan propone su primer día; si ya eligieron otro para empezar, se respeta.
+      const inicio = el('a-fecha-inicio'), desde = promotion().training_from;
+      if (!inicio.dataset.elegida && inicio.value < desde) inicio.value = desde;
+      applyPromotion();
+      renderEmpieza();
+    }
     form.dispatchEvent(new Event('jr:plan-change'));
   });
   ['a-sede','a-horario','a-turno'].forEach((id) => el(id).addEventListener('change', () => {
@@ -110,23 +189,7 @@
     ]);
     if (g.error || p.error) throw g.error || p.error;
     groups = (g.data || []).map((g) => ({ ...g, sede_nombre: g.sedes.nombre })); promotions = p.data || []; loaded = true;
-    // Si Y2 aún no existe en training_groups, lo habilitamos en la hora consecutiva a Y1 hasta aplicar la migración.
-    const hasY1 = groups.some((grp) => grp.sede_nombre === 'Las Torrecitas' && grp.code === 'Y1');
-    const hasY2 = groups.some((grp) => grp.sede_nombre === 'Las Torrecitas' && grp.code === 'Y2');
-    if (hasY1 && !hasY2) {
-      groups.push({
-        id: '',
-        sede_nombre: 'Las Torrecitas',
-        code: 'Y2',
-        day_pattern: 'LMV',
-        turno: 'tarde',
-        starts_at: '18:00:00',
-        ends_at: '19:00:00',
-        label: 'Lunes, miércoles y viernes · 6 a 7 p. m.',
-        saturday_note: null,
-        is_active: true
-      });
-    }
+    ofrecerHorarios();
     const selected = el('a-promocion').value;
     el('a-promocion').replaceChildren(new Option('Mensualidad regular', ''));
     promotions.forEach((p) => el('a-promocion').add(new Option(`S/${p.amount} · ${p.label} · matrícula incluida`, p.id)));
@@ -138,10 +201,6 @@
     const g = findGroup(el('edit-sede').value, el('edit-grupo').value);
     if (g) { el('edit-horario').value = g.day_pattern; el('edit-turno').value = g.turno; }
   });
-  for (const id of ['edit-grupo', 'filtro-grupo']) {
-    const select = el(id);
-    for (const code of ['M1','M2','T1','T2','T3','Y1','Y2']) if (select && ![...select.options].some((o) => o.value === code)) select.add(new Option(code, code));
-  }
-  window.inscripcionCatalogo = { getPromotion: promotion, getGroup: group, findGroup, applyPromotion, reset, load };
+  window.inscripcionCatalogo = { getPromotion: promotion, getGroup: group, findGroup, applyPromotion, renderEmpieza, reset, load };
   load().catch(() => { el('a-promocion-detalle').textContent = 'No se pudieron cargar los grupos y planes. Vuelve a abrir el formulario para reintentar.'; });
 })();

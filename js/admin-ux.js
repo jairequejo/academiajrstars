@@ -165,16 +165,6 @@
     }
   });
 
-  // ── Chips de estado en Alumnos ────────────────────────
-  el('alumnos-estado-chips').addEventListener('click', event => {
-    const chip = event.target.closest('[data-estado]');
-    if (!chip) return;
-    const select = el('filtro-estado');
-    select.value = chip.dataset.estado;
-    // admin-select.js dibuja su propio control sobre el <select>.
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-
   // ── Menú «Más» en celular ─────────────────────────────
   // Lo que ya está en la barra inferior no se repite en la hoja de opciones.
   const barra = el('bottom-nav');

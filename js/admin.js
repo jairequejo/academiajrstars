@@ -153,6 +153,7 @@ function goTo(page, ev) {
   if (page === 'rendimiento') resetBioSearch();
   if (page === 'ranking') cargarRanking();
   if (page === 'calendario') loadCalendario();
+  if (page === 'horarios') window.loadHorarios?.();
   if (page === 'entrenadores') loadEntrenadores();
   if (page === 'cobranzas') setTimeout(loadCobranzas, 50);
   if (page === 'uniformes' && typeof loadUniformes === 'function') setTimeout(loadUniformes, 50);
@@ -744,6 +745,8 @@ async function processAdminScan(code) {
 
 // ── ALUMNOS (Registro + Cobro Inicial y Tabla Semáforo) ──
 let alumnosData = []; // cache para filtros
+let alumnosGrupos = []; // grupos abiertos, los mismos de «Horarios»
+const alumnosFiltro = { sede: '', grupo: '', estado: '' };
 window._alumnosFotosMap = window._alumnosFotosMap || new Map();
 window.getAlumnosCache = () => alumnosData;
 
@@ -781,13 +784,17 @@ window.renderAlumnoAvatarHtml = renderAlumnoAvatarHtml;
 
 async function loadAlumnos() {
   try {
-    const [studentsRes] = await Promise.all([
+    const [studentsRes, gruposRes] = await Promise.all([
       window.supabaseClient.from('students').select('*').order('full_name'),
+      window.supabaseClient.from('training_groups').select('*, sedes(nombre)').eq('is_active', true).order('starts_at'),
       loadAlumnosFotos(),
+      window.adminSedes?.load?.().catch(() => null),
     ]);
     const { data, error } = studentsRes;
     if (error) throw error;
     alumnosData = data || [];
+    if (gruposRes.error) console.warn('Grupos:', gruposRes.error);
+    else alumnosGrupos = (gruposRes.data || []).map(g => ({ ...g, sede: g.sedes?.nombre || '' }));
     aplicarFiltros();
   } catch(e) {
     console.error(e);
@@ -811,85 +818,74 @@ function getAlumnoEstado(a, now = new Date()) {
 }
 window.getAlumnoEstado = getAlumnoEstado;
 
+// Grupo abierto en el que está el alumno; si su letra ya no existe, cuenta como «Sin grupo».
+function grupoDeAlumno(a) {
+  const igual = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+  return alumnosGrupos.find(g => g.id === a.training_group_id)
+    || alumnosGrupos.find(g => igual(g.sede, a.sede) && igual(g.code, a.grupo));
+}
+
 function aplicarFiltros() {
-  const estado = document.getElementById('filtro-estado')?.value || '';
-  const horario = document.getElementById('filtro-horario')?.value || '';
-  const sede = document.getElementById('filtro-sede')?.value || '';
-  const grupo = document.getElementById('filtro-grupo')?.value || '';
+  const { sede, estado } = alumnosFiltro;
   const busqueda = normalizeAdminSearch(document.getElementById('filtro-busqueda')?.value);
-  const conteo = { '': 0, 'al-dia': 0, vencido: 0, inactivo: 0 };
+  const clave = nombre => String(nombre || '').trim().toLowerCase();
+  const alias = nombre => window.adminSedes?.getAlias?.(nombre) || nombre;
+  const deSede = g => !sede || clave(g.sede) === sede;
+  if (alumnosFiltro.grupo && alumnosFiltro.grupo !== 'sin' && !alumnosGrupos.some(g => g.id === alumnosFiltro.grupo && deSede(g))) alumnosFiltro.grupo = '';
+  const { grupo } = alumnosFiltro;
 
-  const filtrados = alumnosData.filter(a => {
-    // Filtro búsqueda de texto
-    const searchable = normalizeAdminSearch(`${a.full_name || ''} ${a.first_names || ''} ${a.last_names || ''} ${a.dni || ''} ${a.codigo_legacy || ''}`);
-    if (busqueda && !searchable.includes(busqueda)) return false;
-    // Filtro horario
-    if (horario && (a.horario || '').toLowerCase() !== horario.toLowerCase()) return false;
-    // Filtro sede
-    if (sede && (a.sede || '').toLowerCase() !== sede.toLowerCase()) return false;
-    // Filtro grupo
-    if (grupo && (a.grupo || '').toLowerCase() !== grupo.toLowerCase()) return false;
-    // Filtro estado (el conteo respeta los demás filtros)
-    const { key } = getAlumnoEstado(a);
-    conteo['']++;
-    conteo[key]++;
-    if (estado && key !== estado) return false;
-    return true;
-  });
+  const filas = alumnosData
+    .filter(a => !busqueda || normalizeAdminSearch(`${a.full_name || ''} ${a.first_names || ''} ${a.last_names || ''} ${a.dni || ''} ${a.codigo_legacy || ''}`).includes(busqueda))
+    .map(a => ({ a, sede: clave(a.sede), grupo: grupoDeAlumno(a)?.id || 'sin', estado: getAlumnoEstado(a).key }));
+  // Cada número cuenta lo que se verá al tocarlo: respeta los otros filtros.
+  const cumple = (f, menos) => ['sede', 'grupo', 'estado'].every(k => k === menos || !alumnosFiltro[k] || f[k] === alumnosFiltro[k]);
+  const cuenta = (campo, valor) => filas.filter(f => cumple(f, campo) && (!valor || f[campo] === valor)).length;
+  const chip = (campo, valor, texto, cola = '') => `<button type="button" data-alumnos-filtro="${campo}" data-valor="${escapeAdminHtml(valor)}" aria-pressed="${alumnosFiltro[campo] === valor}">${cola ? `<strong>${escapeAdminHtml(texto)}</strong>` : escapeAdminHtml(texto)}${cola ? ` <span>${escapeAdminHtml(cola)}</span>` : ''} <b>${cuenta(campo, valor)}</b></button>`;
 
-  document.querySelectorAll('#alumnos-estado-chips [data-estado]').forEach(chip => {
-    chip.setAttribute('aria-pressed', String(chip.dataset.estado === estado));
-    chip.querySelector('b').textContent = conteo[chip.dataset.estado];
-  });
-  renderAlumnos(filtrados);
-  actualizarResumenFiltrosAlumnos(filtrados.length);
+  const sedes = new Map();
+  [...alumnosGrupos, ...alumnosData].forEach(x => { if (clave(x.sede) && !sedes.has(clave(x.sede))) sedes.set(clave(x.sede), x.sede); });
+  const grupos = alumnosGrupos.filter(deSede).sort((x, y) => x.sede.localeCompare(y.sede) || String(x.starts_at).localeCompare(String(y.starts_at)) || x.code.localeCompare(y.code));
+  const sinGrupo = grupo === 'sin' || cuenta('grupo', 'sin') > 0;
+  pintarChipsAlumnos('alumnos-chips-sede', chip('sede', '', 'Todas') + [...sedes].map(([k, nombre]) => chip('sede', k, alias(nombre))).join(''));
+  pintarChipsAlumnos('alumnos-chips-grupo', chip('grupo', '', 'Todos')
+    + grupos.map(g => chip('grupo', g.id, g.code, sede ? `${jrHorario.corto(g.day_pattern)}, ${jrHorario.horas(g.starts_at, g.ends_at)}` : '')).join('')
+    + (sinGrupo ? chip('grupo', 'sin', 'Sin grupo') : ''));
+  pintarChipsAlumnos('alumnos-chips-estado', chip('estado', '', 'Todos') + chip('estado', 'al-dia', 'Al día') + chip('estado', 'vencido', 'Por pagar') + chip('estado', 'inactivo', 'Inactivos'));
+
+  const visibles = filas.filter(f => cumple(f)).map(f => f.a);
+  renderAlumnos(visibles);
+  document.getElementById('alumnos-filter-results').textContent = `${visibles.length} ${visibles.length === 1 ? 'alumno' : 'alumnos'}`;
+  document.getElementById('alumnos-filter-reset').hidden = !(busqueda || sede || grupo || estado);
+  document.getElementById('alumnos-search-clear').classList.toggle('is-visible', Boolean(busqueda));
 }
 
-function actualizarResumenFiltrosAlumnos(visibleCount = 0) {
-  const filterIds = ['filtro-estado', 'filtro-horario', 'filtro-sede', 'filtro-grupo'];
-  const activeCount = filterIds.reduce((total, id) => total + (document.getElementById(id)?.value ? 1 : 0), 0);
-  const search = document.getElementById('filtro-busqueda');
-  const results = document.getElementById('alumnos-filter-results');
-  const badge = document.getElementById('alumnos-filter-badge');
-  const reset = document.getElementById('alumnos-filter-reset');
-  const clearSearch = document.getElementById('alumnos-search-clear');
-
-  if (results) results.textContent = `${visibleCount} de ${alumnosData.length} alumnos`;
-  if (badge) {
-    badge.textContent = String(activeCount);
-    badge.hidden = activeCount === 0;
-  }
-  if (reset) reset.hidden = activeCount === 0;
-  if (clearSearch) clearSearch.classList.toggle('is-visible', Boolean(search?.value));
+// Al repintar no se pierde ni el foco ni lo que ya se deslizó.
+function pintarChipsAlumnos(id, html) {
+  const caja = document.getElementById(id);
+  const foco = caja.contains(document.activeElement) ? document.activeElement.dataset.valor : null;
+  const corrido = caja.scrollLeft;
+  caja.innerHTML = html;
+  caja.scrollLeft = corrido;
+  if (foco !== null) [...caja.children].find(b => b.dataset.valor === foco)?.focus({ preventScroll: true });
 }
 
-function toggleAlumnosFiltros() {
-  const panel = document.getElementById('alumnos-filtros-panel');
-  const button = document.getElementById('alumnos-filter-toggle');
-  if (!panel || !button) return;
-  const open = panel.classList.toggle('is-open');
-  button.setAttribute('aria-expanded', String(open));
-}
+document.getElementById('alumnos-filtros')?.addEventListener('click', event => {
+  const boton = event.target.closest('[data-alumnos-filtro]');
+  if (!boton) return;
+  alumnosFiltro[boton.dataset.alumnosFiltro] = boton.dataset.valor;
+  aplicarFiltros();
+});
 
 function limpiarBusquedaAlumnos() {
   const search = document.getElementById('filtro-busqueda');
-  if (!search) return;
   search.value = '';
   aplicarFiltros();
   search.focus();
 }
 
 function limpiarBusquedaYFiltros() {
-  const search = document.getElementById('filtro-busqueda');
-  if (search) search.value = '';
-  limpiarFiltrosAlumnos();
-}
-
-function limpiarFiltrosAlumnos() {
-  ['filtro-estado', 'filtro-horario', 'filtro-sede', 'filtro-grupo'].forEach(id => {
-    const field = document.getElementById(id);
-    if (field) field.value = '';
-  });
+  document.getElementById('filtro-busqueda').value = '';
+  Object.assign(alumnosFiltro, { sede: '', grupo: '', estado: '' });
   aplicarFiltros();
 }
 
@@ -1126,6 +1122,7 @@ async function crearAlumno() {
       const lastDayOfMonth = new Date(baseYear, baseMonth, 0).getDate();
       let fecha_vencimiento_str = formatCalendarIsoDate(baseYear, baseMonth, lastDayOfMonth);
       let fecha_inicio_str = formatCalendarIsoDate(baseYear, baseMonth, baseDay);
+      const empieza = fecha_inicio_str; // día en que entrena; el plan puede cubrir otras fechas
 
       const payload = {
           first_names: firstNames,
@@ -1200,6 +1197,13 @@ async function crearAlumno() {
       if (!saved?.student?.id || !saved.code) throw new Error('No se pudo confirmar la matrícula.');
       const nuevo_alumno = saved.student;
       const codigo_qr = saved.code;
+      // El alumno ya está inscrito: si esto falla se avisa, sin repetir la inscripción.
+      const { data: conInicio, error: inicioError } = await window.supabaseClient.from('students')
+        .update({ fecha_inicio: empieza }).eq('id', nuevo_alumno.id).select('id');
+      if (inicioError || !conInicio?.length) {
+        console.warn('Fecha de inicio:', inicioError);
+        showToast('Alumno inscrito, pero no se guardó desde qué día empieza.', 'error');
+      }
       fecha_inicio_str = saved.fecha_inicio;
       fecha_vencimiento_str = saved.fecha_vencimiento;
       const uniformeDorsalName = uniformeQuiere ? (uniformeNombre || firstNames.split(' ')[0]) : null;
@@ -1391,8 +1395,15 @@ async function abrirModalEdicion(student_id) {
   document.getElementById('edit-notes').value = a.notes || '';
   window.adminSedes.setValue('edit-sede', a.sede || '');
   document.getElementById('edit-turno').value = a.turno || '';
-  document.getElementById('edit-horario').value = a.horario || '';
-  document.getElementById('edit-grupo').value = a.grupo || '';
+  // Un horario o grupo que no esté en la lista no debe perderse al guardar.
+  [['edit-horario', a.horario, jrHorario.largo(a.horario)], ['edit-grupo', a.grupo, a.grupo]].forEach(([id, valor, texto]) => {
+    const select = document.getElementById(id);
+    if (valor && ![...select.options].some(o => o.value === valor)) select.add(new Option(texto, valor));
+    select.value = valor || '';
+  });
+  // La fecha solo aparece cuando la base ya la guarda.
+  document.getElementById('edit-fecha-inicio-campo').hidden = !('fecha_inicio' in a);
+  document.getElementById('edit-fecha-inicio').value = a.fecha_inicio || '';
   document.getElementById('edit-categoria').value = a.categoria || '';
   // tarifa_mensual: '' vacío → null (reset a default), número → valor (0 = becado)
   const tarifaRaw = a.tarifa_mensual;
@@ -1467,6 +1478,7 @@ async function guardarEdicionAlumno(event) {
 
   const createdAtInput = val('edit-created-at');
   if (createdAtInput) payload.created_at = createdAtInput + 'T12:00:00Z';
+  if (!document.getElementById('edit-fecha-inicio-campo').hidden) payload.fecha_inicio = val('edit-fecha-inicio') || null;
 
   if (window.adminAlumnoUI?.validarFotoEdicion && !window.adminAlumnoUI.validarFotoEdicion()) {
     return;
@@ -3075,11 +3087,9 @@ window.addEventListener('DOMContentLoaded', () => {
 // ── ASISTENCIA GLOBAL (CALENDARIO MAESTRO) ────────────
 const CAL_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const CAL_DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'];
-const CAL_SCHEDULE = { 'LMV': [1, 3, 5], 'LXS': [1, 3, 6], 'MJS': [2, 4, 6] };
 
-// LMV, LXS y MJS son códigos internos: en pantalla se leen los días.
-const HORARIO_CORTO = { LMV: 'Lu Mi Vi', LXS: 'Lu Mi Sá', MJS: 'Ma Ju Sá' };
-function horarioCorto(codigo) { return HORARIO_CORTO[String(codigo || '').trim().toUpperCase()] || codigo; }
+// Los códigos de horario son internos: en pantalla se leen los días.
+function horarioCorto(codigo) { return jrHorario.corto(codigo) || codigo; }
 
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
@@ -3128,7 +3138,7 @@ async function loadCalendario() {
     const last = `${calYear}-${mm}-${dd}T23:59:59.999-05:00`;
 
     const [studRes, rangeRes] = await Promise.all([
-      window.supabaseClient.from('students').select('id, full_name, first_names, last_names, dni, codigo_legacy, horario, turno, sede, created_at').eq('is_active', true).order('full_name'),
+      window.supabaseClient.from('students').select('*').eq('is_active', true).order('full_name'),
       traerAsistenciasDelMes(first, last),
       window.adminSinClase?.cargar()
     ]);
@@ -3164,8 +3174,9 @@ async function loadCalendario() {
 }
 
 
-// No se cuentan faltas de antes de que el alumno se inscribiera.
+// No se cuentan faltas de antes de que el alumno empezara; sin esa fecha vale la de inscripción.
 function calDesde(s) {
+  if (s.fecha_inicio) return String(s.fecha_inicio).slice(0, 10);
   if (!s.created_at) return '';
   const p = getAdminLimaParts(new Date(s.created_at));
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
@@ -3198,9 +3209,9 @@ function renderCalendario() {
   // Stats globales
   let totalPresencias = 0, totalEsperadas = 0, presentHoy = 0, esperadosHoy = 0;
   students.forEach(s => {
-    const schedule = CAL_SCHEDULE[s.horario] || null;
+    const schedule = jrHorario.dias(s.horario);
     days.forEach(({ day, dow }) => {
-      if (dow === 0) return;
+      if (dow === 0 && !schedule?.includes(0)) return;
       const dateStr = `${calYear}-${mm}-${String(day).padStart(2, '0')}`;
       if (new Date(calYear, calMonth, day) > today) return;
       if (schedule && !schedule.includes(dow)) return;
@@ -3246,7 +3257,7 @@ function renderCalendario() {
     </tr></thead><tbody>`;
 
   students.forEach(s => {
-    const schedule = CAL_SCHEDULE[s.horario] || null;
+    const schedule = jrHorario.dias(s.horario);
     let presentCount = 0, workdayCount = 0;
     const horarioBadge = s.horario
       ? `<span style="font-size:.65rem;font-family:var(--font-cond);letter-spacing:.1em;color:var(--gold);margin-left:.4rem">${escapeAdminHtml(horarioCorto(s.horario))}</span>`
@@ -3270,7 +3281,7 @@ function renderCalendario() {
         ? schedule.includes(dow)
         : (!isDomingo && !isSabado);
 
-      if (!isPresent && (isDomingo || (isSabado && (!schedule || !schedule.includes(6))))) {
+      if (!isPresent && ((isDomingo && !schedule?.includes(0)) || (isSabado && (!schedule || !schedule.includes(6))))) {
         html += `<td><div class="day-cell day-weekend">—</div></td>`;
       } else if (!isPresent && esDiaAlumno && window.adminSinClase?.es(s.sede, dateStr)) {
         const motivo = escapeAdminHtml(window.adminSinClase.es(s.sede, dateStr));

@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="../css/tailwind.css">
   <link rel="stylesheet" href="../css/admin-ux.css?v=20261229a">
   <link rel="stylesheet" href="../css/jr-motion.css?v=20261229a">
-  <link rel="stylesheet" href="../css/admin-sport.css?v=20261230b">
+  <link rel="stylesheet" href="../css/admin-sport.css?v=20261231b">
   <script src="../js/jr-motion.js?v=20261229a"></script>
 </head>
 
@@ -131,6 +131,10 @@
         <span>Ranking</span>
       </button>
       <div class="sidebar-section">Academia</div>
+      <button type="button" class="sidebar-item" id="nav-horarios" onclick="goTo('horarios', event)">
+        <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#school"></use></svg></span>
+        <span>Horarios</span>
+      </button>
       <button type="button" class="sidebar-item" id="nav-entrenadores" onclick="goTo('entrenadores', event)">
         <span class="sidebar-icon" aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg></span>
         <span>Entrenadores</span>
@@ -491,70 +495,19 @@
           </div>
         </div>
 
-        <!-- Filtros para la lista de alumnos -->
-        <div class="filtros-bar">
-          <div class="filtros-heading">
-            <div class="form-card-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#clipboard"></use></svg> Directorio de Alumnos</div>
-          </div>
-          <div class="alumnos-filter-primary">
-            <label class="form-label" for="filtro-busqueda">Buscar alumno</label>
-            <div class="alumnos-search-box">
-              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
-              <input class="input-jr input-sm" id="filtro-busqueda" placeholder="Nombre, código o DNI" autocomplete="off" oninput="aplicarFiltros()">
-              <button class="alumnos-search-clear" id="alumnos-search-clear" type="button" onclick="limpiarBusquedaAlumnos()" aria-label="Limpiar búsqueda"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
-            </div>
-            <button class="alumnos-filter-toggle" id="alumnos-filter-toggle" type="button" onclick="toggleAlumnosFiltros()" aria-controls="alumnos-filtros-panel" aria-expanded="false">
-              <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M7 12h10M10 19h4"/></svg>
-              <span>Filtros</span><b id="alumnos-filter-badge" hidden>0</b>
-            </button>
-          </div>
-          <div class="filtros-controles" id="alumnos-filtros-panel">
-            <div class="filtro-group">
-              <label class="form-label" for="filtro-estado">Estado</label>
-              <select class="select-jr select-sm" id="filtro-estado" onchange="aplicarFiltros()">
-                <option value="">Todos</option>
-                <option value="al-dia">Al día</option>
-                <option value="vencido">Por pagar</option>
-                <option value="inactivo">Inactivo</option>
-              </select>
-            </div>
-            <div class="filtro-group">
-              <label class="form-label" for="filtro-horario">Horario</label>
-              <select class="select-jr select-sm" id="filtro-horario" onchange="aplicarFiltros()">
-                <option value="">Todos</option>
-                <option value="LXS">Lunes, Miércoles, Sábado</option>
-                <option value="LMV">LMV</option>
-                <option value="MJS">MJS</option>
-              </select>
-            </div>
-            <div class="filtro-group filtro-group-sede">
-              <label class="form-label" for="filtro-sede">Sede</label>
-              <select class="select-jr select-sm" id="filtro-sede" data-admin-sede data-sede-placeholder="Todas" onchange="aplicarFiltros()">
-                <option value="">Todas</option>
-              </select>
-            </div>
-            <div class="filtro-group filtro-group-grupo">
-              <label class="form-label" for="filtro-grupo">Grupo</label>
-              <select class="select-jr select-sm" id="filtro-grupo" onchange="aplicarFiltros()">
-                <option value="">Todos</option>
-                <option value="A">A</option>
-                <option value="B">B</option>
-                <option value="C">C</option>
-                <option value="D">D</option>
-                <option value="E">E</option>
-              </select>
-            </div>
-          </div>
-          <div class="alumnos-estado-chips" id="alumnos-estado-chips" role="group" aria-label="Filtrar por estado">
-            <button type="button" data-estado="" aria-pressed="true">Todos <b>0</b></button>
-            <button type="button" data-estado="al-dia" aria-pressed="false">Al día <b>0</b></button>
-            <button type="button" data-estado="vencido" aria-pressed="false">Por pagar <b>0</b></button>
-            <button type="button" data-estado="inactivo" aria-pressed="false">Inactivos <b>0</b></button>
-          </div>
-          <div class="alumnos-filter-footer">
-            <span id="alumnos-filter-results" role="status" aria-live="polite">Cargando alumnos…</span>
-            <button type="button" id="alumnos-filter-reset" onclick="limpiarFiltrosAlumnos()" hidden>Limpiar filtros</button>
-          </div>
+        <div class="alumnos-search-box">
+          <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
+          <input class="input-jr input-sm" id="filtro-busqueda" placeholder="Buscar por nombre, código o DNI" aria-label="Buscar alumno" autocomplete="off" oninput="aplicarFiltros()">
+          <button class="alumnos-search-clear" id="alumnos-search-clear" type="button" onclick="limpiarBusquedaAlumnos()" aria-label="Limpiar búsqueda"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#close"></use></svg></button>
+        </div>
+        <div class="lista-filtros filtros-alumnos" id="alumnos-filtros">
+          <div class="lista-paso"><h2 id="alumnos-t-sede">Sede</h2><div class="lista-chips" id="alumnos-chips-sede" role="group" aria-labelledby="alumnos-t-sede"></div></div>
+          <div class="lista-paso"><h2 id="alumnos-t-grupo">Grupo</h2><div class="lista-chips" id="alumnos-chips-grupo" role="group" aria-labelledby="alumnos-t-grupo"></div></div>
+          <div class="lista-paso"><h2 id="alumnos-t-pago">Pago</h2><div class="lista-chips" id="alumnos-chips-estado" role="group" aria-labelledby="alumnos-t-pago"></div></div>
+        </div>
+        <div class="filtros-pie">
+          <strong id="alumnos-filter-results" role="status">Cargando alumnos…</strong>
+          <button type="button" id="alumnos-filter-reset" onclick="limpiarBusquedaYFiltros()" hidden>Quitar filtros</button>
         </div>
 
         <div id="alumnos-list"><div class="esq">Cargando…</div></div>
@@ -660,97 +613,33 @@
       <div class="page" id="page-uniformes">
         <section class="uniform-shell" aria-labelledby="uniform-title">
           <header class="uniform-hero">
-            <div>
-              <h1 id="uniform-title">Uniformes</h1>
-            </div>
+            <h1 id="uniform-title">Uniformes</h1>
             <div class="uniform-hero-actions">
-              <button class="uniform-new-button" id="uniform-new-button" type="button">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg>
-                Nuevo pedido
-              </button>
-              <button class="uniform-refresh-button" id="uniform-refresh" type="button" aria-label="Actualizar pedidos" title="Actualizar pedidos">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#refresh"></use></svg>
-                <span>Actualizar</span>
-              </button>
+              <button class="uniform-new-button" id="uniform-new-button" type="button"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg> Registrar uniforme</button>
             </div>
           </header>
 
-          <nav class="uniform-stage-tabs" id="uniform-stage-tabs" role="tablist" aria-label="Paneles de pedidos de uniformes">
-            <button class="uniform-stage-tab is-active" type="button" role="tab" aria-selected="true" data-uniform-panel="pendiente">
-              <span>Por pedir</span>
-              <strong id="uniform-metric-pending">0</strong>
-            </button>
-            <button class="uniform-stage-tab is-making" type="button" role="tab" aria-selected="false" data-uniform-panel="en_confeccion">
-              <span>En taller</span>
-              <strong id="uniform-metric-making">0</strong>
-            </button>
-            <button class="uniform-stage-tab is-delivered" type="button" role="tab" aria-selected="false" data-uniform-panel="entregado">
-              <span>Entregados</span>
-              <strong id="uniform-metric-delivered">0</strong>
-            </button>
-            <button class="uniform-stage-tab is-unpaid" type="button" role="tab" aria-selected="false" data-uniform-panel="unpaid">
-              <span>Sin pagar</span>
-              <strong id="uniform-metric-unpaid">0</strong>
-            </button>
-            <button class="uniform-stage-tab is-all" type="button" role="tab" aria-selected="false" data-uniform-panel="all">
-              <span>Todos</span>
-              <strong id="uniform-metric-all">0</strong>
-            </button>
-          </nav>
+          <ol class="uni-pasos" aria-label="Pasos del uniforme">
+            <li><button type="button" data-uniform-panel="pendiente" aria-pressed="true"><strong id="uniform-metric-pending">0</strong><span>Registrados<small>Falta pedir</small></span></button></li>
+            <li><button type="button" data-uniform-panel="en_confeccion" aria-pressed="false"><strong id="uniform-metric-making">0</strong><span>Pedidos<small>Falta entregar</small></span></button></li>
+            <li><button type="button" data-uniform-panel="entregado" aria-pressed="false"><strong id="uniform-metric-delivered">0</strong><span>Entregados<small>Listo</small></span></button></li>
+          </ol>
 
-          <section class="uniform-batch-banner" id="uniform-batch-banner" aria-labelledby="uniform-batch-title">
-            <div class="uniform-batch-top">
-              <div>
-                <span class="uniform-batch-eyebrow">Pedido al proveedor (lote mínimo 6)</span>
-                <h2 id="uniform-batch-title">Armador de lote: <strong id="uniform-batch-count">0 / 6</strong></h2>
-                <p id="uniform-batch-status">Marca pedidos pendientes o usa los disponibles para armar el lote.</p>
-              </div>
-              <div class="uniform-batch-progress" aria-hidden="true">
-                <div class="uniform-batch-track"><span id="uniform-batch-bar"></span></div>
-              </div>
-            </div>
-            <div class="uniform-batch-actions">
-              <button type="button" class="btn btn-outline" id="uniform-copy-supplier-btn">Copiar pedido</button>
-              <button type="button" class="btn uniform-batch-wa-btn" id="uniform-wa-supplier-btn">Enviar por WhatsApp</button>
-              <button type="button" class="btn btn-outline" id="uniform-toggle-preview-btn" aria-expanded="false" aria-controls="uniform-supplier-preview-box">Ver mensaje</button>
-              <button type="button" class="btn btn-gold" id="uniform-mark-making-btn">Pasar a taller</button>
-            </div>
-            <div class="uniform-supplier-preview-box" id="uniform-supplier-preview-box" hidden>
-              <label for="uniform-supplier-preview">Mensaje listo para el proveedor</label>
-              <textarea id="uniform-supplier-preview" rows="8" readonly></textarea>
-            </div>
-          </section>
+          <div class="uni-filtros">
+            <input class="input-jr" id="uniform-order-search" type="search" placeholder="Buscar alumno, talla o color" aria-label="Buscar uniforme" autocomplete="off">
+            <div class="lista-chips" id="uniform-chips" role="group" aria-label="Filtrar uniformes"></div>
+          </div>
 
-          <section class="uniform-orders-panel" aria-labelledby="uniform-orders-title">
-            <div class="uniform-orders-heading">
-              <div>
-                <span id="uniform-panel-eyebrow">Seguimiento</span>
-                <h2 id="uniform-orders-title">Pedidos por pedir al proveedor</h2>
-              </div>
-              <p class="uniform-results-count" id="uniform-results-count" role="status"></p>
-            </div>
+          <div class="uni-pedir" id="uniform-pedir" hidden>
+            <p id="uniform-pedir-ayuda"></p>
+            <button type="button" id="uniform-desmarcar" hidden>Quitar marcas</button>
+            <button type="button" class="btn" id="uniform-pedir-boton"></button>
+          </div>
 
-            <div class="uniform-toolbar">
-              <div class="uniform-list-search">
-                <svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#search"></use></svg>
-                <input id="uniform-order-search" type="search" placeholder="Buscar alumno, DNI, talla o dorsal" autocomplete="off">
-              </div>
-
-              <select class="select-jr select-sm" id="uniform-filter-sede" aria-label="Filtrar por sede" data-admin-sede data-sede-placeholder="Todas las sedes">
-                <option value="">Todas las sedes</option>
-              </select>
-
-              <div class="uniform-filter-row" role="group" aria-label="Filtrar por color">
-                <button class="is-active" type="button" data-uniform-color-filter="all" aria-pressed="true">Todos los colores</button>
-                <button type="button" data-uniform-color-filter="salmon_granate" aria-pressed="false">Salmón y granate</button>
-                <button type="button" data-uniform-color-filter="rojo_azul" aria-pressed="false">Rojo y azul</button>
-              </div>
-            </div>
-
-            <div class="uniform-orders-list" id="uniform-orders-list" aria-live="polite">
-              <div class="uniform-state">Abre esta sección para cargar los pedidos.</div>
-            </div>
-          </section>
+          <div class="uniform-orders-panel">
+            <div id="uniform-orders-list" aria-live="polite"><div class="esq">Cargando…</div></div>
+          </div>
+          <dialog class="asis-dialogo" id="uniform-dialogo"></dialog>
         </section>
       </div>
 
@@ -910,6 +799,17 @@
       </div>
 
       <!-- ── ENTRENADORES ── -->
+      <div class="page" id="page-horarios">
+        <div class="page-header">
+          <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#school"></use></svg> <span>Horarios</span></div>
+          <button type="button" class="btn" id="horarios-nuevo"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg> <span>Nuevo grupo</span></button>
+        </div>
+        <div class="lista-filtros"><div class="lista-paso"><h2 id="horarios-sede-t">Sede</h2><div class="lista-chips" id="horarios-sedes" role="group" aria-labelledby="horarios-sede-t"></div></div></div>
+        <p class="hs-ayuda">Toca un espacio libre para crear un grupo, o un grupo para cambiarlo.</p>
+        <div id="horarios-semana"></div>
+        <dialog class="asis-dialogo" id="horarios-dialogo"></dialog>
+      </div>
+
       <div class="page" id="page-entrenadores">
         <div class="page-header">
           <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#activity"></use></svg> <span>Entrenadores</span></div>
@@ -1245,11 +1145,6 @@
             <label class="form-label">Grupo</label>
             <select class="select-jr" id="edit-grupo">
               <option value="">Sin grupo</option>
-              <option value="A">A</option>
-              <option value="B">B</option>
-              <option value="C">C</option>
-              <option value="D">D</option>
-              <option value="E">E</option>
             </select>
           </div>
           <div class="form-group">
@@ -1302,6 +1197,10 @@
           <div class="form-group" style="width: 100%;">
             <label class="form-label" for="edit-created-at">Inscrito desde (Fecha de ingreso)</label>
             <input class="input-jr" id="edit-created-at" type="date">
+          </div>
+          <div class="form-group" id="edit-fecha-inicio-campo" style="width: 100%;" hidden>
+            <label class="form-label" for="edit-fecha-inicio">Empieza a entrenar</label>
+            <input class="input-jr" id="edit-fecha-inicio" type="date">
           </div>
         </div>
 
@@ -1583,13 +1482,13 @@
         <div class="uniform-edit-status-wrap" id="uniform-edit-status-wrap" hidden>
           <span class="uniform-size-label">Etapa del pedido</span>
           <select class="inscripcion-sr-control" id="uniform-edit-status" tabindex="-1" aria-label="Etapa del pedido">
-            <option value="pendiente">Por pedir</option>
-            <option value="en_confeccion">En taller</option>
+            <option value="pendiente">Registrado</option>
+            <option value="en_confeccion">Pedido</option>
             <option value="entregado">Entregado</option>
           </select>
           <div class="uniform-modal-status-grid" role="radiogroup" aria-label="Etapa del pedido">
-            <button type="button" class="uniform-modal-status-btn is-selected" data-uniform-modal-status="pendiente" role="radio" aria-checked="true">Por pedir</button>
-            <button type="button" class="uniform-modal-status-btn" data-uniform-modal-status="en_confeccion" role="radio" aria-checked="false">En taller</button>
+            <button type="button" class="uniform-modal-status-btn is-selected" data-uniform-modal-status="pendiente" role="radio" aria-checked="true">Registrado</button>
+            <button type="button" class="uniform-modal-status-btn" data-uniform-modal-status="en_confeccion" role="radio" aria-checked="false">Pedido</button>
             <button type="button" class="uniform-modal-status-btn" data-uniform-modal-status="entregado" role="radio" aria-checked="false">Entregado</button>
           </div>
         </div>
@@ -1975,8 +1874,6 @@
                 <option value="A">A</option>
                 <option value="B">B</option>
                 <option value="C">C</option>
-                <option value="D">D</option>
-                <option value="E">E</option>
               </select>
               <div class="inscripcion-choice-grid inscripcion-choice-grid--6" role="radiogroup" aria-label="Grupo" data-sync-select="a-grupo">
                 <button type="button" class="inscripcion-choice-card is-selected" data-choice-value="" role="radio" aria-checked="true"><strong>Por asignar</strong></button>
@@ -1986,6 +1883,14 @@
                 <button type="button" class="inscripcion-choice-card" data-choice-value="D" role="radio" aria-checked="false"><strong>Grupo D</strong></button>
                 <button type="button" class="inscripcion-choice-card" data-choice-value="E" role="radio" aria-checked="false"><strong>Grupo E</strong></button>
               </div>
+            </div>
+
+            <div class="form-group inscripcion-field-wide">
+              <label class="form-label" for="a-fecha-inicio">¿Desde qué día empieza?</label>
+              <input class="input-jr inscripcion-sr-control" id="a-fecha-inicio" name="fecha_inicio" type="date" required tabindex="-1" aria-describedby="err-a-fecha-inicio">
+              <div class="empieza" id="empieza-calendario" role="group" aria-label="Día en que empieza"></div>
+              <p class="empieza-frase" id="empieza-frase" role="status"></p>
+              <span class="inscripcion-field-error" id="err-a-fecha-inicio" role="alert" hidden></span>
             </div>
           </div>
         </section>
@@ -2202,10 +2107,9 @@
               <span class="inscripcion-field-error" id="err-a-pago-primer" role="alert" hidden></span>
             </div>
 
-            <div class="form-group">
-              <label class="form-label" for="a-fecha-inicio">Empieza el</label>
-              <input class="input-jr" id="a-fecha-inicio" name="fecha_inicio" type="date" required aria-describedby="err-a-fecha-inicio">
-              <span class="inscripcion-field-error" id="err-a-fecha-inicio" role="alert" hidden></span>
+            <div class="form-group empieza-linea">
+              <strong id="empieza-resumen"></strong>
+              <button type="button" class="btn btn-outline" id="empieza-cambiar">Cambiar</button>
             </div>
 
             <div class="form-group inscripcion-field-wide">
@@ -2436,25 +2340,27 @@
   <div class="toast" id="toast"></div>
 
   <script src="../js/admin-icons.js?v=20261230a"></script>
-  <script src="../js/inscripcion-catalogo.js?v=20261210a"></script>
+  <script src="../js/horarios.js?v=20261231b"></script>
+  <script src="../js/inscripcion-catalogo.js?v=20261231b"></script>
   <script src="../js/admin-sedes.js?v=20261210a"></script>
   <script src="../js/admin-select.js?v=20261210a"></script>
   <script src="../js/admin-excel.js?v=20261210a"></script>
   <script src="../js/lib/qrcode-generator-1.4.4.js"></script>
   <script src="../js/qr-local.js?v=20261218a"></script>
-  <script src="../js/admin.js?v=20261230b"></script>
-  <script src="../js/alumno-ficha.js?v=20261229a"></script>
+  <script src="../js/admin.js?v=20261231b"></script>
+  <script src="../js/alumno-ficha.js?v=20261231a"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
-  <script src="../js/inscripcion-boleta.js?v=20261214f"></script>
-  <script src="../js/inscripcion.js?v=20261217a"></script>
-  <script src="../js/admin-configuracion.js?v=20261230a"></script>
+  <script src="../js/inscripcion-boleta.js?v=20261231a"></script>
+  <script src="../js/inscripcion.js?v=20261231a"></script>
+  <script src="../js/admin-configuracion.js?v=20261231a"></script>
   <script src="../js/admin-cobranzas.js?v=20261230a"></script>
-  <script src="../js/admin-uniformes.js?v=20261229a"></script>
+  <script src="../js/admin-uniformes.js?v=20261231b"></script>
   <script src="../js/admin-preinscripciones.js?v=20261229a"></script>
   <script src="../js/admin-historial.js?v=20261229a"></script>
-  <script src="../js/admin-asistencia.js?v=20261230b"></script>
+  <script src="../js/admin-asistencia.js?v=20261231b"></script>
+  <script src="../js/admin-horarios.js?v=20261231a"></script>
   <script src="../js/pwa-actualizar.js?v=20261230b"></script>
-  <script src="../js/admin-ux.js?v=20261229c"></script>
+  <script src="../js/admin-ux.js?v=20261231b"></script>
 </body>
 
 </html>

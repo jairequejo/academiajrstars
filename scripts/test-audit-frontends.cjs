@@ -5,7 +5,7 @@ const storage=new Map();const storageAPI={getItem:k=>storage.get(k)||null,setIte
 const doc={getElementById:node,addEventListener(){},querySelectorAll:()=>[],querySelector:()=>null,body:{classList:{add(){},remove(){},toggle(){}}}};
 function context(extra={}){return vm.createContext({console,Date,Intl,URL,URLSearchParams,TextDecoder,TextEncoder,Uint8Array,Map,Set,Promise,crypto:require('node:crypto').webcrypto,window:{addEventListener(){},location:{search:'',pathname:'/portal/',hash:''},matchMedia:()=>({matches:false})},document:doc,navigator:{onLine:true},localStorage:storageAPI,sessionStorage:storageAPI,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){},...extra});}
 (async()=>{
- const home=context();vm.runInContext(code('js/home.js'),home);
+ const home=context();vm.runInContext(code('js/horarios.js'),home);vm.runInContext(code('js/home.js'),home);
  assert.equal(home.getPortalPaymentState('2026-12-02','2026-12-17').estado_pago,'en-plazo');
  assert.equal(home.getPortalPaymentState('2026-12-01','2026-12-17').estado_pago,'bloqueado');
  assert.equal(home.getPortalPaymentState('2026-12-17','2026-12-17').estado_pago,'al-dia');
@@ -14,6 +14,11 @@ function context(extra={}){return vm.createContext({console,Date,Intl,URL,URLSea
  assert.equal(home.getPortalAttendanceSummary(rows,'MJS','2026-12-17').streak,3);
  assert.equal(home.getPortalAttendanceSummary(rows,'MJS','2026-12-24').streak,0);
  assert.equal(home.getPortalAttendanceSummary(rows,'','2026-12-17').scheduleKnown,false);
+ assert.equal(home.getPortalAttendanceSummary(rows,'Ma-Ju-Sa','2026-12-17').streak,3);
+ assert.equal(home.getPortalAttendanceSummary(rows,'MJS','2026-12-18',new Set(['2026-12-17'])).streak,3);
+ const h=home.window.jrHorario;
+ for(const c of ['LMV','LXS','MJS','Lu-Vi','Ma-Ju-Do','Sa'])assert.equal(h.codigo(h.dias(c)),c);
+ assert.equal(h.dias('Por asignar'),null);assert.equal(h.dias(''),null);
  console.log('PASS portal: grace, Lima midnight, scheduled streak, duplicates and old absence');
  let posts=[],marked=[],sent=[];
  const worker=context({self:{addEventListener(){}},postMessage:m=>posts.push(m),fetch:async(url,opt)=>{sent.push(JSON.parse(opt.body));return {ok:true,json:async()=>({status:'ok'})};}});

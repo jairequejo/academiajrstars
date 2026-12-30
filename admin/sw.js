@@ -10,7 +10,7 @@
 //      cuando lleguen desde el servidor.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ADMIN_VERSION = '20261230b';
+const ADMIN_VERSION = '20261231b';
 const CACHE_PREFIX = 'jr-admin-shell-';
 const ADMIN_CACHE = CACHE_PREFIX + ADMIN_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -38,29 +38,31 @@ const ADMIN_SHELL = [
   '../css/alumno-ficha.css?v=20261214a',
   '../js/supabaseClient.js',
   '../js/admin-icons.js?v=20261230a',
-  '../js/inscripcion-catalogo.js?v=20261210a',
+  '../js/horarios.js?v=20261231b',
+  '../js/admin-horarios.js?v=20261231a',
+  '../js/inscripcion-catalogo.js?v=20261231b',
   '../js/admin-sedes.js?v=20261210a',
   '../js/admin-select.js?v=20261210a',
   '../js/admin-excel.js?v=20261210a',
   '../js/lib/qrcode-generator-1.4.4.js',
   '../js/qr-local.js?v=20261218a',
-  '../js/admin.js?v=20261230b',
-  '../js/inscripcion.js?v=20261217a',
+  '../js/admin.js?v=20261231b',
+  '../js/inscripcion.js?v=20261231a',
   '../js/inscripcion-foto.js?v=20261210a',
-  '../js/inscripcion-boleta.js?v=20261214f',
-  '../js/alumno-ficha.js?v=20261229a',
-  '../js/admin-configuracion.js?v=20261230a',
+  '../js/inscripcion-boleta.js?v=20261231a',
+  '../js/alumno-ficha.js?v=20261231a',
+  '../js/admin-configuracion.js?v=20261231a',
   '../js/admin-cobranzas.js?v=20261230a',
-  '../js/admin-uniformes.js?v=20261229a',
+  '../js/admin-uniformes.js?v=20261231b',
   '../js/admin-preinscripciones.js?v=20261229a',
   '../js/admin-historial.js?v=20261229a',
-  '../js/admin-asistencia.js?v=20261230b',
+  '../js/admin-asistencia.js?v=20261231b',
   '../js/pwa-actualizar.js?v=20261230b',
   '../img/icono-lista.svg',
-  '../js/admin-ux.js?v=20261229c',
+  '../js/admin-ux.js?v=20261231b',
   '../css/admin-ux.css?v=20261229a',
   '../css/jr-motion.css?v=20261229a',
-  '../css/admin-sport.css?v=20261230b',
+  '../css/admin-sport.css?v=20261231b',
   '../js/jr-motion.js?v=20261229a',
   '../img/jota-carga.webp',
   '../img/trama-jr.svg',

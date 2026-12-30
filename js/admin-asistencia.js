@@ -52,13 +52,7 @@
   };
 
   // ── Horarios ──────────────────────────────────────────
-  function horaCorta(inicio, fin) {
-    const leer = t => { const [h, m] = String(t || '').split(':').map(Number); return { h, m, tarde: h >= 12, texto: `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}` }; };
-    const a = leer(inicio), b = leer(fin);
-    if (!Number.isFinite(a.h) || !Number.isFinite(b.h)) return '';
-    const sufijo = x => x.tarde ? ' p. m.' : ' a. m.';
-    return `${a.texto}${a.tarde === b.tarde ? '' : sufijo(a)} a ${b.texto}${sufijo(b)}`;
-  }
+  const horaCorta = jrHorario.horas;
 
   function grupoDe(a) {
     const misma = g => String(g.sedes?.nombre || '').toLowerCase() === String(a.sede || '').toLowerCase();
@@ -72,16 +66,17 @@
     const hora = g ? horaCorta(g.starts_at, g.ends_at) : '';
     return {
       ...a,
-      _dias: CAL_SCHEDULE[patron] || null,
-      _desde: a.created_at ? fechaLima(a.created_at) : '',
+      _dias: jrHorario.dias(patron),
+      _desde: a.fecha_inicio || (a.created_at ? fechaLima(a.created_at) : ''),
       _hora: hora || (a.grupo ? `Grupo ${a.grupo}` : 'Sin horario'),
       _orden: hora ? String(g.starts_at) : a.grupo ? `90${a.grupo}` : '99'
     };
   }
 
-  const entrena = (a, iso) => Boolean(a._dias) && a._dias.includes(diaSemana(iso));
+  const entrena = (a, iso) => Boolean(a._dias) && a._dias.includes(diaSemana(iso)) && !(a.fecha_inicio && iso < a.fecha_inicio);
   const hayClases = iso => alumnos.some(a => entrena(a, iso));
-  const leToca = (a, iso) => a._dias ? entrena(a, iso) : hayClases(iso);
+  const aunNo = (a, iso) => Boolean(a.fecha_inicio) && iso < a.fecha_inicio; // todavía no empezaba
+  const leToca = (a, iso) => aunNo(a, iso) ? false : a._dias ? entrena(a, iso) : hayClases(iso);
   const guardado = (a, iso) => marcas.has(`${a.id}|${iso}`);
   const vino = (a, iso = fecha) => {
     const cambio = iso === fecha && borrador.get(String(a.id));
@@ -287,7 +282,7 @@
       const titulo = conGrupos && a._hora !== grupo ? `<tr class="registro-grupo"><th colspan="${dias.length + 1}" scope="colgroup">${escapeAdminHtml(grupo = a._hora)}</th></tr>` : '';
       return `${titulo}<tr>
         <th scope="row"><div class="registro-alumno"><span class="registro-num">${i + 1}</span>${window.renderAlumnoAvatarHtml ? window.renderAlumnoAvatarHtml(a) : ''}
-          <span><strong>${escapeAdminHtml(a.full_name || 'Sin nombre')}</strong><small>${escapeAdminHtml(detalle)}${window.getAlumnoEstado?.(a)?.key === 'vencido' ? ' <em>Por pagar</em>' : ''}${leToca(a, fecha) ? '' : ' <em>No le toca</em>'}</small></span></div></th>
+          <span><strong>${escapeAdminHtml(a.full_name || 'Sin nombre')}</strong><small>${escapeAdminHtml(detalle)}${window.getAlumnoEstado?.(a)?.key === 'vencido' ? ' <em>Por pagar</em>' : ''}${leToca(a, fecha) ? '' : ` <em>${aunNo(a, fecha) ? `Empieza el ${nombreDia(a.fecha_inicio)}` : 'No le toca'}</em>`}</small></span></div></th>
         ${dias.map(iso => `<td class="${iso === fecha ? 'elegido' : ''}" data-celda="${escapeAdminHtml(a.id)}|${iso}">${casilla(a, iso, listas.get(iso))}</td>`).join('')}</tr>`;
     }).join('');
     const tabla = `<table class="registro"><thead><tr><th scope="col">Alumno</th>${dias.map(iso => `<th scope="col" class="${iso === fecha ? 'elegido' : ''}" data-cabeza="${iso}">${cabecera(iso)}</th>`).join('')}</tr></thead><tbody>${cuerpo}</tbody></table>`;

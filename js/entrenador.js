@@ -11,12 +11,6 @@ const SIGNING_KEY_SK = 'jr_signing_key';
 const token = localStorage.getItem(TOKEN_KEY);
 if (!token) window.location.href = './login';
 
-const CAL_SCHEDULE = {
-    LMV: [1, 3, 5],
-    LXS: [1, 3, 6],
-    MJS: [2, 4, 6]
-};
-
 const COACH_HORARIOS_MULTI_VALUE = '__coach_horarios__';
 
 let coachProfile = loadStoredCoachProfile();
@@ -149,16 +143,12 @@ function formatBioMonth(iso) {
 
 function getScheduledHorariosForDate(iso) {
     const dow = getDayOfWeekFromISO(iso);
-    return Object.entries(CAL_SCHEDULE)
-        .filter(([, days]) => days.includes(dow))
-        .map(([code]) => code);
+    const horarios = [...new Set(['LMV', 'LXS', 'MJS', ...asistenciaData.map(a => a.horario).filter(Boolean)])];
+    return horarios.filter(code => jrHorario.dias(code)?.includes(dow));
 }
 
 function doesHorarioTrainOnDate(horario, iso) {
-    const key = String(horario || '').trim().toUpperCase();
-    const days = CAL_SCHEDULE[key];
-    if (!days) return false;
-    return days.includes(getDayOfWeekFromISO(iso));
+    return Boolean(jrHorario.dias(horario)?.includes(getDayOfWeekFromISO(iso)));
 }
 
 function updateDateBarUI() {

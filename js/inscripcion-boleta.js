@@ -13,11 +13,6 @@
     rojo_azul: 'Rojo y azul',
     ambos: 'Ambos (Salmón y granate + Rojo y azul)'
   };
-  const HORARIO_LABELS = {
-    LXS: 'Lun · Mié · Sáb',
-    LMV: 'Lun · Mié · Vie',
-    MJS: 'Mar · Jue · Sáb'
-  };
 
   let lastDataUrl = '';
   let lastBlob = null;
@@ -441,7 +436,7 @@
     const sedeFull = result.sede
       ? (result.sedeAlias && result.sedeAlias !== result.sede ? `${result.sede} (${result.sedeAlias})` : result.sede)
       : 'Por asignar';
-    const horarioText = HORARIO_LABELS[result.horario] || result.horario || 'Por asignar';
+    const horarioText = jrHorario.largo(result.horario) || 'Por asignar';
     const turnoText = result.turno ? (result.turno.charAt(0).toUpperCase() + result.turno.slice(1)) : 'Por asignar';
     const grupoCat = [
       result.categoria ? `Cat. ${result.categoria}` : '',

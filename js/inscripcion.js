@@ -1004,7 +1004,7 @@
     if (promoDorsalNombre) promoDorsalNombre.value = '';
     if (promoDorsalNumero) promoDorsalNumero.value = '';
     if (promoDorsalBox) promoDorsalBox.hidden = true;
-    if (fechaInicioInput) fechaInicioInput.value = getTodayLocalIso();
+    if (fechaInicioInput) { fechaInicioInput.value = getTodayLocalIso(); delete fechaInicioInput.dataset.elegida; }
     window.inscripcionCatalogo?.reset();
     const metodoEl = document.getElementById('a-metodo');
     if (metodoEl) metodoEl.value = 'Efectivo';
@@ -1199,6 +1199,9 @@
     populateBirthSelectors();
     showFormView();
     restoreDraftIfPresent();
+    // Una fecha distinta de hoy en el borrador fue elegida a propósito.
+    if (fechaInicioInput && fechaInicioInput.value !== getTodayLocalIso()) fechaInicioInput.dataset.elegida = '1';
+    window.inscripcionCatalogo?.renderEmpieza();
     dialog.showModal();
     document.documentElement.classList.add('inscripcion-open');
     syncMobileViewport();
@@ -1629,6 +1632,13 @@
     setFieldError(promoDorsalNumero, '');
     if (step === panels.length - 1) summary();
     saveDraft();
+  });
+  document.getElementById('empieza-cambiar')?.addEventListener('click', () => {
+    if (saving) return;
+    setMessage();
+    step = 2;
+    renderStep();
+    scrollIntoContentView(document.getElementById('empieza-calendario'));
   });
   gotoUniformeBtn?.addEventListener('click', () => {
     if (saving) return;

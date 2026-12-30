@@ -1,5 +1,5 @@
 // sw.js — Service Worker del Portal del Jugador (JR Stars)
-const PORTAL_VERSION = '20261230b';
+const PORTAL_VERSION = '20261231b';
 const CACHE_PREFIX = 'jr-portal-shell-';
 const PORTAL_CACHE = CACHE_PREFIX + PORTAL_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -18,7 +18,8 @@ const PORTAL_SHELL = [
   '../img/trama-jr.svg',
   '../img/balon.svg',
   '../img/jota-accion.webp',
-  '../js/home.js?v=20261230b',
+  '../js/horarios.js?v=20261231b',
+  '../js/home.js?v=20261231b',
   '../js/portal-pwa.js?v=20261230a',
   '../js/pwa-actualizar.js?v=20261230b'
 ].map(assetUrl);
