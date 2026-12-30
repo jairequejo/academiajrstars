@@ -48,7 +48,6 @@
     mode: 'keep' // 'keep' | 'save' | 'remove'
   };
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const display = (value) => value === null || value === undefined || value === '' ? 'Sin registrar' : escape(value);
 
   function dayKey(value) {
     if (!value) return null;
@@ -86,213 +85,230 @@
     return [years ? `${years} ${years === 1 ? 'año' : 'años'}` : '', rest ? `${rest} ${rest === 1 ? 'mes' : 'meses'}` : ''].filter(Boolean).join(' y ');
   }
 
-  function attendanceSummary(rows) {
-    const today = dayKey(new Date());
-    const days = new Set(rows.map(r => dayKey(r.created_at)).filter(day => day && day <= today));
-    const sorted = [...days].sort();
-    const [year, month] = today.split('-').map(Number);
-    const months = Array.from({ length: 6 }, (_, i) => {
-      const date = new Date(Date.UTC(year, month - 6 + i, 1, 12));
-      const key = date.toISOString().slice(0, 7);
-      return {
-        label: new Intl.DateTimeFormat('es-PE', { timeZone: TZ, month: 'short', year: '2-digit' }).format(date),
-        count: sorted.filter(day => day.startsWith(key)).length
-      };
-    });
-    return { total: days.size, month: sorted.filter(day => day.startsWith(today.slice(0, 7))).length, last: sorted.at(-1), months };
+  // ── Ficha: arriba lo urgente (contacto y pago), abajo el detalle por pestañas ──
+  const soles = n => `S/ ${Number(n || 0).toFixed(2)}`;
+  const vacio = texto => `<p class="ficha-message">${texto}</p>`;
+  const vigente = token => token === request && dialog.open;
+  const pestana = (id, texto, activa) => `<button type="button" role="tab" id="ficha-tab-${id}" data-ficha-tab="${id}" aria-controls="ficha-panel-${id}" aria-selected="${activa}" ${activa ? '' : 'tabindex="-1"'}>${texto}</button>`;
+  const WSP = '<svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="../img/admin-icons.svg?v=20261214a#message"></use></svg>';
+
+  function verPestana(id) {
+    content.querySelectorAll('[data-ficha-tab]').forEach(b => { const si = b.dataset.fichaTab === id; b.setAttribute('aria-selected', si); b.tabIndex = si ? 0 : -1; });
+    content.querySelectorAll('.ficha-panel').forEach(p => { p.hidden = p.id !== `ficha-panel-${id}`; });
   }
 
-  function details(title, icon, rows) {
-    return `<section class="ficha-section"><h3>${adminIcon(icon)} ${title}</h3><dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${display(value)}</dd></div>`).join('')}</dl></section>`;
+  function contacto(a) {
+    const saludo = `Hola${a.parent_name ? ` ${a.parent_name}` : ''}, te escribimos de la Academia JR Stars por ${a.full_name || 'tu hijo'}.`;
+    const quien = escape(a.parent_name || 'el apoderado');
+    const fila = (numero, extra) => {
+      const digitos = String(numero).replace(/\D/g, '');
+      const wsp = normalizePeruPhone(numero);
+      const visto = digitos.length === 9 ? digitos.replace(/(\d{3})(?=\d)/g, '$1 ') : escape(numero);
+      return `<div class="ficha-contacto${extra ? ' otro' : ''}">
+        <div><strong>${extra ? 'Otro número' : escape(a.parent_name || 'Apoderado')}</strong><span>${visto}</span></div>
+        <a class="ficha-llamar" href="tel:${wsp ? `+${wsp}` : digitos}" aria-label="Llamar a ${quien}">${adminIcon('phone')} Llamar</a>
+        ${wsp ? `<a class="ficha-wsp" href="https://api.whatsapp.com/send?phone=${wsp}&text=${encodeURIComponent(saludo)}" target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp a ${quien}">${WSP} WhatsApp</a>` : ''}</div>`;
+    };
+    const numeros = [a.parent_phone, a.parent_phone_secondary].filter(n => String(n || '').replace(/\D/g, '').length >= 6);
+    if (!numeros.length) return `<div class="ficha-contacto"><div><strong>${escape(a.parent_name || 'Apoderado')}</strong><span>Sin celular registrado</span></div><button type="button" class="ficha-llamar" data-ficha-editar>${adminIcon('plus')} Agregar</button></div>`;
+    return numeros.map((n, i) => fila(n, i > 0)).join('');
+  }
+
+  function pago(a, deuda = 0) {
+    const vence = dayKey(a.valid_until), alDia = Boolean(vence) && vence >= dayKey(new Date());
+    const becado = a.tarifa_mensual != null && Number(a.tarifa_mensual) === 0;
+    const bien = becado || alDia;
+    const titulo = becado ? 'Becado' : alDia ? 'Al día' : 'Falta pagar';
+    const detalle = becado ? 'No paga mensualidad' : alDia ? `Hasta el ${dateLabel(vence)}` : vence ? `Venció el ${dateLabel(vence)}` : 'Sin pagos registrados';
+    return `<div class="ficha-pago ${bien && !deuda ? 'bien' : 'falta'}">
+      <div><strong>${titulo}</strong><span>${detalle}${deuda > 0 ? ` · Debe ${soles(deuda)} aparte` : ''}</span></div>
+      ${(!bien || deuda > 0) && normalizePeruPhone(a.parent_phone) ? '<button type="button" data-ficha-avisar>Avisar por WhatsApp</button>' : ''}</div>`;
   }
 
   function renderStudent(a) {
-    const active = a.is_active === true;
-    const initials = (a.full_name || 'Alumno').trim().split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
-    const fee = a.tarifa_mensual == null ? 'S/ 80.00 · Por defecto' : Number(a.tarifa_mensual) === 0 ? 'Becado · S/ 0.00' : `S/ ${Number(a.tarifa_mensual).toFixed(2)}`;
-    const expires = dayKey(a.valid_until), today = dayKey(new Date());
-    const paymentStatus = !expires ? 'Sin pago registrado' : expires >= today ? 'Al día' : 'Vencido';
-    const displaySede = (window.adminSedes && window.adminSedes.getAlias) ? window.adminSedes.getAlias(a.sede) : a.sede;
+    const iniciales = (a.full_name || 'Alumno').trim().split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase();
+    const sede = window.adminSedes?.getAlias?.(a.sede) || a.sede;
+    const edad = ageLabel(a.fecha_nacimiento);
+    const linea = [edad === 'Sin registrar' ? '' : edad, a.grupo && `Grupo ${a.grupo}`, sede].filter(Boolean).map(escape).join(' · ');
+    document.getElementById('ficha-title').textContent = a.full_name || 'Alumno';
+    document.getElementById('ficha-linea').innerHTML = linea + (a.is_active === true ? '' : ' <b>Inactivo</b>');
+    document.getElementById('ficha-foto').textContent = iniciales;
+    const datos = [
+      ['DNI', a.dni], ['Nacimiento', a.fecha_nacimiento && dateLabel(a.fecha_nacimiento)], ['Edad', a.fecha_nacimiento && edad], ['Categoría', a.categoria],
+      ['Sede', sede], ['Grupo', a.grupo], ['Días', jrHorario.largo(a.horario)], ['Turno', a.turno],
+      ['Empezó', dateLabel(a.fecha_inicio || a.created_at)], ['En la academia', tenure(a.fecha_inicio || a.created_at)],
+      ['Apoderado', a.parent_name], ['Celular', a.parent_phone], ['Otro celular', a.parent_phone_secondary], ['Código', a.codigo_legacy]
+    ].map(([k, v]) => [k, v === 'Sin registrar' ? '' : v]);
+    const faltan = datos.filter(([k, v]) => !v && k !== 'Otro celular' && k !== 'Código').map(([k]) => k.toLowerCase());
+    const tarifa = a.tarifa_mensual == null ? soles(80) : Number(a.tarifa_mensual) === 0 ? 'Becado' : soles(a.tarifa_mensual);
     content.innerHTML = `
-      <div class="ficha-hero">
-        <div class="ficha-avatar" aria-hidden="true">${escape(initials)}</div>
-        <div class="ficha-identity"><h3>${display(a.full_name)}</h3><div class="ficha-tags">
-          <span class="ficha-tag ${active ? 'is-active' : 'is-inactive'}">${active ? 'Activo' : 'Inactivo'}</span>
-          <span class="ficha-tag">Categoría: ${display(a.categoria)}</span><span class="ficha-tag">${display(displaySede)}</span>
-        </div></div>
+      <div class="ficha-arriba">
+        <section aria-label="Apoderado">${contacto(a)}</section>
+        <section aria-label="Pago" id="ficha-pago">${pago(a)}</section>
       </div>
-      <div class="ficha-stats">
-        <div class="ficha-stat"><span class="ficha-stat-label">Tiempo en academia</span><strong class="ficha-stat-value is-date">${tenure(a.created_at)}</strong><span class="ficha-stat-note">Registro: ${dateLabel(a.created_at)}</span></div>
-        <div class="ficha-stat"><span class="ficha-stat-label">Asistencias este mes</span><strong class="ficha-stat-value" id="ficha-month-count">—</strong><span class="ficha-stat-note" id="ficha-month-note">Cargando registros…</span></div>
-        <div class="ficha-stat"><span class="ficha-stat-label">Días de asistencia</span><strong class="ficha-stat-value" id="ficha-total-count">—</strong><span class="ficha-stat-note">Historial completo</span></div>
-        <div class="ficha-stat"><span class="ficha-stat-label">Última asistencia</span><strong class="ficha-stat-value is-date" id="ficha-last-date">—</strong><span class="ficha-stat-note">Día registrado</span></div>
+      ${a.notes ? `<p class="ficha-nota"><strong>Nota:</strong> ${escape(a.notes)}</p>` : ''}
+      <div class="ficha-tabs" role="tablist" aria-label="Detalle del alumno">${pestana('asistencia', 'Asistencia', true)}${pestana('pagos', 'Pagos')}${pestana('uniforme', 'Uniforme')}${pestana('datos', 'Datos')}</div>
+      <div class="ficha-panel" role="tabpanel" id="ficha-panel-asistencia" aria-labelledby="ficha-tab-asistencia"><div class="esq esq--barras">Cargando…</div></div>
+      <div class="ficha-panel" role="tabpanel" id="ficha-panel-pagos" aria-labelledby="ficha-tab-pagos" hidden>
+        <div class="ficha-cifras"><div><strong>${tarifa}</strong><span>al mes</span></div><div><strong>${a.enrollment_amount == null ? '—' : soles(a.enrollment_amount)}</strong><span>matrícula</span></div><div><strong>${Number(a.batido_credits ?? 0)}</strong><span>batidos a favor</span></div></div>
+        <div class="ficha-sub"><h3>Deudas</h3><button type="button" class="btn btn-outline" id="ficha-add-debt-btn">+ Registrar deuda</button></div>
+        <div id="ficha-debts-list" aria-live="polite"><div class="esq esq--mini">Cargando…</div></div>
+        <div class="ficha-sub"><h3>Últimos pagos</h3></div><div id="ficha-pagos-lista"><div class="esq esq--mini">Cargando…</div></div>
+        <div class="ficha-sub"><h3>Batidos</h3></div><div id="ficha-credit-history"><div class="esq esq--mini">Cargando…</div></div>
       </div>
-      <section class="ficha-section ficha-chart"><h3>${adminIcon('chart')} Asistencia · últimos 6 meses</h3><div id="ficha-attendance" aria-live="polite"><div class="esq esq--barras">Cargando…</div></div></section>
-      <div class="ficha-grid">
-        ${details('Entrenamiento', 'ball', [['Categoría', a.categoria], ['Sede', displaySede], ['Horario', jrHorario.largo(a.horario)], ['Turno', a.turno], ['Grupo', a.grupo], ...(a.fecha_inicio ? [['Empieza', dateLabel(a.fecha_inicio)]] : []), ['Inscrito desde', dateLabel(a.created_at)]])}
-        ${details('Datos y contacto', 'user', [['Nombres', a.first_names], ['Apellidos', a.last_names], ['DNI', a.dni], ['Fecha de nacimiento', dateLabel(a.fecha_nacimiento)], ['Edad', ageLabel(a.fecha_nacimiento)], ['Apoderado', a.parent_name], ['Teléfono', a.parent_phone], ['Teléfono alternativo', a.parent_phone_secondary], ['Código de alumno', a.codigo_legacy], ['Observación', a.notes]])}
-        ${details('Mensualidad y créditos', 'wallet', [['Estado del pago', paymentStatus], ['Vencimiento', dateLabel(a.valid_until)], ['Tarifa mensual', fee], ['Matrícula', a.enrollment_amount == null ? null : `S/ ${Number(a.enrollment_amount).toFixed(2)}`], ['Créditos de batidos', a.batido_credits ?? 0]])}
+      <div class="ficha-panel" role="tabpanel" id="ficha-panel-uniforme" aria-labelledby="ficha-tab-uniforme" hidden>
+        <div class="ficha-sub"><h3>Uniformes</h3></div><div id="ficha-uniformes"><div class="esq esq--mini">Cargando…</div></div>
+        <div class="ficha-sub"><h3>Talla y peso</h3></div><div id="ficha-medidas"><div class="esq esq--mini">Cargando…</div></div>
       </div>
-      <section class="ficha-section" id="ficha-debts-section" style="margin-top:1rem;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;">
-          <h3 style="margin:0;">${adminIcon('cash')} Deudas y saldos pendientes</h3>
-          <button type="button" class="btn btn-outline" id="ficha-add-debt-btn" style="min-height:36px;padding:.35rem .75rem;font-size:.82rem;">+ Registrar deuda</button>
-        </div>
-        <div id="ficha-debts-list" aria-live="polite"><p class="ficha-message">Consultando saldos…</p></div>
-      </section>
-      <section class="ficha-section ficha-credits-section" style="margin-top:1rem;">
-        <h3>${adminIcon('cup')} Movimientos de créditos (batidos y consumos)</h3>
-        <div id="ficha-credit-history" aria-live="polite"><div class="esq esq--mini">Cargando…</div></div>
-      </section>
-      <section class="ficha-section ficha-qr" id="ficha-qr-panel" hidden><h3>${adminIcon('qr')} Credencial QR</h3><p id="ficha-qr-message" class="ficha-message" role="status"></p><img id="ficha-qr-image" alt="Código QR del alumno" hidden><a id="ficha-qr-link" target="_blank" rel="noopener" hidden>Abrir imagen QR</a></section>`;
+      <div class="ficha-panel" role="tabpanel" id="ficha-panel-datos" aria-labelledby="ficha-tab-datos" hidden>
+        ${faltan.length ? `<div class="ficha-incompleta"><span>Falta: ${faltan.join(', ')}</span><button type="button" class="btn btn-outline" data-ficha-editar>Completar</button></div>` : ''}
+        <dl class="ficha-datos">${datos.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>
+        <section class="ficha-qr" id="ficha-qr-panel" hidden><h3>Credencial QR</h3><p id="ficha-qr-message" class="ficha-message" role="status"></p><img id="ficha-qr-image" alt="Código QR del alumno" hidden><a id="ficha-qr-link" target="_blank" rel="noopener" hidden>Abrir imagen QR</a></section>
+      </div>`;
   }
 
-  async function loadStudentDebts(studentId, token) {
-    const wrap = document.getElementById('ficha-debts-list');
-    const addBtn = document.getElementById('ficha-add-debt-btn');
-    if (addBtn) {
-      addBtn.onclick = () => {
-        if (typeof window.abrirNuevaDeudaModal === 'function') {
-          window.abrirNuevaDeudaModal(studentId, {
-            onSaved: () => loadStudentDebts(studentId, token)
-          });
-        } else {
-          showToast('Módulo de deudas no disponible.', 'error');
-        }
-      };
-    }
-    if (!wrap || !window.supabaseClient) return;
-    try {
-      const { data, error } = await window.supabaseClient
-        .from('student_debts')
-        .select('*')
-        .eq('student_id', studentId)
-        .neq('status', 'anulado')
-        .order('created_at', { ascending: false });
-      if (token !== request || !dialog.open) return;
-      if (error) {
-        const msg = String(error.message || '').toLowerCase();
-        const code = String(error.code || '');
-        if (code === '42P01' || code === 'PGRST205' || msg.includes('student_debts')) {
-          wrap.innerHTML = '<p class="ficha-message">El control de saldos estará activo tras aplicar la migración SQL.</p>';
-          return;
-        }
-        throw error;
-      }
-      const rows = Array.isArray(data) ? data : [];
-      if (!rows.length) {
-        wrap.innerHTML = '<p class="ficha-message">Este alumno no tiene deudas ni saldos pendientes.</p>';
-        return;
-      }
-      wrap.innerHTML = `<div style="display:grid;gap:.6rem;">${rows.map(d => {
-        const total = Number(d.total_amount ?? 0);
-        const paid = Number(d.paid_amount ?? 0);
-        const rem = d.remaining_amount != null ? Math.max(0, Number(d.remaining_amount)) : Math.max(0, total - paid);
-        const isPaid = d.status === 'pagado' || rem <= 0;
-        const statusBg = isPaid ? '#dcfce7' : '#fee2e2';
-        const statusFg = isPaid ? '#166534' : '#991b1b';
-        const statusLabel = isPaid ? 'Saldada' : (paid > 0 ? 'Abono parcial' : 'Pendiente');
-        return `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.75rem .9rem;border:1px solid ${isPaid ? '#bbf7d0' : '#fecaca'};background:${isPaid ? '#f0fdf4' : '#fffafa'};border-radius:12px;">
-            <div style="min-width:0;flex:1;">
-              <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;">
-                <strong style="color:#0f172a;font-size:.94rem;">${escape(d.concept || 'Saldo pendiente')}</strong>
-                <span style="padding:.15rem .5rem;border-radius:999px;font-size:.72rem;font-weight:800;background:${statusBg};color:${statusFg};">${statusLabel}</span>
-              </div>
-              <div style="font-size:.82rem;color:#475569;margin-top:.2rem;">
-                Total: <strong>S/ ${total.toFixed(2)}</strong> · Pagado: <strong>S/ ${paid.toFixed(2)}</strong> · Debe: <strong style="color:${isPaid ? '#166534' : '#b91c1c'};">S/ ${rem.toFixed(2)}</strong>
-              </div>
-              ${d.notes ? `<small style="display:block;color:#64748b;font-size:.78rem;margin-top:.15rem;">${escape(d.notes)}</small>` : ''}
-            </div>
-            ${!isPaid ? `<button type="button" class="btn btn-gold" data-ficha-abonar-debt="${escape(d.id)}" style="min-height:38px;padding:.35rem .85rem;font-size:.84rem;">Abonar / Saldar</button>` : ''}
-          </div>`;
-      }).join('')}</div>`;
-
-      wrap.querySelectorAll('[data-ficha-abonar-debt]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const debt = rows.find(r => String(r.id) === String(btn.dataset.fichaAbonarDebt));
-          if (!debt) return;
-          if (typeof window.abrirAbonoDeudaModal === 'function') {
-            window.abrirAbonoDeudaModal(debt, {
-              studentRecord: currentStudent,
-              onSaved: () => loadStudentDebts(studentId, token)
-            });
-          } else {
-            showToast('Módulo de cobro de deudas no disponible.', 'error');
-          }
-        });
-      });
-    } catch {
-      if (token !== request || !dialog.open) return;
-      wrap.innerHTML = '<p class="ficha-message">No se pudieron cargar las deudas del alumno.</p>';
-    }
-  }
-
-  async function loadCreditHistory(studentId, token) {
-    const wrap = document.getElementById('ficha-credit-history');
-    if (!wrap) return;
-    try {
-      const items = typeof window.fetchStudentCreditHistory === 'function'
-        ? await window.fetchStudentCreditHistory(studentId, 20)
-        : [];
-      if (token !== request || !dialog.open) return;
-      if (!items.length) {
-        wrap.innerHTML = '<p class="ficha-message">Sin recargas ni consumos de créditos registrados todavía.</p>';
-        return;
-      }
-      wrap.innerHTML = `<div class="pago-credits-history-list">${items.map(item => `
-        <div class="pago-credit-row ${item.delta > 0 ? 'is-in' : 'is-out'}">
-          <div>
-            <strong>${escape(item.concept)}</strong>
-            <small>${escape(item.dateLabel)}</small>
-          </div>
-          <span class="pago-credit-delta">${item.delta > 0 ? '+' : ''}${item.delta} cr.${item.balanceAfter != null ? ` · Saldo: ${item.balanceAfter}` : ''}</span>
-        </div>`).join('')}</div>`;
-    } catch {
-      if (token !== request || !dialog.open) return;
-      wrap.innerHTML = '<p class="ficha-message">No se pudo cargar el detalle de créditos.</p>';
-    }
+  // ── Asistencia: el mes en calendario, con la misma regla que «Asistencia del mes» ──
+  let diasVino = new Set();
+  let mesFicha = '';
+  function pintarMes() {
+    const a = currentStudent, caja = document.getElementById('ficha-panel-asistencia');
+    if (!a || !caja) return;
+    const hoy = dayKey(new Date()), [y, m] = mesFicha.split('-').map(Number);
+    const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const desde = a.fecha_inicio || dayKey(a.created_at) || '', dias = jrHorario.dias(a.horario);
+    let vino = 0, falto = 0;
+    const celdas = Array.from({ length: total }, (_, i) => {
+      const iso = `${mesFicha}-${String(i + 1).padStart(2, '0')}`, dow = new Date(`${iso}T12:00:00Z`).getUTCDay();
+      const leToca = Boolean(dias?.includes(dow)) && iso >= desde;
+      const motivo = leToca ? window.adminSinClase?.es(a.sede, iso) : '';
+      let clase = '', estado = 'no le toca';
+      if (diasVino.has(iso)) { clase = 'vino'; estado = 'vino'; vino++; }
+      else if (motivo) { clase = 'sin'; estado = `sin clases, ${motivo}`; }
+      else if (leToca && iso < hoy) { clase = 'falto'; estado = 'faltó'; falto++; }
+      else if (leToca) { clase = 'toca'; estado = iso === hoy ? 'hoy, sin marcar' : 'le toca'; }
+      const donde = i ? '' : ` style="grid-column:${dow || 7}"`;
+      const nombre = `aria-label="${dateLabel(iso)}: ${escape(estado)}"`;
+      return iso > hoy ? `<span class="${clase}"${donde} role="img" ${nombre}>${i + 1}</span>`
+        : `<button type="button" class="${clase}${iso === hoy ? ' hoy' : ''}"${donde} data-ficha-dia="${iso}" ${nombre}>${i + 1}</button>`;
+    });
+    const ultimo = [...diasVino].sort().at(-1);
+    const nombreMes = new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${mesFicha}-15T12:00:00Z`));
+    caja.innerHTML = `
+      <div class="ficha-cifras"><div><strong>${vino}<small> de ${vino + falto}</small></strong><span>clases del mes</span></div><div><strong>${diasVino.size}</strong><span>en total</span></div><div><strong class="fecha">${ultimo ? ultimo === hoy ? 'Hoy' : dateLabel(ultimo).replace(/ de |\s\d{4}$/g, ' ').trim() : '—'}</strong><span>última vez</span></div></div>
+      <div class="ficha-mes"><button type="button" data-ficha-mes="-1" aria-label="Mes anterior">‹</button><h3>${nombreMes}</h3><button type="button" data-ficha-mes="1" aria-label="Mes siguiente" ${mesFicha >= hoy.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+      <div class="ficha-cal">${['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map(d => `<b>${d}</b>`).join('')}${celdas.join('')}</div>
+      <p class="ficha-leyenda"><i class="vino"></i> Vino <i class="falto"></i> Faltó <span>Toca un día para corregirlo.</span></p>`;
   }
 
   async function loadAttendance(studentId, token) {
     const rows = [];
     try {
+      await window.adminSinClase?.cargar?.();
       // Paginar evita truncar el historial de los alumnos con más registros.
       for (let offset = 0; ; offset += 1000) {
         const { data, error } = await window.supabaseClient.from('attendance').select('id, created_at')
           .eq('student_id', studentId).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 999);
-        if (token !== request || !dialog.open) return;
+        if (!vigente(token)) return;
         if (error) throw error;
         rows.push(...(data || []));
         if (!data || data.length < 1000) break;
       }
-      const summary = attendanceSummary(rows);
-      document.getElementById('ficha-month-count').textContent = summary.month;
-      document.getElementById('ficha-total-count').textContent = summary.total;
-      document.getElementById('ficha-last-date').textContent = summary.last ? dateLabel(summary.last) : 'Sin registros';
-      document.getElementById('ficha-month-note').textContent = new Intl.DateTimeFormat('es-PE', { timeZone: TZ, month: 'long', year: 'numeric' }).format(new Date());
-      const max = Math.max(1, ...summary.months.map(m => m.count));
-      document.getElementById('ficha-attendance').innerHTML = summary.months.map(m => `<div class="ficha-chart-row"><span>${m.label}</span><div class="ficha-bar-track" aria-hidden="true"><span style="width:${m.count / max * 100}%"></span></div><strong>${m.count}</strong></div>`).join('') + '<p class="ficha-chart-note">Días con asistencia registrada. Cada día se cuenta una sola vez, según la hora de Perú.</p>';
+      diasVino = new Set(rows.map(r => dayKey(r.created_at)).filter(Boolean));
+      mesFicha = dayKey(new Date()).slice(0, 7);
+      pintarMes();
     } catch {
-      if (token !== request || !dialog.open) return;
-      document.getElementById('ficha-month-note').textContent = 'No disponible';
-      document.getElementById('ficha-attendance').innerHTML = '<p class="ficha-message ficha-error">No se pudo cargar la asistencia. Las cifras no están disponibles.</p><button type="button" class="ficha-retry" id="ficha-retry">Reintentar</button>';
-      document.getElementById('ficha-retry').onclick = () => openStudent(studentId);
+      if (!vigente(token)) return;
+      document.getElementById('ficha-panel-asistencia').innerHTML = `${vacio('No se pudo cargar la asistencia.')}<button type="button" class="ficha-retry" data-ficha-reintentar>Reintentar</button>`;
     }
   }
+
+  // ── Pagos ──
+  async function loadStudentDebts(studentId, token) {
+    const wrap = document.getElementById('ficha-debts-list');
+    if (!wrap) return;
+    const recargar = () => { if (vigente(token)) loadStudentDebts(studentId, token); };
+    document.getElementById('ficha-add-debt-btn').onclick = () => typeof window.abrirNuevaDeudaModal === 'function'
+      ? window.abrirNuevaDeudaModal(studentId, { onSaved: recargar })
+      : showToast('Módulo de deudas no disponible.', 'error');
+    const { data, error } = await window.supabaseClient.from('student_debts').select('*')
+      .eq('student_id', studentId).neq('status', 'anulado').order('created_at', { ascending: false });
+    if (!vigente(token)) return;
+    if (error) { console.warn('Deudas:', error); wrap.innerHTML = vacio('No se pudieron cargar las deudas.'); return; }
+    const filas = (data || []).map(d => {
+      const total = Number(d.total_amount ?? 0), pagado = Number(d.paid_amount ?? 0);
+      const debe = d.status === 'pagado' ? 0 : Math.max(0, d.remaining_amount != null ? Number(d.remaining_amount) : total - pagado);
+      return { ...d, total, pagado, debe };
+    });
+    document.getElementById('ficha-pago').innerHTML = pago(currentStudent, filas.reduce((s, d) => s + d.debe, 0));
+    wrap.innerHTML = filas.length ? filas.map(d => `<div class="ficha-fila"><div><strong>${escape(d.concept || 'Saldo pendiente')}</strong>
+        <span>${d.debe ? `Debe ${soles(d.debe)} de ${soles(d.total)}` : `Pagado · ${soles(d.total)}`}</span>${d.notes ? `<span>${escape(d.notes)}</span>` : ''}</div>
+        ${d.debe ? `<button type="button" class="btn btn-gold" data-ficha-abonar-debt="${escape(d.id)}">Cobrar</button>` : ''}</div>`).join('') : vacio('No debe nada.');
+    wrap.querySelectorAll('[data-ficha-abonar-debt]').forEach(btn => btn.addEventListener('click', () => {
+      const deuda = data.find(r => String(r.id) === btn.dataset.fichaAbonarDebt);
+      if (deuda && typeof window.abrirAbonoDeudaModal === 'function') window.abrirAbonoDeudaModal(deuda, { studentRecord: currentStudent, onSaved: recargar });
+      else showToast('Módulo de cobro de deudas no disponible.', 'error');
+    }));
+  }
+
+  // Cada lista llega por su cuenta: si una falla, las demás se ven igual.
+  async function cargarLista(id, token, consulta, fila, nada) {
+    const caja = document.getElementById(id);
+    let data = null;
+    try { const r = await consulta; if (!r.error) data = r.data || []; else console.warn(id, r.error); } catch (e) { console.warn(id, e); }
+    if (!vigente(token) || !caja) return;
+    caja.innerHTML = !data ? vacio('No se pudo cargar.') : data.length ? data.map(fila).join('') : vacio(nada);
+  }
+  const filaSimple = (titulo, detalle, dato) => `<div class="ficha-fila"><div><strong>${titulo}</strong><span>${detalle}</span></div><b>${dato}</b></div>`;
+
+  function cargarDetalle(id, token) {
+    const tabla = t => window.supabaseClient.from(t).select('*').eq('student_id', id).order('created_at', { ascending: false });
+    const TIPOS = { completo: 'Uniforme completo', polo: 'Polo', short: 'Short', medias: 'Medias' };
+    const ETAPAS = { pendiente: 'Registrado', en_confeccion: 'Pedido', entregado: 'Entregado' };
+    const COLORES = { salmon_granate: 'Salmón', rojo_azul: 'Rojo' };
+    cargarLista('ficha-pagos-lista', token, tabla('mensualidades').limit(12), p => filaSimple(soles(p.monto),
+      [dateLabel(p.created_at), p.metodo_pago, p.fecha_vencimiento && `cubre hasta el ${dateLabel(p.fecha_vencimiento)}`].filter(Boolean).map(escape).join(' · '), ''), 'Sin pagos registrados.');
+    cargarLista('ficha-uniformes', token, tabla('uniform_orders').limit(12), u => filaSimple(escape([TIPOS[u.uniform_type] || u.uniform_type, COLORES[u.color_variant]].filter(Boolean).join(' · ')),
+      [u.size && `Talla ${u.size}`, u.dorsal_number != null && `N.º ${u.dorsal_number}`, u.dorsal_name, u.is_paid ? 'Pagado' : 'Falta pagar'].filter(Boolean).map(escape).join(' · '), ETAPAS[u.status] || escape(u.status)), 'Todavía no tiene uniforme.');
+    cargarLista('ficha-medidas', token, tabla('biometria').limit(6), b => filaSimple([b.talla && `${escape(b.talla)} cm`, b.peso && `${escape(b.peso)} kg`].filter(Boolean).join(' · ') || '—',
+      dateLabel(b.fecha || b.created_at), ''), 'Sin medidas todavía.');
+    cargarLista('ficha-credit-history', token, Promise.resolve(window.fetchStudentCreditHistory?.(id, 10) || []).then(data => ({ data })),
+      c => filaSimple(escape(c.concept), escape(c.dateLabel), `${c.delta > 0 ? '+' : ''}${Number(c.delta)}`), 'Sin movimientos.');
+  }
+
+  content.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !currentStudent) return;
+    if (b.dataset.fichaTab) verPestana(b.dataset.fichaTab);
+    else if (b.dataset.fichaMes) {
+      const d = new Date(`${mesFicha}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + Number(b.dataset.fichaMes));
+      mesFicha = d.toISOString().slice(0, 7);
+      pintarMes();
+      const otra = content.querySelector(`[data-ficha-mes="${b.dataset.fichaMes}"]`);
+      (otra.disabled ? content.querySelector('[data-ficha-mes="-1"]') : otra).focus({ preventScroll: true });
+    } else if (b.dataset.fichaDia) {
+      const nombre = currentStudent.full_name || '';
+      dialog.close();
+      window.adminAsistencia?.abrir(b.dataset.fichaDia, nombre);
+    } else if ('fichaAvisar' in b.dataset) sendSmartStudentWhatsApp(currentStudent);
+    else if ('fichaEditar' in b.dataset) editButton.click();
+    else if ('fichaReintentar' in b.dataset) openStudent(currentStudent.id);
+  });
+  content.addEventListener('keydown', e => {
+    if (!e.target.dataset.fichaTab || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const todas = [...content.querySelectorAll('[data-ficha-tab]')];
+    const otra = todas[(todas.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : todas.length - 1)) % todas.length];
+    verPestana(otra.dataset.fichaTab); otra.focus();
+  });
 
   async function loadPhoto(id, token) {
     try {
       const { data, error } = await window.supabaseClient.rpc('admin_foto_alumno', { p_student_id: id });
-      if (error || token !== request || !dialog.open || typeof data !== 'string' ||
+      if (error || !vigente(token) || typeof data !== 'string' ||
           data.length > 250000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data)) return;
-      const avatar = content.querySelector('.ficha-avatar');
-      if (!avatar) return;
       const image = new Image();
       image.src = data;
       image.alt = 'Foto carné del alumno';
-      avatar.replaceChildren(image);
-      avatar.removeAttribute('aria-hidden');
+      document.getElementById('ficha-foto').replaceChildren(image);
     } catch { /* La foto es opcional: la ficha funciona sin la migración. */ }
   }
 
@@ -316,7 +332,7 @@
     loadAttendance(id, token);
     loadPhoto(id, token);
     loadStudentDebts(id, token);
-    loadCreditHistory(id, token);
+    cargarDetalle(id, token);
   }
 
   document.getElementById('alumnos-list').addEventListener('click', e => {
@@ -336,6 +352,7 @@
     const message = document.getElementById('ficha-qr-message');
     const image = document.getElementById('ficha-qr-image');
     const link = document.getElementById('ficha-qr-link');
+    verPestana('datos');
     panel.hidden = false;
     image.hidden = true;
     link.hidden = true;

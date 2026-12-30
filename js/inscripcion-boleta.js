@@ -279,7 +279,7 @@
     const nextFeeLines = wrapLines(ctx, nextFeeText, cardW - 64, 2);
 
     const vencHuman = formatIsoToHuman(String(result.fechaVencimiento || '').slice(0, 10));
-    const promoLabel = result.promotion?.label || 'Verano: enero y febrero 2027';
+    const promoLabel = result.promotion?.label || 'Plan de inscripción';
     const rows = isReceipt
       ? [
           [

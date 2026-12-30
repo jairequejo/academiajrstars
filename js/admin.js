@@ -154,6 +154,7 @@ function goTo(page, ev) {
   if (page === 'ranking') cargarRanking();
   if (page === 'calendario') loadCalendario();
   if (page === 'horarios') window.loadHorarios?.();
+  if (page === 'planes') window.loadPlanes?.();
   if (page === 'entrenadores') loadEntrenadores();
   if (page === 'cobranzas') setTimeout(loadCobranzas, 50);
   if (page === 'uniformes' && typeof loadUniformes === 'function') setTimeout(loadUniformes, 50);
@@ -289,14 +290,15 @@ async function loadStats() {
       sedesRes,
       solicitudes
     ] = await Promise.all([
-      safeQuery(window.supabaseClient.from('students').select('id, full_name, sede, valid_until, is_active').eq('is_active', true)),
-      safeQuery(window.supabaseClient.from('attendance').select('id', { count: 'exact', head: true }).gte('created_at', `${hoyStr}T00:00:00-05:00`).lte('created_at', `${hoyStr}T23:59:59-05:00`)),
+      safeQuery(window.supabaseClient.from('students').select('*').eq('is_active', true)),
+      safeQuery(window.supabaseClient.from('attendance').select('student_id').gte('created_at', `${hoyStr}T00:00:00-05:00`).lte('created_at', `${hoyStr}T23:59:59-05:00`)),
       safeQuery(window.supabaseClient.from('mensualidades').select('monto').gte('created_at', monthStartIso)),
       safeQuery(window.supabaseClient.from('student_debts').select('id, total_amount, paid_amount, remaining_amount, status').in('status', ['pendiente', 'parcial'])),
       safeQuery(window.supabaseClient.from('uniform_orders').select('id').eq('status', 'pendiente')),
       safeQuery(window.supabaseClient.rpc('admin_list_entrenadores')),
       safeQuery(window.supabaseClient.from('sedes').select('nombre, alias').eq('is_active', true).order('nombre')),
-      Promise.resolve(window.refreshPreinscripcionesBadge?.()).catch(() => null)
+      Promise.resolve(window.refreshPreinscripcionesBadge?.()).catch(() => null),
+      Promise.resolve(window.adminSinClase?.cargar()).catch(() => null)
     ]);
 
     // Un fallo de conexión no debe leerse como «0 pendientes».
@@ -315,13 +317,14 @@ async function loadStats() {
 
     const activos = Array.isArray(studentsRes?.data) ? studentsRes.data : [];
     const totalAlumnos = activos.length;
-    const presentesHoy = attRes?.count || 0;
+    const vinieron = new Set((attRes?.data || []).map(r => r.student_id));
+    const { presentes: presentesHoy, faltan: faltanHoy } = jrHorario.resumen(activos, hoyStr, a => vinieron.has(a.id), (sede, iso) => Boolean(window.adminSinClase?.es(sede, iso)));
 
     const sinAlumnos = Boolean(studentsRes?.error);
     const sinAsistencia = Boolean(attRes?.error);
     setDashText('s-total', sinAlumnos ? '—' : totalAlumnos);
-    setDashText('s-presentes', sinAsistencia ? '—' : presentesHoy);
-    setDashText('s-ausentes', sinAlumnos || sinAsistencia ? '—' : Math.max(0, totalAlumnos - presentesHoy));
+    setDashText('s-presentes', sinAlumnos || sinAsistencia ? '—' : presentesHoy);
+    setDashText('s-ausentes', sinAlumnos || sinAsistencia ? '—' : faltanHoy);
     setDashText('s-fecha', formatFechaCortaEs(hoy));
 
     const alDiaCount = activos.filter(s => isCajaPaidThisMonth(s, hoy)).length;
@@ -1211,7 +1214,7 @@ async function crearAlumno() {
 
       // Preparar boleta WhatsApp para enlace directo (sin window.open tras awaits)
       const formatterStr = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
-      const mesSiguiente = promotion ? new Date(2027, 2, 1) : new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+      const mesSiguiente = promotion ? new Date(Number(promotion.training_until.slice(0, 4)), Number(promotion.training_until.slice(5, 7)), 1) : new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
       let mesSiguienteStr = formatterStr.format(mesSiguiente);
       mesSiguienteStr = mesSiguienteStr.charAt(0).toUpperCase() + mesSiguienteStr.slice(1);
 
@@ -1394,13 +1397,7 @@ async function abrirModalEdicion(student_id) {
   document.getElementById('edit-parent-phone-secondary').value = a.parent_phone_secondary || '';
   document.getElementById('edit-notes').value = a.notes || '';
   window.adminSedes.setValue('edit-sede', a.sede || '');
-  document.getElementById('edit-turno').value = a.turno || '';
-  // Un horario o grupo que no esté en la lista no debe perderse al guardar.
-  [['edit-horario', a.horario, jrHorario.largo(a.horario)], ['edit-grupo', a.grupo, a.grupo]].forEach(([id, valor, texto]) => {
-    const select = document.getElementById(id);
-    if (valor && ![...select.options].some(o => o.value === valor)) select.add(new Option(texto, valor));
-    select.value = valor || '';
-  });
+  window.inscripcionCatalogo?.editarGrupo(a);
   // La fecha solo aparece cuando la base ya la guarda.
   document.getElementById('edit-fecha-inicio-campo').hidden = !('fecha_inicio' in a);
   document.getElementById('edit-fecha-inicio').value = a.fecha_inicio || '';
@@ -1451,6 +1448,13 @@ async function guardarEdicionAlumno(event) {
     return;
   }
 
+  const grupoNuevo = window.inscripcionCatalogo?.leerGrupoEditado() ?? {};
+  if (grupoNuevo.falta) {
+    showToast(`Elige su grupo en ${window.adminSedes?.getAlias?.(val('edit-sede')) || val('edit-sede')}`, 'error');
+    document.getElementById('edit-grupo').focus();
+    return;
+  }
+
   const payload = {
     first_names: firstNames,
     last_names: lastNames || null,
@@ -1462,10 +1466,7 @@ async function guardarEdicionAlumno(event) {
     parent_phone_secondary: val('edit-parent-phone-secondary') || null,
     notes: val('edit-notes') || null,
     sede: val('edit-sede') || null,
-    turno: document.getElementById('edit-turno').value || null,
-    horario: document.getElementById('edit-horario').value || null,
-    grupo: val('edit-grupo') || null,
-    training_group_id: window.inscripcionCatalogo?.findGroup(val('edit-sede'),val('edit-grupo'),val('edit-horario'))?.id || null,
+    ...grupoNuevo, // días, turno y grupo salen siempre del grupo elegido
     categoria: val('edit-categoria') || null
   };
 
@@ -3200,6 +3201,9 @@ function renderCalendario() {
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const mm = String(calMonth + 1).padStart(2, '0');
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  // Las asistencias cargadas son las del mes que se mira: «hoy» solo se sabe en el mes actual.
+  const hoyCal = isCurrentMonth ? jrHorario.resumen(students, todayStr, s => _calAttMap[`${s.id}_${todayStr}`],
+    (sede, iso) => Boolean(window.adminSinClase?.es(sede, iso)), _calStudents) : null;
 
   const days = [];
   for (let d = 1; d <= daysInMonth; d++) {
@@ -3207,7 +3211,7 @@ function renderCalendario() {
   }
 
   // Stats globales
-  let totalPresencias = 0, totalEsperadas = 0, presentHoy = 0, esperadosHoy = 0;
+  let totalPresencias = 0, totalEsperadas = 0;
   students.forEach(s => {
     const schedule = jrHorario.dias(s.horario);
     days.forEach(({ day, dow }) => {
@@ -3218,10 +3222,8 @@ function renderCalendario() {
       if (dow === 6 && (!schedule || !schedule.includes(6))) return;
       if ((dateStr < calDesde(s) || window.adminSinClase?.es(s.sede, dateStr)) && !_calAttMap[`${s.id}_${dateStr}`]) return;
       totalEsperadas++;
-      if (dateStr === todayStr) esperadosHoy++;
       if (_calAttMap[`${s.id}_${dateStr}`]) {
         totalPresencias++;
-        if (dateStr === todayStr) presentHoy++;
       }
     });
   });
@@ -3231,8 +3233,8 @@ function renderCalendario() {
   const elAbsent = document.getElementById('cal-absent');
   const elPct = document.getElementById('cal-pct');
   if (elTotal) elTotal.textContent = students.length;
-  if (elPresent) elPresent.textContent = presentHoy;
-  if (elAbsent) elAbsent.textContent = Math.max(0, esperadosHoy - presentHoy);
+  if (elPresent) elPresent.textContent = hoyCal ? hoyCal.presentes : '—';
+  if (elAbsent) elAbsent.textContent = hoyCal ? hoyCal.faltan : '—';
   if (elPct) elPct.textContent = totalEsperadas > 0
     ? `${Math.round((totalPresencias / totalEsperadas) * 100)}%` : '—';
 

@@ -12,7 +12,7 @@
 //      de scanner o admin.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = '20261231b';
+const SW_VERSION = '20261231c';
 const CACHE_PREFIX = 'jr-entrenador-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -31,7 +31,7 @@ const APP_SHELL = [
   './icons/favicon-48.png',
   '../css/entrenador.css?v=20261217c',
   '../css/login.css',
-  '../js/horarios.js?v=20261231b',
+  '../js/horarios.js?v=20261231c',
   '../js/entrenador.js?v=20261231b',
   '../js/login.js?v=20261218a',
   '../js/supabaseClient.js',

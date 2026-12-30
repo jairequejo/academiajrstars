@@ -35,5 +35,18 @@ window.jrHorario = (() => {
     const sufijo = x => x.tarde ? ' p. m.' : ' a. m.';
     return `${a.texto}${a.tarde === b.tarde ? '' : sufijo(a)} a ${b.texto}${sufijo(b)}`;
   }
-  return { dias, codigo, corto, largo, horas };
+  // Resumen de un día con la misma regla en Inicio y en «Asistencia del mes»:
+  // cuenta a quien vino, y falta quien entrena ese día, ya empezó y tenía clases.
+  function resumen(alumnos, iso, vino, sinClases = () => false, todos = alumnos) {
+    const dia = new Date(`${iso}T12:00:00Z`).getUTCDay();
+    const listos = a => !(a.fecha_inicio && iso < String(a.fecha_inicio).slice(0, 10));
+    const hayClases = todos.some(a => listos(a) && dias(a.horario)?.includes(dia));
+    let presentes = 0, faltan = 0;
+    alumnos.forEach(a => {
+      if (vino(a)) presentes++;
+      else if (listos(a) && !sinClases(a.sede, iso) && (dias(a.horario)?.includes(dia) ?? hayClases)) faltan++;
+    });
+    return { presentes, faltan };
+  }
+  return { dias, codigo, corto, largo, horas, resumen };
 })();

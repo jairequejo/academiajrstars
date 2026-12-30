@@ -21,6 +21,7 @@ const ADMIN_NAV_CATALOG = {
     rendimiento: { label: 'Talla y peso', shortLabel: 'Medidas', icon: 'ruler' },
     ranking: { label: 'Ranking', shortLabel: 'Ranking', icon: 'medal' },
     horarios: { label: 'Horarios', shortLabel: 'Horarios', icon: 'school' },
+    planes: { label: 'Planes', shortLabel: 'Planes', icon: 'cash' },
     entrenadores: { label: 'Entrenadores', shortLabel: 'Equipo', icon: 'activity' },
     uniformes: { label: 'Uniformes', shortLabel: 'Uniformes', icon: 'shirt' },
     historial: { label: 'Historial', shortLabel: 'Historial', icon: 'clock' },

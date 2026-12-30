@@ -1291,6 +1291,8 @@
         if (promoEl && [...promoEl.options].some(o => o.value === pre.promotion_id)) {
           promoEl.value = pre.promotion_id;
           promoEl.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          showToast('El plan que pidió la familia ya no se ofrece. Puedes extenderlo en «Planes».', 'error');
         }
       }
       syncUniformColorForPromotion();

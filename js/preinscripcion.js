@@ -280,7 +280,7 @@
     const det = el('pre-promocion-detalle');
     if (!det) return;
     det.textContent = promo
-      ? `${promo.label} (S/ ${Number(promo.amount).toFixed(2)}). Puedes elegir abajo talla y dorsal para el uniforme incluido.`
+      ? `${promo.label} (S/ ${Number(promo.amount).toFixed(2)}).${promo.uniform_variants?.length ? ' Puedes elegir abajo talla y dorsal para el uniforme incluido.' : ''}`
       : '';
   }
 

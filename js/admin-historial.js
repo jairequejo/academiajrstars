@@ -539,7 +539,7 @@
 
       const baseDate = student.created_at ? new Date(student.created_at) : new Date();
       const mesSig = promo
-        ? (nextMonthDateFromIso(promo.training_until) || new Date(2027, 2, 1))
+        ? (nextMonthDateFromIso(promo.training_until) || new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1))
         : new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
       let mesSiguiente = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(mesSig);
       mesSiguiente = mesSiguiente.charAt(0).toUpperCase() + mesSiguiente.slice(1);

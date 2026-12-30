@@ -14,15 +14,18 @@
       card.setAttribute('aria-checked', String(active));
     });
   }
-  // Los horarios y grupos creados en «Horarios» aparecen solos en la inscripción y en la edición.
+  // «2027-01-01», «2027-02-28» → «enero y febrero de 2027»
+  function meses(desde, hasta) {
+    const [a, b] = [desde, hasta].map((iso) => ({ y: Number(iso.slice(0, 4)), m: Number(iso.slice(5, 7)), mes: leer(iso, { month: 'long' }).toLowerCase() }));
+    const n = (b.y - a.y) * 12 + b.m - a.m;
+    if (!n) return `${a.mes} de ${a.y}`;
+    return `${a.mes}${a.y === b.y ? '' : ` de ${a.y}`} ${n === 1 ? 'y' : 'a'} ${b.mes} de ${b.y}`;
+  }
+  // Los horarios y grupos creados en «Horarios» aparecen solos en la inscripción.
   function ofrecerHorarios() {
     const dias = [...new Set(groups.map((g) => g.day_pattern))];
-    for (const id of ['a-horario', 'edit-horario']) {
-      const select = el(id);
-      for (const d of dias) if (select && ![...select.options].some((o) => o.value === d)) select.add(new Option(jrHorario.largo(d), d));
-    }
-    const editGrupo = el('edit-grupo');
-    for (const { code } of groups) if (editGrupo && ![...editGrupo.options].some((o) => o.value === code)) editGrupo.add(new Option(code, code));
+    const select = el('a-horario');
+    for (const d of dias) if (![...select.options].some((o) => o.value === d)) select.add(new Option(jrHorario.largo(d), d));
     const tarjetas = form.querySelector('[data-sync-select="a-horario"]');
     for (const d of dias) {
       if ([...tarjetas.children].some((c) => c.dataset.choiceValue === d)) continue;
@@ -120,16 +123,17 @@
     note.textContent = available.find((g) => g.saturday_note)?.saturday_note || '';
     note.hidden = !note.textContent;
   }
+  const fechaLarga = { day: 'numeric', month: 'long', year: 'numeric' };
   function applyPromotion() {
     const p = promotion();
     const label = form.querySelector('label[for="a-pago-primer"]');
-    if (label) label.textContent = p ? 'Pago enero y febrero (S/)' : 'Pago mes actual (S/)';
+    if (label) label.textContent = p ? 'Pago del plan (S/)' : 'Pago mes actual (S/)';
     const hint = el('a-pago-primer').parentElement.querySelector('small');
-    if (hint) hint.textContent = p ? 'Pago completo por los dos meses de verano. Matrícula incluida.' : 'Calculado según días restantes del mes.';
+    if (hint) hint.textContent = p ? `Pago completo por ${meses(p.training_from, p.training_until)}. Matrícula incluida.` : 'Calculado según días restantes del mes.';
     const totalLabel = el('inscripcion-total-mes').previousElementSibling;
-    if (totalLabel) totalLabel.textContent = p ? 'Enero y febrero' : 'Mes actual';
+    if (totalLabel) totalLabel.textContent = p ? 'Plan' : 'Mes actual';
     const validity = el('inscripcion-validity-hint');
-    if (validity) validity.textContent = p ? 'El plan cubre del 1 de enero al 28 de febrero de 2027.' : 'El alumno quedará habilitado hasta el fin del mes calendario actual.';
+    if (validity) validity.textContent = p ? `El plan cubre del ${leer(p.training_from, fechaLarga)} al ${leer(p.training_until, fechaLarga)}.` : 'El alumno quedará habilitado hasta el fin del mes calendario actual.';
     if (el('inscripcion-resumen-plan')) el('inscripcion-resumen-plan').textContent = p?.label || 'Mensualidad regular';
     const mat = el('a-pago-mat'), first = el('a-pago-primer'), price = el('a-pago-uni');
     for (const field of [mat, first, price]) field.readOnly = Boolean(p);
@@ -146,8 +150,8 @@
       form.querySelectorAll(`[data-sync-select="${id}"] button`).forEach((b) => { b.disabled = true; });
       syncCards(id);
     }
-    const uniformText = p.uniform_variants.length === 2 ? 'Uniformes rojo y salmón completos incluidos.' : hasUniform ? 'Uniforme rojo completo incluido.' : 'Sin uniforme incluido.';
-    el('a-promocion-detalle').textContent = `S/${p.amount} en total por enero y febrero de 2027. Matrícula incluida. ${uniformText} Válido en Bosque y Yecilu. ${hasUniform ? 'Disponible hasta el 31 de diciembre de 2026.' : ''}`;
+    const uniformText = p.uniform_variants.length === 2 ? 'Uniformes rojo y salmón completos incluidos.' : hasUniform ? `Uniforme ${p.uniform_variants[0] === 'salmon_granate' ? 'salmón' : 'rojo'} completo incluido.` : 'Sin uniforme incluido.';
+    el('a-promocion-detalle').textContent = `S/${p.amount} en total por ${meses(p.training_from, p.training_until)}. Matrícula incluida. ${uniformText} Disponible hasta el ${leer(p.available_until, fechaLarga)}.`;
   }
   function reset() {
     el('a-promocion').value = '';
@@ -195,12 +199,52 @@
     promotions.forEach((p) => el('a-promocion').add(new Option(`S/${p.amount} · ${p.label} · matrícula incluida`, p.id)));
     el('a-promocion').value = promotions.some((p) => p.id === selected) ? selected : '';
     renderGroups(); applyPromotion();
+    if (editando) pintarGruposEditar(true);
   }
   const findGroup = (sede, code, days) => groups.find((g) => g.sede_nombre === sede && g.code === code && (!days || g.day_pattern === days)) || null;
-  el('edit-grupo')?.addEventListener('change', () => {
-    const g = findGroup(el('edit-sede').value, el('edit-grupo').value);
-    if (g) { el('edit-horario').value = g.day_pattern; el('edit-turno').value = g.turno; }
-  });
-  window.inscripcionCatalogo = { getPromotion: promotion, getGroup: group, findGroup, applyPromotion, renderEmpieza, reset, load };
+
+  // ── Editar alumno: un solo selector con los grupos que de verdad hay en su sede ──
+  let editando = null;
+  const conDias = (a) => a.horario && a.horario !== 'Por asignar' ? a.horario : '';
+  const grupoReal = (a) => groups.find((g) => g.id === a.training_group_id && g.sede_nombre === a.sede)
+    || (a.grupo ? findGroup(a.sede, a.grupo, conDias(a)) : null);
+  function pintarGruposEditar(conservar) {
+    const select = el('edit-grupo'), sede = el('edit-sede').value, antes = select.value;
+    const mismaSede = sede === (editando.sede || '');
+    const real = mismaSede ? grupoReal(editando) : null;
+    const suelto = mismaSede && !real && (editando.grupo || conDias(editando));
+    select.replaceChildren();
+    // Lo que tenía y ya no calza con un grupo se conserva hasta que elijan otro.
+    if (suelto) select.add(new Option(`Ahora: ${[editando.grupo && `Grupo ${editando.grupo}`, jrHorario.corto(conDias(editando))].filter(Boolean).join(' · ')}`, 'igual'));
+    if (!mismaSede && sede) select.add(new Option('Elige su grupo', ''));
+    for (const g of groups.filter((g) => g.sede_nombre === sede)) select.add(new Option(`${g.code} · ${g.label}`, g.id));
+    select.add(new Option('Sin grupo', 'ninguno'));
+    select.value = real?.id || (suelto ? 'igual' : mismaSede || !sede ? 'ninguno' : '');
+    if (conservar && antes && antes !== 'igual' && [...select.options].some((o) => o.value === antes)) select.value = antes;
+    avisoGrupo();
+  }
+  function avisoGrupo() {
+    const texto = !loaded ? 'No se pudieron cargar los grupos.' : !el('edit-sede').value ? 'Elige primero la sede.'
+      : el('edit-grupo').value === 'igual' ? 'Ese grupo no está en su sede. Elige uno de la lista.' : '';
+    el('edit-grupo-aviso').textContent = texto;
+    el('edit-grupo-aviso').hidden = !texto;
+  }
+  function editarGrupo(a) {
+    editando = a;
+    pintarGruposEditar();
+    if (!loaded) load().catch(() => {});
+  }
+  function leerGrupoEditado() {
+    const valor = el('edit-grupo').value;
+    if (!valor) return { falta: true };
+    const g = groups.find((g) => String(g.id) === valor);
+    if (g) return { grupo: g.code, horario: g.day_pattern, turno: g.turno, training_group_id: g.id };
+    const tenia = editando.grupo || editando.training_group_id || conDias(editando);
+    return valor === 'ninguno' && tenia ? { grupo: null, horario: null, turno: null, training_group_id: null } : {};
+  }
+  el('edit-sede').addEventListener('change', () => { if (editando) pintarGruposEditar(); });
+  el('edit-grupo').addEventListener('change', avisoGrupo);
+
+  window.inscripcionCatalogo = { getPromotion: promotion, getGroup: group, findGroup, applyPromotion, renderEmpieza, reset, load, meses, editarGrupo, leerGrupoEditado };
   load().catch(() => { el('a-promocion-detalle').textContent = 'No se pudieron cargar los grupos y planes. Vuelve a abrir el formulario para reintentar.'; });
 })();
