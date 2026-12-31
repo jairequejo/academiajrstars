@@ -3,52 +3,42 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow, noarchive" />
     <meta name="referrer" content="no-referrer">
     <title>JR Stars — Acceso Entrenador</title>
-    <meta name="theme-color" content="#0b0b0c">
+    <meta name="theme-color" content="#050505">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="JR Entrenador">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
-    <link rel="stylesheet" href="../css/theme.css">
-    <link rel="stylesheet" href="../css/login.css">
-    <link rel="icon" href="../img/escudo.png" type="image/png">
+    <link rel="icon" href="./icons/favicon-48.png" type="image/png">
+    <link rel="stylesheet" href="../css/entrenador.css?v=20261231k">
     <script src="../js/lib/supabase-2.115.0.js"></script>
     <script src="../js/supabaseClient.js"></script>
-  <link rel="stylesheet" href="../css/tailwind.css">
 </head>
 
-<body>
-    <main class="access-box">
+<body class="ingreso">
+    <div class="ingreso-jota" aria-hidden="true"></div>
+    <main class="ingreso-caja">
+        <img src="../img/escudo-400.webp" alt="Escudo JR Stars" width="132" height="132">
+        <h1>Entrenadores</h1>
 
-        <!-- Logo centrado -->
-        <div class="access-logo">
-            <img src="../img/escudo.png" alt="Escudo JR Stars"
-                onload="this.classList.add('loaded')"
-                onerror="this.style.display='none'">
-            <span>🏃</span>
+        <div class="ingreso-estado">
+            <div class="ingreso-barra" id="spinner" aria-hidden="true"></div>
+            <p id="status-msg" role="status" aria-live="polite">Verificando tu acceso</p>
         </div>
 
-        <h1 class="access-title">JR <span>STARS</span></h1>
-        <h2 class="access-sub">Panel Entrenador</h2>
-
-        <!-- Spinner de verificación -->
-        <div class="spinner" id="spinner"></div>
-        <p class="status-msg" id="status-msg">Verificando acceso...</p>
-
-        <!-- Mensaje de error / acceso denegado -->
-        <p class="no-access" id="no-access">
-            Este enlace es inválido o fue revocado.<br>
-            Solicita un nuevo acceso al administrador.
-        </p>
-
+        <div class="ingreso-sin" id="no-access" role="alert">
+            <strong>Tu enlace no funciona</strong>
+            <p>Ábrelo otra vez desde WhatsApp o pide uno nuevo a la academia.</p>
+            <a class="boton rojo" href="https://wa.me/51955515693?text=Hola%2C%20soy%20entrenador%20de%20JR%20Stars.%20Necesito%20un%20nuevo%20enlace%20para%20entrar%20al%20panel.">Pedir enlace por WhatsApp</a>
+        </div>
     </main>
 
-    <script src="../js/login.js?v=20261218a"></script>
+    <script src="../js/login.js?v=20261231j"></script>
 </body>
 
 </html>

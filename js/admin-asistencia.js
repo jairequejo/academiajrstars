@@ -494,7 +494,7 @@
   // ── Lista o cámara ────────────────────────────────────
   function modo(camara) {
     const boton = el('asistencia-modo');
-    boton.querySelector('span').textContent = camara ? 'Volver a la lista' : 'Escanear QR';
+    boton.querySelector('span').textContent = camara ? 'Ver lista' : 'Escanear';
     boton.dataset.asistenciaModo = camara ? 'lista' : 'camara';
     el('asistencia-lista').hidden = camara;
     el('asistencia-camara').hidden = !camara;

@@ -106,7 +106,7 @@ async function init() {
                 horarios: data.horarios || ''
             }));
         } catch {}
-        document.getElementById('status-msg').textContent = `¡Hola, ${data.nombre || fullName}! Abriendo panel...`;
+        document.getElementById('status-msg').textContent = `Hola, ${data.nombre || fullName}`;
         setTimeout(() => { window.location.href = './'; }, 600);
 
     } catch (e) {

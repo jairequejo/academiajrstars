@@ -11,23 +11,16 @@ const SIGNING_KEY_SK = 'jr_signing_key';
 const token = localStorage.getItem(TOKEN_KEY);
 if (!token) window.location.href = './login';
 
-const COACH_HORARIOS_MULTI_VALUE = '__coach_horarios__';
-
 let coachProfile = loadStoredCoachProfile();
 let selectedDate = getLimaTodayISO();
 let scanMode = 'asistencia'; // 'asistencia' | 'medir'
-let cameraPausedByUser = false;
 let modalBioOpen = false;
 let lastBioContext = null;
 
 let asistenciaData = [];
 let rosterLoaded = false;
 let filtroAsist = 'todos';
-let onlyScheduledDay = true;
 const attendanceBusy = new Set();
-let coachDefaultsApplied = false;
-let userTouchedFilters = false;
-let coachDefaultFilterState = { sede: '', horario: '', horariosMulti: [], turno: '', grupo: '' };
 
 function loadStoredCoachProfile() {
     try {
@@ -70,16 +63,8 @@ function saveCoachProfile(profile) {
 function updateCoachHeaderUI() {
     const fullName = [coachProfile.nombre, coachProfile.apellidos].filter(Boolean).join(' ').trim()
         || (sessionStorage.getItem('jr_nombre') || localStorage.getItem(NAME_KEY) || 'Profe').trim();
-    const shortName = fullName.split(/\s+/)[0] || 'Profe';
     const nameEl = document.getElementById('coach-email');
-    const avatarEl = document.getElementById('coach-avatar');
-    const assignEl = document.getElementById('coach-assignment');
     if (nameEl) nameEl.textContent = fullName;
-    if (avatarEl) avatarEl.textContent = shortName.charAt(0).toUpperCase() || 'P';
-    if (assignEl) {
-        const parts = [coachProfile.sede, coachProfile.horarios].filter(Boolean);
-        assignEl.textContent = parts.length ? parts.join(' · ') : 'ENTRENADOR JR STARS';
-    }
 }
 
 function escapeCoachHtml(value) {
@@ -127,7 +112,7 @@ function formatDateBanner(iso) {
         weekday: 'short',
         day: 'numeric',
         month: 'short'
-    }).format(dt).replace('.', '');
+    }).format(dt).replace(/[.,]/g, '');
     const cap = formatted.charAt(0).toUpperCase() + formatted.slice(1);
     if (iso === today) return `${cap} · Hoy`;
     if (iso === shiftISODate(today, -1)) return `${cap} · Ayer`;
@@ -141,68 +126,11 @@ function formatBioMonth(iso) {
     return `${meses[(m || 1) - 1] || 'Ene'} ${y}`;
 }
 
-function getScheduledHorariosForDate(iso) {
-    const dow = getDayOfWeekFromISO(iso);
-    const horarios = [...new Set(['LMV', 'LXS', 'MJS', ...asistenciaData.map(a => a.horario).filter(Boolean)])];
-    return horarios.filter(code => jrHorario.dias(code)?.includes(dow));
-}
-
-function doesHorarioTrainOnDate(horario, iso) {
-    return Boolean(jrHorario.dias(horario)?.includes(getDayOfWeekFromISO(iso)));
-}
-
 function updateDateBarUI() {
-    const today = getLimaTodayISO();
-    const isToday = selectedDate === today;
-    const dateInput = document.getElementById('coach-date');
-    const dateLabel = document.getElementById('coach-date-label');
-    const daySchedule = document.getElementById('coach-day-schedule');
-    const todayBtn = document.getElementById('btn-date-today');
-    const scanDateBanner = document.getElementById('scan-date-banner');
-    const historyPill = document.getElementById('history-date-pill');
-    const chipDia = document.getElementById('chip-dia');
-
-    if (dateInput && dateInput.value !== selectedDate) dateInput.value = selectedDate;
-    if (dateLabel) dateLabel.textContent = formatDateBanner(selectedDate);
-    if (todayBtn) todayBtn.hidden = isToday;
-
-    const scheduled = getScheduledHorariosForDate(selectedDate);
-    if (daySchedule) {
-        if (scheduled.length) {
-            daySchedule.textContent = scheduled.join(' · ');
-            daySchedule.hidden = false;
-        } else {
-            daySchedule.textContent = 'Domingo';
-            daySchedule.hidden = false;
-        }
-    }
-
-    if (chipDia) {
-        chipDia.textContent = isToday ? 'Entrenan hoy' : 'Entrenan este día';
-    }
-
-    if (historyPill) {
-        historyPill.textContent = isToday ? 'HOY' : selectedDate.slice(5).split('-').reverse().join('/');
-    }
-
-    if (scanDateBanner) {
-        if (isToday) {
-            scanDateBanner.hidden = true;
-            scanDateBanner.textContent = '';
-        } else {
-            scanDateBanner.hidden = false;
-            scanDateBanner.textContent = `Sesión en otra fecha: los registros de asistencia se guardarán para ${formatDateBanner(selectedDate)}.`;
-        }
-    }
-}
-
-function setSelectedDate(nextISO) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(nextISO || ''))) return;
-    if (nextISO !== getLimaTodayISO()) return;
-    if (nextISO === selectedDate) return;
-    selectedDate = nextISO;
-    updateDateBarUI();
-    loadAsistencia(selectedDate);
+    const [y, m, d] = selectedDate.split('-').map(Number);
+    const texto = new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, m - 1, d, 12))).replace(',', '');
+    const el = document.getElementById('coach-date-label');
+    if (el) el.textContent = texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 // ── INICIALIZACIÓN DE DOM & PWA ───────────────────────────
@@ -211,32 +139,17 @@ document.addEventListener('DOMContentLoaded', () => {
     updateDateBarUI();
     setScanMode('asistencia');
 
-    document.getElementById('btn-date-prev')?.addEventListener('click', () => {
-        setSelectedDate(shiftISODate(selectedDate, -1));
-    });
-    document.getElementById('btn-date-next')?.addEventListener('click', () => {
-        setSelectedDate(shiftISODate(selectedDate, 1));
-    });
-    document.getElementById('btn-date-today')?.addEventListener('click', () => {
-        setSelectedDate(getLimaTodayISO());
-    });
-    document.getElementById('coach-date')?.addEventListener('change', (ev) => {
-        if (ev.target.value) setSelectedDate(ev.target.value);
-    });
-
-    document.getElementById('btn-camera-toggle')?.addEventListener('click', toggleCameraPause);
-    document.getElementById('nfc-badge')?.addEventListener('click', () => initNFC({ interactive: true }));
     document.getElementById('scan-manual-form')?.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const input = document.getElementById('scan-manual-code');
         const value = input?.value.trim() || '';
         if (!value) {
-            showCoachToast('Ingresa o lee un código QR / NFC / DNI primero.', 'error');
+            showCoachToast('Escribe el código o el DNI.', 'error');
             input?.focus();
             return;
         }
         input.value = '';
-        handleScan(value, 'nfc');
+        escaner?.escribir(value);
     });
 
     const bioModal = document.getElementById('modal-biometria');
@@ -320,10 +233,10 @@ function updateOfflineBadge() {
     if (!navigator.onLine) {
         badge.textContent = pendingCount > 0
             ? `${pendingCount} pendiente${pendingCount !== 1 ? 's' : ''}`
-            : 'Modo sin conexión';
+            : 'Sin internet';
         badge.classList.add('visible');
     } else if (pendingCount > 0) {
-        badge.textContent = expiredPendingCount ? `${expiredPendingCount} de días anteriores: avisar al admin` : `${pendingCount} pendiente${pendingCount !== 1 ? 's' : ''}`;
+        badge.textContent = expiredPendingCount ? `${expiredPendingCount} de otro día: avisa a la academia` : `${pendingCount} pendiente${pendingCount !== 1 ? 's' : ''}`;
         badge.classList.add('visible');
     } else {
         badge.classList.remove('visible');
@@ -435,14 +348,19 @@ const playDebe = () => { [0, .18, .36].forEach((d, i) => _tone(380 - i * 40, 'sa
 const playError = () => _tone(300, 'sawtooth', .5);
 
 // ── FLASH OVERLAY ─────────────────────────────────────────
-const FLASH_DUR = 3200;
+const DURA_FLASH = { success: 1300, offline_ok: 1600 }; // si algo no se marcó, se queda más tiempo
+const ICONO_FLASH = {
+    si: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    ojo: '<path d="M12 6v8M12 18v.01"/>',
+    no: '<path d="m6 6 12 12M18 6 6 18"/>'
+};
 const FLASH_CFG = {
-    success: { icon: '✅', status: '¡BIENVENIDO!' },
-    warning: { icon: '⚠️', status: 'YA REGISTRADO' },
-    debe: { icon: '🚫', status: 'MENSUALIDAD VENCIDA' },
-    error: { icon: '❌', status: 'CREDENCIAL INVÁLIDA' },
-    offline_ok: { icon: '📶', status: 'REGISTRADO OFFLINE' },
-    offline_need: { icon: '📡', status: 'REQUIERE CONEXIÓN' }
+    success: { icon: 'si', status: 'Llegó' },
+    warning: { icon: 'ojo', status: 'Ya estaba marcado' },
+    debe: { icon: 'no', status: 'No se marcó' },
+    error: { icon: 'no', status: 'No se marcó' },
+    offline_ok: { icon: 'si', status: 'Guardado sin internet' },
+    offline_need: { icon: 'no', status: 'Sin internet' }
 };
 
 let flashHideTimer = null;
@@ -457,17 +375,19 @@ function showFlash(estado, nombre, detalle) {
 
     clearTimeout(flashHideTimer);
     const cfg = FLASH_CFG[estado] || FLASH_CFG.error;
+    const dura = DURA_FLASH[estado] || 2600;
+    window.jrEscaner?.vibrar({ si: 'ok', ojo: 'ojo', no: 'no' }[cfg.icon]);
     overlay.className = `flash-overlay show ${estado}`;
-    iconEl.textContent = cfg.icon;
+    iconEl.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONO_FLASH[cfg.icon]}</svg>`;
     nameEl.textContent = nombre || '';
     statusEl.textContent = cfg.status;
     detEl.textContent = detalle || '';
 
     barEl.style.cssText = '';
     void barEl.offsetWidth;
-    barEl.style.setProperty('--flash-dur', `${FLASH_DUR}ms`);
+    barEl.style.setProperty('--flash-dur', `${dura}ms`);
 
-    flashHideTimer = setTimeout(() => { overlay.className = 'flash-overlay'; }, FLASH_DUR);
+    flashHideTimer = setTimeout(() => { overlay.className = 'flash-overlay'; }, dura);
 }
 
 // ── HISTORIAL DE ESCANEOS / MEDICIONES ────────────────────
@@ -475,27 +395,15 @@ const histItems = [];
 function addHistory(estado, nombre, { method = 'QR', action = 'Asistencia', student = null } = {}) {
     const ul = document.getElementById('scan-history');
     if (!ul) return;
-    const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const hora = new Date().toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: 'numeric', minute: '2-digit', hour12: true });
     histItems.unshift({ estado, nombre, hora, method, action, student });
     if (histItems.length > 25) histItems.pop();
 
-    ul.innerHTML = histItems.map((h, idx) => {
-        const meta = `${h.action} · ${h.method} · ${h.hora}`;
-        const canMeasure = Boolean(h.student && h.student.id);
-        return `
-        <li class="history-item ${h.estado}">
-            <div class="history-item-main">
-                <div class="h-dot"></div>
-                <div class="history-item-copy">
-                    <span class="h-name">${escapeCoachHtml(h.nombre)}</span>
-                    <span class="h-meta">${escapeCoachHtml(meta)}</span>
-                </div>
-            </div>
-            <div class="history-item-actions">
-                ${canMeasure ? `<button type="button" class="history-medir-btn" data-hist-idx="${idx}">Medir</button>` : ''}
-            </div>
-        </li>`;
-    }).join('');
+    ul.innerHTML = histItems.map((h, idx) => `
+        <li class="${h.estado}">
+            <div><strong>${escapeCoachHtml(h.nombre)}</strong><span>${escapeCoachHtml(`${h.action} · ${h.hora}`)}</span></div>
+            ${h.student?.id ? `<button type="button" class="boton history-medir-btn" data-hist-idx="${idx}">Medir</button>` : ''}
+        </li>`).join('');
 
     ul.querySelectorAll('.history-medir-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -510,55 +418,13 @@ function addHistory(estado, nombre, { method = 'QR', action = 'Asistencia', stud
 // ── MODO ESCÁNER (ASISTENCIA VS MEDIR) ────────────────────
 function setScanMode(mode) {
     scanMode = mode === 'medir' ? 'medir' : 'asistencia';
-    document.getElementById('roster-mode-label').textContent = scanMode === 'medir' ? 'Mediciones físicas' : 'Lista de hoy';
-    document.getElementById('roster-measure-label').textContent = scanMode === 'medir' ? 'Volver a llamar lista' : 'Abrir mediciones físicas';
-    renderAsistencia();
-    const isMedir = scanMode === 'medir';
-
-    const btnAsist = document.getElementById('mode-asistencia');
-    const btnMedir = document.getElementById('mode-medir');
-    const box = document.getElementById('scanner-box');
-    const label = document.getElementById('scanner-mode-label');
-    const hint = document.getElementById('scan-hint');
-    const accent = document.getElementById('scanner-title-accent');
-
-    btnAsist?.classList.toggle('active', !isMedir);
-    btnAsist?.setAttribute('aria-selected', String(!isMedir));
-    btnMedir?.classList.toggle('active', isMedir);
-    btnMedir?.setAttribute('aria-selected', String(isMedir));
-    box?.classList.toggle('is-measure-mode', isMedir);
-
-    if (accent) accent.textContent = isMedir ? 'MIDE.' : 'CONFIRMA.';
-    if (label) {
-        label.textContent = isMedir
-            ? 'MODO MEDIR FÍSICA · CÁMARA / NFC'
-            : 'MODO ASISTENCIA · CÁMARA / NFC';
-    }
-    if (hint) {
-        hint.textContent = isMedir
-            ? 'Acerca el QR o medallón NFC del alumno para abrir su ficha de talla, peso y sprint'
-            : 'Acerca el QR o medallón NFC del alumno para marcar asistencia';
-    }
+    const medir = scanMode === 'medir';
+    document.getElementById('mode-asistencia')?.setAttribute('aria-pressed', String(!medir));
+    document.getElementById('mode-medir')?.setAttribute('aria-pressed', String(medir));
+    document.getElementById('scan-hint').textContent = medir ? 'Escanea para anotar talla, peso y velocidad' : 'Acerca el QR o el medallón del alumno';
 }
 
 // ── RESOLUCIÓN DE ALUMNO & ESCÁNER QR/NFC ─────────────────
-let processing = false;
-const RESUME_DELAY = 2200;
-
-function extractCodeFromScan(decodedText) {
-    let code = String(decodedText || '').replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim();
-    if (!code) return '';
-    try {
-        const url = new URL(code);
-        code = url.searchParams.get('code') || code;
-    } catch {
-        const match = code.match(/[?&]code=([^&]+)/i);
-        if (match) {
-            try { code = decodeURIComponent(match[1]); } catch { code = match[1]; }
-        }
-    }
-    return code.trim();
-}
 
 function findLocalStudentByCode(code) {
     const clean = String(code || '').trim();
@@ -602,6 +468,9 @@ async function callMarcarAsistenciaRpc(studentId, credentialId, fechaISO, source
     throw res.error;
 }
 
+// Pausa corta para que el siguiente alumno no tape el resultado de este.
+const respiro = () => new Promise(si => setTimeout(si, 900));
+
 async function resolveStudentForScan(code) {
     // Online resolution is authoritative for every format, including signed JRS.
     // Never turn a revoked credential or an authorization failure into a cached match.
@@ -627,61 +496,36 @@ function computeIsDebtor(student) {
     return String(student.valid_until).slice(0,10) < getLimaTodayISO();
 }
 
-function pauseQrReader() {
-    try { qrScanner?.pause(true); } catch {}
-}
-
-function resumeQrReader() {
-    if (cameraPausedByUser || modalBioOpen || !document.getElementById('tab-scanner')?.classList.contains('active')) return;
-    try { qrScanner?.resume(); } catch {}
-}
-
-function toggleCameraPause() {
-    cameraPausedByUser = !cameraPausedByUser;
-    const btn = document.getElementById('btn-camera-toggle');
-    if (btn) btn.textContent = cameraPausedByUser ? 'Reanudar cámara' : 'Pausar cámara';
-    if (cameraPausedByUser) {
-        pauseQrReader();
-    } else {
-        resumeQrReader();
-    }
-}
-
-async function handleScan(decodedText, source = 'qr') {
-    if (processing || modalBioOpen) return;
-    if (scanMode === 'asistencia' && !canEditAttendanceToday()) return;
-    const code = extractCodeFromScan(decodedText);
-    if (!code) return;
-
-    processing = true;
-    pauseQrReader();
-
-    const methodLabel = source === 'nfc' ? 'NFC' : 'QR';
+// jr-escaner.js espera a que termine antes de aceptar otra lectura.
+async function handleScan(code, source = 'qr') {
+    const medir = scanMode === 'medir' && document.getElementById('tab-scanner').classList.contains('active');
+    if (!medir && !canEditAttendanceToday()) return;
+    const methodLabel = { nfc: 'NFC', manual: 'Código' }[source] || 'QR';
 
     try {
-        const resolved = await resolveStudentForScan(code);
+        const resolved = await window.jrEscaner.conTiempo(resolveStudentForScan(code));
 
         if (resolved.invalid) {
             playError();
-            showFlash('error', 'QR INVÁLIDO', resolved.reason || 'Firma incorrecta.');
+            showFlash('error', 'QR no válido', resolved.reason || '');
             addHistory('error', 'Credencial inválida', { method: methodLabel, action: 'Error' });
-            scheduleResume();
+            await respiro();
             return;
         }
 
         if (resolved.offlineNeed) {
             playError();
-            showFlash('offline_need', 'SIN CONEXIÓN', 'Esta credencial requiere internet.');
+            showFlash('offline_need', '', 'Este carné necesita internet.');
             addHistory('error', 'Sin conexión', { method: methodLabel, action: 'Sin red' });
-            scheduleResume();
+            await respiro();
             return;
         }
 
         if (!resolved.found || !resolved.student) {
             playError();
-            showFlash('error', 'NO ENCONTRADO', 'Alumno o credencial no registrada.');
+            showFlash('error', 'Alumno no encontrado', 'Búscalo por su nombre en Lista.');
             addHistory('error', 'No encontrado', { method: methodLabel, action: 'Error' });
-            scheduleResume();
+            await respiro();
             return;
         }
 
@@ -689,9 +533,8 @@ async function handleScan(decodedText, source = 'qr') {
         const nombreFinal = student.full_name || 'Alumno';
 
         // ── MODO MEDIR FÍSICA ──────────────────────────────
-        if (scanMode === 'medir') {
+        if (medir) {
             playMeasure();
-            processing = false;
             abrirBiometria(student.id, nombreFinal, student, { viaMethod: methodLabel });
             return;
         }
@@ -699,18 +542,18 @@ async function handleScan(decodedText, source = 'qr') {
         // ── MODO ASISTENCIA ────────────────────────────────
         if (student.is_active === false) {
             playDebe();
-            showFlash('debe', nombreFinal, 'Este alumno está marcado como inactivo.');
+            showFlash('debe', nombreFinal, 'Está inactivo. Avisa a la academia.');
             addHistory('debe', nombreFinal, { method: methodLabel, action: 'Inactivo', student });
-            scheduleResume();
+            await respiro();
             return;
         }
 
         const debe = resolved.offlineParsed ? resolved.offlineParsed.debe : !!student.valid_until && shiftISODate(String(student.valid_until).slice(0,10),15)<getLimaTodayISO();
         if (debe) {
             playDebe();
-            showFlash('debe', nombreFinal, 'Mensualidad vencida. Contacta al administrador.');
+            showFlash('debe', nombreFinal, 'Mensualidad vencida. Avisa a la academia.');
             addHistory('debe', nombreFinal, { method: methodLabel, action: 'Vencido', student });
-            scheduleResume();
+            await respiro();
             return;
         }
 
@@ -719,105 +562,77 @@ async function handleScan(decodedText, source = 'qr') {
             if (selectedDate !== getLimaTodayISO()) {
                 playError();
                 showFlash('offline_need', 'SIN CONEXIÓN', 'Para marcar otra fecha necesitas internet.');
-                scheduleResume();
+                await respiro();
                 return;
             }
             await queueScan(student.id,resolved.credential_id,source);
             student.pending_sync=true;
             playWarning();
-            showFlash('offline_ok', nombreFinal, 'Pendiente de sincronizar; aún no es asistencia confirmada.');
+            showFlash('offline_ok', nombreFinal, 'Se enviará al volver el internet.');
             addHistory('success', nombreFinal, { method: methodLabel, action: 'Asistencia offline', student });
             markLocalStudentAttendance(student.id, true, new Date().toISOString(), source);
-            scheduleResume();
+            await respiro();
             return;
         }
 
         // Online: registrar vía RPC
-        const marcado = await callMarcarAsistenciaRpc(student.id, resolved.credential_id, selectedDate, source);
+        const marcado = await window.jrEscaner.conTiempo(callMarcarAsistenciaRpc(student.id, resolved.credential_id, selectedDate, source));
 
         if (marcado.status === 'duplicado') {
             playWarning();
-            showFlash('warning', nombreFinal, `Ya marcó asistencia (${formatDateBanner(selectedDate)}).`);
+            showFlash('warning', nombreFinal, '');
             addHistory('warning', nombreFinal, { method: methodLabel, action: 'Ya marcado', student });
             markLocalStudentAttendance(student.id, true, marcado.time || new Date().toISOString(), source);
-            scheduleResume();
+            await respiro();
             return;
         }
 
         playSuccess();
-        showFlash('success', nombreFinal, selectedDate === getLimaTodayISO() ? '' : `Registrado para ${formatDateBanner(selectedDate)}`);
+        showFlash('success', nombreFinal, '');
         addHistory('success', nombreFinal, { method: methodLabel, action: 'Asistencia', student });
         markLocalStudentAttendance(student.id, true, marcado.time || new Date().toISOString(), source);
     } catch (e) {
         console.error(e);
         playError();
-        showFlash('error', 'ERROR', e.message || 'Fallo al procesar lectura.');
+        showFlash('error', '', window.jrEscaner.fallaDeRed(e) ? 'Revisa tu internet y pásalo otra vez.' : 'Pásalo otra vez.');
+        addHistory('error', 'Sin confirmar', { method: methodLabel, action: 'Error' });
     }
-
-    scheduleResume();
-}
-
-function scheduleResume() {
-    setTimeout(() => {
-        processing = false;
-        resumeQrReader();
-    }, RESUME_DELAY);
+    await respiro();
 }
 
 // ── NAVEGACIÓN TABS ───────────────────────────────────────
-function goTab(name, btn) {
-    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.bnav-btn').forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
-    });
-    document.getElementById('tab-' + name)?.classList.add('active');
-    btn?.classList.add('active');
-    btn?.setAttribute('aria-selected', 'true');
-    if (name === 'asistencia') {
-        pauseQrReader();
-        loadAsistencia(selectedDate);
+function goTab(name) {
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    document.querySelectorAll('[data-tab]').forEach(b => b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    if (name === 'scanner') {
+        abrirEscaner();
     } else {
-        startCoachScanner();
-        resumeQrReader();
+        escaner?.detener({ dejarNfc: true }); // el medallón se puede pasar desde cualquier pestaña
+        if (name === 'asistencia' && Date.now() - ultimaCarga > 60000) loadAsistencia(selectedDate, { silent: true });
+        if (name === 'horarios') pintarHorarios();
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
 }
 
 // ── QR SCANNER ────────────────────────────────────────────
-let qrScanner = null;
 
 window.addEventListener('load', () => {
-    initSyncWorker();
-    refreshCoachProfileFromServer();
     loadAsistencia(selectedDate, { silent: true });
-
+    refreshCoachProfileFromServer();
+    try { initSyncWorker(); } catch (e) { console.warn('Cola sin internet:', e.message); }
 });
 
-let coachScannerStarted = false;
-function startCoachScanner() {
-    if (coachScannerStarted) return;
-    coachScannerStarted = true;
-    setTimeout(() => {
-        const readerEl = document.getElementById('reader');
-        if (readerEl && typeof Html5QrcodeScanner === 'function') {
-            try {
-                qrScanner = new Html5QrcodeScanner('reader', {
-                    fps: 15,
-                    qrbox: { width: 240, height: 240 },
-                    rememberLastUsedCamera: true,
-                    showTorchButtonIfSupported: true
-                });
-                qrScanner.render(
-                    decoded => handleScan(decoded, 'qr'),
-                    () => {}
-                );
-            } catch (err) {
-                console.warn('Cámara QR no iniciada:', err?.message || err);
-            }
-        }
-        initNFC({ interactive: false });
-    }, 350);
+let escaner = null;
+function abrirEscaner() {
+    if (!window.jrEscaner) return;
+    escaner ||= window.jrEscaner.crear({
+        visor: document.getElementById('reader'),
+        nfc: document.getElementById('nfc-badge'),
+        activo: () => !modalBioOpen && !document.querySelector('dialog[open]'),
+        alLeer: handleScan,
+        avisar: texto => showCoachToast(texto)
+    });
+    escaner.iniciar();
 }
 
 async function refreshCoachProfileFromServer() {
@@ -832,365 +647,108 @@ async function refreshCoachProfileFromServer() {
     } catch {}
 }
 
-// ── NFC (WEB NFC + NFC USB) ───────────────────────────────
-const NDEF_URI_PREFIXES_ENT = [
-    '', 'http://www.', 'https://www.', 'http://', 'https://',
-    'tel:', 'mailto:', 'ftp://anonymous:anonymous@', 'ftp://ftp.',
-    'ftps://', 'sftp://', 'smb://', 'nfs://', 'ftp://', 'dav://',
-    'news:', 'telnet://', 'imap:', 'rtsp://', 'urn:', 'pop:', 'sip:',
-    'sips:', 'tftp:', 'btspp://', 'btl2cap://', 'btgoep://',
-    'tcpobex://', 'irdaobex://', 'file://', 'urn:epc:id:',
-    'urn:epc:tag:', 'urn:epc:pat:', 'urn:epc:raw:', 'urn:epc:', 'urn:nfc:',
-];
+// ── HORARIOS Y LISTA ──────────────────────────────────────
+const HORARIOS_KEY = 'jr_entrenador_horarios'; // solo grupos y horas, sin datos de alumnos
+const SEDE_KEY = 'jr_entrenador_sede';
+const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const CATEGORIAS = { competencia: 'Competencia', formativo: 'Formativo', partido: 'Partidos', opcional: 'Opcional' };
 
-let nfcReaderActive = false;
+let horarios = leerHorariosGuardados();
+let sedeActual = '';
+let grupoActual = ''; // id del grupo elegido en la lista; vacío = todos los de hoy
+let diaHorario = getDayOfWeekFromISO(selectedDate);
+let eleccionInicial = false;
+const recienMarcados = new Set(); // siguen a la vista en «Faltan» para que la lista no salte bajo el dedo
 
-function setNfcBadgeState(state, text) {
-    const badge = document.getElementById('nfc-badge');
-    if (!badge) return;
-    badge.classList.remove('is-ready', 'is-active', 'is-usb', 'visible');
-    if (state === 'active') badge.classList.add('is-active', 'visible');
-    else if (state === 'ready') badge.classList.add('is-ready');
-    else badge.classList.add('is-usb');
-    const span = badge.querySelector('span');
-    if (span) span.textContent = text;
-}
-
-function _entNfcExtract(record) {
-    let fullText = null;
+function leerHorariosGuardados() {
     try {
-        if (record.recordType === 'url') {
-            const bytes = new Uint8Array(record.data.buffer, record.data.byteOffset, record.data.byteLength);
-            const prefix = NDEF_URI_PREFIXES_ENT[bytes[0]] ?? '';
-            fullText = prefix + new TextDecoder('utf-8').decode(bytes.slice(1)).trim();
-        } else if (record.recordType === 'text') {
-            const bytes = new Uint8Array(record.data.buffer, record.data.byteOffset, record.data.byteLength);
-            const langLen = bytes[0] & 0x3F;
-            const charset = (bytes[0] & 0x80) ? 'utf-16' : 'utf-8';
-            fullText = new TextDecoder(charset).decode(bytes.slice(1 + langLen)).trim();
-        } else {
-            fullText = new TextDecoder(record.encoding || 'utf-8').decode(record.data)
-                .replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim();
-        }
-    } catch { return null; }
-
-    if (!fullText) return null;
-    if (fullText.startsWith('http://') || fullText.startsWith('https://')) {
-        try {
-            const url = new URL(fullText);
-            const p = url.searchParams.get('code');
-            if (p) return decodeURIComponent(p);
-        } catch {}
-        const idx = fullText.indexOf('?code=');
-        if (idx !== -1) return decodeURIComponent(fullText.slice(idx + 6));
-        return null;
-    }
-    if (fullText.startsWith('JRS:') || fullText.startsWith('STU-')) return fullText;
-    if (fullText.includes('?code=')) return decodeURIComponent(fullText.split('?code=')[1]);
-    return fullText;
+        const h = JSON.parse(localStorage.getItem(HORARIOS_KEY));
+        if (Array.isArray(h?.grupos) && Array.isArray(h?.sedes)) return { anios: [], sin_clase: [], ...h };
+    } catch {}
+    return { sedes: [], grupos: [], anios: [], sin_clase: [] };
 }
 
-async function initNFC({ interactive = false } = {}) {
-    if (!('NDEFReader' in window)) {
-        setNfcBadgeState('usb', 'NFC USB / Manual');
-        if (interactive) {
-            showCoachToast('Este navegador usa lector NFC USB o entrada manual abajo.', '');
-            document.getElementById('scan-manual-code')?.focus();
-        }
-        return;
-    }
-
-    if (nfcReaderActive) {
-        if (interactive) showCoachToast('NFC ya está escuchando.', 'success');
-        return;
-    }
-
+async function cargarHorarios() {
     try {
-        const ndef = new NDEFReader();
-        await ndef.scan();
-        nfcReaderActive = true;
-        setNfcBadgeState('active', 'NFC Activo');
-        if (interactive) showCoachToast('NFC activado. Acerca una tarjeta o medallón.', 'success');
-
-        ndef.addEventListener('reading', ({ message, serialNumber }) => {
-            let extracted = null;
-            for (const record of (message?.records || [])) {
-                const code = _entNfcExtract(record);
-                if (code) {
-                    extracted = code;
-                    break;
-                }
-            }
-            if (!extracted && serialNumber) {
-                extracted = String(serialNumber).replace(/[^a-zA-Z0-9:-]/g, '').trim();
-            }
-            if (extracted) handleScan(extracted, 'nfc');
-        });
-    } catch (e) {
-        setNfcBadgeState('ready', 'Activar NFC');
-        if (interactive) {
-            showCoachToast('No se pudo activar NFC: ' + (e.message || 'permiso denegado.'), 'error');
-        }
-    }
+        const res = await window.supabaseClient.rpc('entrenador_horarios', { p_token: token });
+        let h = res.data;
+        if (isRpcMissingError(res.error)) {
+            // Mientras falte la consulta en Supabase: grupos y horas del catálogo, sin años.
+            const cat = await window.supabaseClient.rpc('public_catalogo_inscripcion');
+            if (cat.error) throw cat.error;
+            h = {
+                sedes: cat.data?.sedes || [],
+                grupos: (cat.data?.groups || []).map(g => ({ ...g, sede: g.sede_nombre }))
+            };
+        } else if (res.error) throw res.error;
+        if (!Array.isArray(h?.grupos)) return;
+        horarios = { sedes: h.sedes || [], grupos: h.grupos, anios: h.anios || [], sin_clase: h.sin_clase || [] };
+        try { localStorage.setItem(HORARIOS_KEY, JSON.stringify(horarios)); } catch {}
+    } catch (e) { console.warn('Horarios:', e?.message || e); }
 }
 
-// ── PARSER DE SEDE Y HORARIO DEL ENTRENADOR ───────────────
-function normalizeSedeAlias(value) {
-    const norm = normalizeCoachSearch(value);
-    if (!norm) return '';
-    if (norm.includes('bosque') || norm.includes('molina')) return 'la molina';
-    if (norm.includes('yecilu') || norm.includes('yesilu') || norm.includes('torrecita')) return 'las torrecitas';
-    if (norm.includes('misti')) return 'el misti';
-    return norm;
+const igual = (a, b) => normalizeCoachSearch(a) === normalizeCoachSearch(b);
+const enMinutos = t => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + (m || 0); };
+const horaCorta = t => { const m = enMinutos(t); return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}`; };
+const parteDia = t => enMinutos(t) < 720 ? 'a. m.' : 'p. m.';
+const rangoHoras = g => `${horaCorta(g.starts_at)} – ${horaCorta(g.ends_at)} ${parteDia(g.ends_at)}`.replace(/ /g, '\u00a0');
+const aliasSede = nombre => horarios.sedes.find(s => igual(s.nombre, nombre))?.alias || nombre || '';
+const entrena = (codigo, dia) => Boolean(jrHorario.dias(codigo)?.includes(dia));
+const entrenaHoy = a => entrena(a.horario, getDayOfWeekFromISO(selectedDate));
+const grupoDe = a => horarios.grupos.find(g => igual(g.sede, a.sede) && igual(g.code, a.grupo)) || null;
+const gruposDelDia = (sede, dia) => horarios.grupos
+    .filter(g => igual(g.sede, sede) && entrena(g.day_pattern, dia))
+    .sort((a, b) => enMinutos(a.starts_at) - enMinutos(b.starts_at) || a.code.localeCompare(b.code));
+const alumnosDeGrupo = g => asistenciaData.filter(a => igual(a.sede, g.sede) && igual(a.grupo, g.code));
+
+function minutosLima() {
+    return enMinutos(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()));
+}
+// Un grupo está «ahora» desde 15 minutos antes de empezar, que es cuando se toma lista.
+function esAhora(g, dia = getDayOfWeekFromISO(getLimaTodayISO())) {
+    const m = minutosLima();
+    return dia === getDayOfWeekFromISO(getLimaTodayISO()) && entrena(g.day_pattern, dia)
+        && m >= enMinutos(g.starts_at) - 15 && m < enMinutos(g.ends_at);
+}
+const sinClase = (iso, sede) => horarios.sin_clase.find(x => String(x.fecha).slice(0, 10) === iso && (!x.sede || igual(x.sede, sede)));
+
+function sedesDisponibles() {
+    const nombres = horarios.sedes.map(s => s.nombre);
+    asistenciaData.forEach(a => { if (a.sede && !nombres.some(n => igual(n, a.sede))) nombres.push(a.sede); });
+    return nombres.filter(n => horarios.grupos.some(g => igual(g.sede, n)) || asistenciaData.some(a => igual(a.sede, n)));
 }
 
-function extractHorarioPatternsFromText(rawText) {
-    const norm = normalizeCoachSearch(rawText);
-    if (!norm) return [];
-    const found = new Set();
-
-    if (/\blmv\b/.test(norm)) found.add('LMV');
-    if (/\blxs\b/.test(norm)) found.add('LXS');
-    if (/\bmjs\b/.test(norm)) found.add('MJS');
-
-    const hasLu = /\blun(es)?\b/.test(norm);
-    const hasMa = /\bmar(tes)?\b/.test(norm);
-    const hasMi = /\bmier(coles)?\b/.test(norm);
-    const hasJu = /\bjue(ves)?\b/.test(norm);
-    const hasVi = /\bvie(rnes)?\b/.test(norm);
-    const hasSa = /\bsab(ado)?\b/.test(norm);
-
-    if (hasMa && hasJu) found.add('MJS');
-    if (hasLu && hasMi && hasVi) found.add('LMV');
-    if (hasLu && hasMi && hasSa && !hasVi) found.add('LXS');
-    if (hasLu && hasMi && !hasVi && !hasSa) found.add('LXS');
-
-    return [...found];
+// Al abrir: la sede del profesor y, si hay uno solo en curso, el grupo que entrena ahora.
+function elegirAlInicio() {
+    const sedes = sedesDisponibles();
+    if (!sedes.length) return;
+    if (!sedes.some(s => igual(s, sedeActual))) {
+        const buscar = v => v && sedes.find(s => igual(s, v) || igual(aliasSede(s), v));
+        let guardada = '';
+        try { guardada = localStorage.getItem(SEDE_KEY) || ''; } catch {}
+        const enCurso = horarios.grupos.find(g => esAhora(g));
+        sedeActual = buscar(coachProfile.sede) || buscar(guardada) || buscar(enCurso?.sede) || sedes[0];
+    }
+    if (!eleccionInicial && horarios.grupos.length) {
+        eleccionInicial = true;
+        elegirGrupoEnCurso();
+    }
+    if (grupoActual && !horarios.grupos.some(g => String(g.id) === grupoActual)) grupoActual = '';
+}
+function elegirGrupoEnCurso() {
+    const ahora = gruposDelDia(sedeActual, getDayOfWeekFromISO(selectedDate)).filter(g => esAhora(g));
+    grupoActual = ahora.length === 1 ? String(ahora[0].id) : '';
+}
+function elegirSede(nombre) {
+    sedeActual = nombre;
+    try { localStorage.setItem(SEDE_KEY, nombre); } catch {}
+    recienMarcados.clear();
+    elegirGrupoEnCurso();
+    pintarTodo();
 }
 
-function extractTurnoFromText(rawText) {
-    const norm = normalizeCoachSearch(rawText);
-    if (!norm) return '';
-
-    const hasMananaWord = /\bmanan(a|as)\b/.test(norm);
-    const hasTardeWord = /\b(tarde|tardes|noche)\b/.test(norm);
-    if (hasMananaWord && !hasTardeWord) return 'Mañana';
-    if (hasTardeWord && !hasMananaWord) return 'Tarde';
-    if (hasMananaWord && hasTardeWord) return '';
-
-    const timeMatches = [...norm.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?/g)];
-    const turnos = new Set();
-    for (const m of timeMatches) {
-        let hour = Number(m[1]);
-        const meridiem = (m[3] || '').replace(/[.\s]/g, '');
-        if (!meridiem) continue;
-        if (meridiem === 'pm' && hour < 12) hour += 12;
-        if (meridiem === 'am' && hour === 12) hour = 0;
-        turnos.add(hour < 12 ? 'Mañana' : 'Tarde');
-    }
-    if (turnos.size === 1) return [...turnos][0];
-    return '';
-}
-
-function extractGroupFromText(rawText, availableGrupos = []) {
-    const norm = normalizeCoachSearch(rawText);
-    if (!norm || !availableGrupos.length) return '';
-
-    const matches = new Set();
-    availableGrupos.forEach(grupo => {
-        const gNorm = normalizeCoachSearch(grupo);
-        if (!gNorm) return;
-        if (gNorm.length === 1) {
-            const re = new RegExp(`\\bgrupo\\s+${gNorm}\\b`, 'i');
-            if (re.test(norm)) matches.add(grupo);
-        } else {
-            const re = new RegExp(`\\b${gNorm}\\b`, 'i');
-            if (re.test(norm)) matches.add(grupo);
-        }
-    });
-
-    return matches.size === 1 ? [...matches][0] : '';
-}
-
-function parseCoachScheduleFilters(coach, availableOptions, selectedDateISO) {
-    const result = { sede: '', horario: '', horariosMulti: [], turno: '', grupo: '' };
-    if (!coach) return result;
-
-    // 1. Sede (solo si el entrenador tiene sede asignada)
-    const rawSede = String(coach.sede || '').trim();
-    if (rawSede && Array.isArray(availableOptions.sedes)) {
-        const targetNorm = normalizeCoachSearch(rawSede);
-        const targetAlias = normalizeSedeAlias(rawSede);
-        const exactMatch = availableOptions.sedes.find(s => normalizeCoachSearch(s) === targetNorm);
-        const aliasMatch = exactMatch || availableOptions.sedes.find(s => normalizeSedeAlias(s) === targetAlias);
-        if (aliasMatch) result.sede = aliasMatch;
-    }
-
-    // 2. Horarios (solo si el entrenador tiene horarios asignados)
-    const rawHorarios = String(coach.horarios || '').trim();
-    if (!rawHorarios) return result;
-
-    const patterns = extractHorarioPatternsFromText(rawHorarios)
-        .filter(p => (availableOptions.horarios || []).includes(p));
-
-    if (patterns.length === 1) {
-        result.horario = patterns[0];
-    } else if (patterns.length > 1) {
-        const trainingToday = patterns.filter(p => doesHorarioTrainOnDate(p, selectedDateISO));
-        if (trainingToday.length === 1) {
-            result.horario = trainingToday[0];
-        } else {
-            result.horariosMulti = patterns;
-            result.horario = COACH_HORARIOS_MULTI_VALUE;
-        }
-    }
-
-    const detectedTurno = extractTurnoFromText(rawHorarios);
-    if (detectedTurno && (availableOptions.turnos || []).includes(detectedTurno)) {
-        result.turno = detectedTurno;
-    }
-
-    const detectedGrupo = extractGroupFromText(rawHorarios, availableOptions.grupos || []);
-    if (detectedGrupo) {
-        result.grupo = detectedGrupo;
-    }
-
-    return result;
-}
-
-function applyCoachDefaultFilters({ force = false } = {}) {
-    const availableOptions = {
-        sedes: [...new Set(asistenciaData.map(item => item.sede).filter(Boolean))],
-        horarios: [...new Set(asistenciaData.map(item => item.horario).filter(Boolean))],
-        turnos: [...new Set(asistenciaData.map(item => item.turno).filter(Boolean))],
-        grupos: [...new Set(asistenciaData.map(item => item.grupo).filter(Boolean))]
-    };
-
-    coachDefaultFilterState = parseCoachScheduleFilters(coachProfile, availableOptions, selectedDate);
-    const hasDefaults = Boolean(
-        coachDefaultFilterState.sede
-        || coachDefaultFilterState.horario
-        || coachDefaultFilterState.turno
-        || coachDefaultFilterState.grupo
-    );
-
-    const applyBtn = document.getElementById('btn-apply-coach-defaults');
-    if (applyBtn) applyBtn.hidden = !hasDefaults;
-
-    if (!hasDefaults) {
-        updateCoachFilterBanner();
-        return false;
-    }
-
-    if (!force && (coachDefaultsApplied || userTouchedFilters)) {
-        updateCoachFilterBanner();
-        return false;
-    }
-
-    const selSede = document.getElementById('filtro-ent-sede');
-    const selHorario = document.getElementById('filtro-ent-horario');
-    const selTurno = document.getElementById('filtro-ent-turno');
-    const selGrupo = document.getElementById('filtro-ent-grupo');
-
-    if (selSede) selSede.value = coachDefaultFilterState.sede || '';
-    if (selHorario) {
-        if (coachDefaultFilterState.horario === COACH_HORARIOS_MULTI_VALUE
-            && ![...selHorario.options].some(o => o.value === COACH_HORARIOS_MULTI_VALUE)) {
-            selHorario.add(new Option(
-                `Mis horarios (${coachDefaultFilterState.horariosMulti.join(' / ')})`,
-                COACH_HORARIOS_MULTI_VALUE
-            ));
-        }
-        selHorario.value = coachDefaultFilterState.horario || '';
-    }
-    if (selTurno) selTurno.value = coachDefaultFilterState.turno || '';
-    if (selGrupo) selGrupo.value = coachDefaultFilterState.grupo || '';
-
-    coachDefaultsApplied = true;
-    if (force) {
-        userTouchedFilters = false;
-        renderAsistencia();
-    }
-    updateCoachFilterBanner();
-    return true;
-}
-
-function updateCoachFilterBanner() {
-    const banner = document.getElementById('coach-auto-filter-banner');
-    const textEl = document.getElementById('coach-auto-filter-text');
-    const btnMyFilter = document.getElementById('btn-banner-my-filter');
-    const btnShowAll = document.getElementById('btn-banner-show-all');
-    if (!banner || !textEl) return;
-
-    const hasDefaults = Boolean(
-        coachDefaultFilterState.sede
-        || coachDefaultFilterState.horario
-        || coachDefaultFilterState.turno
-        || coachDefaultFilterState.grupo
-    );
-
-    if (!hasDefaults) {
-        banner.hidden = true;
-        return;
-    }
-
-    const qSede = document.getElementById('filtro-ent-sede')?.value || '';
-    const qHorario = document.getElementById('filtro-ent-horario')?.value || '';
-    const qTurno = document.getElementById('filtro-ent-turno')?.value || '';
-    const qGrupo = document.getElementById('filtro-ent-grupo')?.value || '';
-
-    const matchesDefaults =
-        qSede === (coachDefaultFilterState.sede || '')
-        && qHorario === (coachDefaultFilterState.horario || '')
-        && qTurno === (coachDefaultFilterState.turno || '')
-        && qGrupo === (coachDefaultFilterState.grupo || '');
-
-    const parts = [];
-    if (coachDefaultFilterState.sede) parts.push(`Sede: ${coachDefaultFilterState.sede}`);
-    if (coachDefaultFilterState.horario === COACH_HORARIOS_MULTI_VALUE) {
-        parts.push(`Horarios: ${coachDefaultFilterState.horariosMulti.join(', ')}`);
-    } else if (coachDefaultFilterState.horario) {
-        parts.push(`Horario: ${coachDefaultFilterState.horario}`);
-    }
-    if (coachDefaultFilterState.turno) parts.push(`Turno: ${coachDefaultFilterState.turno}`);
-    if (coachDefaultFilterState.grupo) parts.push(`Grupo: ${coachDefaultFilterState.grupo}`);
-
-    banner.hidden = false;
-    if (matchesDefaults) {
-        textEl.textContent = `Filtro automático activo — ${parts.join(' · ')}`;
-        if (btnMyFilter) btnMyFilter.hidden = true;
-        if (btnShowAll) btnShowAll.hidden = false;
-    } else {
-        textEl.textContent = `Mostrando vista personalizada (tu asignación: ${parts.join(' · ')})`;
-        if (btnMyFilter) btnMyFilter.hidden = false;
-        if (btnShowAll) btnShowAll.hidden = qSede === '' && qHorario === '' && qTurno === '' && qGrupo === '';
-    }
-}
-
-// ── ASISTENCIA & CARGA POR FECHA ──────────────────────────
-function normalizeTurnoLabel(rawTurno, horarioFallback) {
-    const val = normalizeCoachSearch(rawTurno);
-    if (val === 'manana') return 'Mañana';
-    if (val === 'tarde') return 'Tarde';
-    return inferTurno(horarioFallback);
-}
-
-function inferTurno(horario) {
-    const value = String(horario || '').trim().toLowerCase();
-    if (!value) return '';
-    if (value.includes('mañana') || value.includes('manana')) return 'Mañana';
-    if (value.includes('tarde')) return 'Tarde';
-    const match = value.match(/(\d{1,2})(?::\d{2})?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?/i);
-    if (!match) return '';
-    let hour = Number(match[1]);
-    const meridiem = (match[2] || '').replace(/[.\s]/g, '');
-    if (meridiem === 'pm' && hour < 12) hour += 12;
-    if (meridiem === 'am' && hour === 12) hour = 0;
-    return hour < 12 ? 'Mañana' : 'Tarde';
-}
-
+// ── CARGA ─────────────────────────────────────────────────
 function mapStudentRow(student) {
-    const debe = computeIsDebtor(student);
     return {
         id: student.id,
         full_name: student.full_name,
@@ -1199,39 +757,42 @@ function mapStudentRow(student) {
         codigo_legacy: student.codigo_legacy || '',
         dni: student.dni || '',
         horario: student.horario || '',
-        turno: normalizeTurnoLabel(student.turno, student.horario),
         sede: student.sede || '',
         grupo: student.grupo || '',
-        categoria: student.categoria || '',
         present: Boolean(student.present),
         time: student.time || null,
         attendance_source: student.attendance_source || null,
         last_bio: student.last_bio || null,
-        debe,
+        debe: computeIsDebtor(student),
         valid_until: student.valid_until || null
     };
 }
 
+const ESQUELETO = `<div class="esqueleto" role="status"><span class="sr-only">Cargando la lista</span>${'<i></i>'.repeat(6)}</div>`;
+let ultimaCarga = 0;
+
 async function loadAsistencia(fechaISO = selectedDate, { silent = false } = {}) {
-    selectedDate = getLimaTodayISO();
+    if (selectedDate !== getLimaTodayISO()) {
+        selectedDate = getLimaTodayISO();
+        diaHorario = getDayOfWeekFromISO(selectedDate);
+        recienMarcados.clear();
+        elegirGrupoEnCurso();
+    }
     fechaISO = selectedDate;
     updateDateBarUI();
     const listEl = document.getElementById('asistencia-list');
-    if (listEl && (!silent || !rosterLoaded)) listEl.innerHTML = '<div class="loading-msg">Cargando...</div>';
+    const boton = document.getElementById('btn-actualizar');
+    if (listEl && !rosterLoaded) listEl.innerHTML = ESQUELETO;
+    boton?.classList.add('girando');
 
     try {
+        const [resDia] = await Promise.all([
+            window.supabaseClient.rpc('entrenador_asistencia_dia', { p_token: token, p_fecha: fechaISO }),
+            cargarHorarios()
+        ]);
         let roster = null;
-        let usedLegacy = false;
-
-        const resDia = await window.supabaseClient.rpc('entrenador_asistencia_dia', {
-            p_token: token,
-            p_fecha: fechaISO
-        });
-
         if (!resDia.error && resDia.data && !Array.isArray(resDia.data)) {
-            if (resDia.data.coach && typeof resDia.data.coach === 'object') {
-                saveCoachProfile(resDia.data.coach);
-            }
+            if (resDia.data.coach && typeof resDia.data.coach === 'object') saveCoachProfile(resDia.data.coach);
             roster = Array.isArray(resDia.data.students) ? resDia.data.students : [];
         } else if (!resDia.error && Array.isArray(resDia.data)) {
             roster = resDia.data;
@@ -1239,305 +800,336 @@ async function loadAsistencia(fechaISO = selectedDate, { silent = false } = {}) 
             const resHoy = await window.supabaseClient.rpc('entrenador_asistencia_hoy', { p_token: token });
             if (resHoy.error) throw resHoy.error;
             roster = Array.isArray(resHoy.data) ? resHoy.data : [];
-            usedLegacy = true;
         } else {
-            throw resDia.error;
+            throw resDia.error || new Error('Sin respuesta');
         }
 
-        if (usedLegacy && !silent && fechaISO !== getLimaTodayISO()) {
-            showCoachToast('El servidor aún solo devuelve la asistencia de hoy hasta aplicar la migración SQL.', 'error');
-        }
-
-        asistenciaData = (roster || []).map(mapStudentRow);
+        // Lo marcado sin internet sigue marcado hasta que el servidor lo confirme.
+        const pendientes = new Map(asistenciaData.filter(a => a.pending_sync).map(a => [String(a.id), a]));
+        asistenciaData = roster.map(fila => {
+            const a = mapStudentRow(fila), p = pendientes.get(String(a.id));
+            if (p && !a.present && pendingCount > 0) Object.assign(a, { present: true, time: p.time, pending_sync: true });
+            return a;
+        });
         rosterLoaded = true;
-        populateAttendanceFilters();
-        applyCoachDefaultFilters();
-        renderAsistencia();
+        ultimaCarga = Date.now();
+        pintarTodo();
     } catch (e) {
         console.error(e);
-        if(e?.code==='42501') { [TOKEN_KEY,NAME_KEY,PROFILE_KEY].forEach(k=>localStorage.removeItem(k)); window.location.replace('./login'); return; }
-        if (listEl && (!silent || !rosterLoaded)) {
-            listEl.innerHTML = '<div class="loading-msg" style="color:var(--red2)">Error al cargar. ¿Hay conexión?</div>';
-        }
-    }
+        if (e?.code === '42501') { [TOKEN_KEY, NAME_KEY, PROFILE_KEY].forEach(k => localStorage.removeItem(k)); window.location.replace('./login'); return; }
+        if (!rosterLoaded) {
+            pintarHorarios();
+            if (listEl) listEl.innerHTML = '<div class="vacio"><strong>No se pudo cargar la lista</strong><p>Revisa tu internet.</p><button type="button" class="boton rojo" data-reintentar>Reintentar</button></div>';
+        } else if (!silent) showCoachToast('No se pudo actualizar. Revisa tu internet.', 'error');
+    } finally { boton?.classList.remove('girando'); }
 }
 
-function populateAttendanceFilters() {
-    const configs = [
-        ['filtro-ent-sede', 'Todas', 'sede'],
-        ['filtro-ent-horario', 'Todos', 'horario'],
-        ['filtro-ent-turno', 'Todos', 'turno'],
-        ['filtro-ent-grupo', 'Todos', 'grupo']
-    ];
-    configs.forEach(([id, allLabel, key]) => {
-        const select = document.getElementById(id);
-        if (!select) return;
-        const current = select.value;
-        const values = [...new Set(asistenciaData.map(item => item[key]).filter(Boolean))]
-            .sort((a, b) => String(a).localeCompare(String(b), 'es'));
-        const field = select.closest('.filter-field');
-        if (field) field.hidden = values.length === 0;
-        select.innerHTML = `<option value="">${allLabel}</option>` + values
-            .map(value => `<option value="${escapeCoachHtml(value)}">${escapeCoachHtml(value)}</option>`)
-            .join('');
-        if (current === COACH_HORARIOS_MULTI_VALUE && coachDefaultFilterState.horariosMulti?.length > 1) {
-            select.add(new Option(
-                `Mis horarios (${coachDefaultFilterState.horariosMulti.join(' / ')})`,
-                COACH_HORARIOS_MULTI_VALUE
-            ));
-            select.value = COACH_HORARIOS_MULTI_VALUE;
-        } else if (values.includes(current)) {
-            select.value = current;
-        }
-    });
-}
-
-function onManualFilterChange() {
-    userTouchedFilters = true;
+function pintarTodo() {
+    elegirAlInicio();
+    updateDateBarUI();
     renderAsistencia();
-    updateCoachFilterBanner();
+    pintarHorarios();
 }
 
-function onManualFilterInput() {
-    renderAsistencia();
-}
+const chipsSedes = () => {
+    const sedes = sedesDisponibles();
+    return sedes.length < 2 ? '' : sedes.map(s => `<button type="button" data-sede="${escapeCoachHtml(s)}" aria-pressed="${igual(s, sedeActual)}">${escapeCoachHtml(aliasSede(s))}</button>`).join('');
+};
 
-function resetAsistenciaFilters({ preserveCoachDefaults = false } = {}) {
-    filtroAsist = 'todos';
-    onlyScheduledDay = true;
-    const chipDia = document.getElementById('chip-dia');
-    chipDia?.classList.add('is-day-active');
-    chipDia?.setAttribute('aria-pressed', 'true');
+// ── LISTA ─────────────────────────────────────────────────
+const alumnosDeHoy = () => asistenciaData.filter(a => igual(a.sede, sedeActual) && (entrenaHoy(a) || a.present));
 
-    ['filtro-ent-sede', 'filtro-ent-horario', 'filtro-ent-turno', 'filtro-ent-grupo', 'filtro-ent-nombre'].forEach(id => {
-        const control = document.getElementById(id);
-        if (control) control.value = '';
-    });
-
-    document.querySelectorAll('.asistencia-chips .chip').forEach(chip => chip.classList.remove('active'));
-    document.getElementById('chip-todos')?.classList.add('active');
-
-    if (preserveCoachDefaults) {
-        applyCoachDefaultFilters({ force: true });
-    } else {
-        userTouchedFilters = true;
-        renderAsistencia();
-        updateCoachFilterBanner();
-    }
-}
-
-function setFiltroAsist(filtro, btn) {
+function setFiltroAsist(filtro) {
     filtroAsist = filtro;
-    document.querySelectorAll('.asistencia-chips .chip:not(#chip-dia)')
-        .forEach(c => c.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    document.querySelectorAll('.asistencia-chips .chip').forEach(c => c.setAttribute('aria-pressed', String(c === btn)));
+    recienMarcados.clear();
+    document.querySelectorAll('[data-estado]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estado === filtro)));
     renderAsistencia();
 }
 
-function toggleFiltroDia() {
-    onlyScheduledDay = !onlyScheduledDay;
-    const chipDia = document.getElementById('chip-dia');
-    chipDia?.classList.toggle('is-day-active', onlyScheduledDay);
-    chipDia?.setAttribute('aria-pressed', String(onlyScheduledDay));
-    renderAsistencia();
-}
-
-function matchesBaseFilters(a, filters) {
-    if (filters.qSede && (a.sede || '').toLowerCase() !== filters.qSede.toLowerCase()) return false;
-    if (filters.qHorario === COACH_HORARIOS_MULTI_VALUE) {
-        const multi = coachDefaultFilterState.horariosMulti || [];
-        if (multi.length && !multi.some(h => h.toLowerCase() === (a.horario || '').toLowerCase())) return false;
-    } else if (filters.qHorario && (a.horario || '').toLowerCase() !== filters.qHorario.toLowerCase()) {
-        return false;
-    }
-    if (filters.qTurno && (a.turno || '').toLowerCase() !== filters.qTurno.toLowerCase()) return false;
-    if (filters.qGrupo && (a.grupo || '').toLowerCase() !== filters.qGrupo.toLowerCase()) return false;
-    if (filters.onlyScheduledDay && !doesHorarioTrainOnDate(a.horario, selectedDate)) return false;
-    if (filters.qNombre && !normalizeCoachSearch(`${a.full_name || ''} ${a.first_names || ''} ${a.last_names || ''} ${a.dni || ''} ${a.codigo_legacy || ''}`).includes(filters.qNombre)) {
-        return false;
-    }
-    return true;
-}
-
-function formatBioSummary(bio) {
-    if (!bio || typeof bio !== 'object') return '';
-    const parts = [];
-    if (bio.talla != null) parts.push(`${bio.talla}m`);
-    if (bio.peso != null) parts.push(`${bio.peso}kg`);
-    if (bio.tiempo_sprint != null) parts.push(`${bio.tiempo_sprint}s`);
-    if (!parts.length) return '';
-    return bio.fecha ? `${parts.join(' · ')} (${bio.fecha})` : parts.join(' · ');
+function filaAlumno(a, conGrupo) {
+    const id = escapeCoachHtml(a.id), nombre = escapeCoachHtml(a.full_name);
+    const g = grupoDe(a);
+    const datos = [];
+    if (conGrupo) datos.push([a.grupo && `Grupo ${a.grupo}`, g && `${horaCorta(g.starts_at)} ${parteDia(g.starts_at)}`, conGrupo === 'sede' && aliasSede(a.sede)].filter(Boolean).join(' · '));
+    if (!entrenaHoy(a)) datos.push('Hoy no le toca');
+    if (a.pending_sync) datos.push('Falta enviar');
+    const hora = a.time ? new Date(a.time).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*[ap]\.?\s*m\.?/i, '') : '';
+    return `<li class="alumno ${a.present ? 'llego' : ''}">
+        <button type="button" class="alumno-nombre" data-history-id="${id}" aria-label="Ver ficha de ${nombre}"><strong>${nombre}</strong>${datos.length || a.debe ? `<span>${escapeCoachHtml(datos.filter(Boolean).join(' · '))}${a.debe ? '<em>Pago por revisar</em>' : ''}</span>` : ''}</button>
+        <button type="button" class="marcar" data-att-id="${id}" aria-pressed="${a.present}" ${attendanceBusy.has(String(a.id)) ? 'disabled' : ''} aria-label="${a.present ? 'Quitar asistencia de' : 'Marcar asistencia de'} ${nombre}">${a.present ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${hora || 'Llegó'}</span>` : 'Marcar'}</button>
+    </li>`;
 }
 
 function renderAsistencia() {
     const listEl = document.getElementById('asistencia-list');
-    const statsEl = document.getElementById('asistencia-stats');
     if (!listEl || !rosterLoaded) return;
+    const dia = getDayOfWeekFromISO(selectedDate);
+    const grupos = gruposDelDia(sedeActual, dia);
+    if (grupoActual && !grupos.some(g => String(g.id) === grupoActual)) grupoActual = '';
+    const elegido = grupos.find(g => String(g.id) === grupoActual) || null;
+    const hoy = alumnosDeHoy();
+    const base = elegido ? hoy.filter(a => igual(a.grupo, elegido.code)) : hoy;
+    const llegaron = base.filter(a => a.present).length;
 
-    const filters = {
-        qSede: document.getElementById('filtro-ent-sede')?.value || '',
-        qHorario: document.getElementById('filtro-ent-horario')?.value || '',
-        qTurno: document.getElementById('filtro-ent-turno')?.value || '',
-        qGrupo: document.getElementById('filtro-ent-grupo')?.value || '',
-        qNombre: normalizeCoachSearch(document.getElementById('filtro-ent-nombre')?.value),
-        onlyScheduledDay
-    };
+    document.getElementById('hoy-titulo').textContent = elegido ? `Grupo ${elegido.code}` : 'Asistencia';
+    document.getElementById('hoy-cuenta').innerHTML = `<strong>${llegaron}</strong><span>de ${base.length}<br>llegaron</span>`;
+    document.getElementById('hoy-barra').style.width = `${base.length ? Math.round(llegaron / base.length * 100) : 0}%`;
 
-    const baseStats = asistenciaData.filter(a => matchesBaseFilters(a, filters));
-    const datos = baseStats.filter(a => {
-        if (filtroAsist === 'presentes' && !a.present) return false;
-        if (filtroAsist === 'ausentes' && a.present) return false;
-        if (filtroAsist === 'deudores' && !a.debe) return false;
-        return true;
-    });
+    const aviso = document.getElementById('sin-clase'), cerrado = sinClase(selectedDate, sedeActual);
+    aviso.hidden = !cerrado;
+    aviso.textContent = cerrado ? `Hoy no hay clases: ${cerrado.motivo || 'Feriado'}` : '';
 
-    const total = baseStats.length;
-    const presentes = baseStats.filter(a => a.present).length;
-    const ausentes = total - presentes;
+    document.getElementById('lista-sedes').innerHTML = chipsSedes();
+    document.getElementById('lista-grupos').innerHTML = grupos.length ? [
+        `<button type="button" data-grupo="" aria-pressed="${!elegido}"><strong>Todos</strong><span>${hoy.length} hoy</span></button>`,
+        ...grupos.map(g => `<button type="button" data-grupo="${escapeCoachHtml(g.id)}" aria-pressed="${g === elegido}"><strong>${escapeCoachHtml(g.code)}</strong><span>${horaCorta(g.starts_at)} ${parteDia(g.starts_at)}</span>${esAhora(g) ? '<em>Ahora</em>' : ''}</button>`)
+    ].join('') : '';
 
-    if (statsEl) {
-        statsEl.innerHTML = `
-            <div class="stat-pill"><div class="stat-pill-num">${total}</div><div class="stat-pill-label">En tu lista</div></div>
-            <div class="stat-pill"><div class="stat-pill-num green">${presentes}</div><div class="stat-pill-label">Presentes</div></div>
-            <div class="stat-pill"><div class="stat-pill-num red">${ausentes}</div><div class="stat-pill-label">Por llegar</div></div>`;
+    const busca = normalizeCoachSearch(document.getElementById('filtro-ent-nombre')?.value);
+    const foco = document.activeElement?.dataset?.attId;
+    let html = '';
+    if (busca) {
+        // Buscar mira a todos los alumnos, también a los que hoy no entrenan o son de otra sede.
+        const hallados = asistenciaData.filter(a => normalizeCoachSearch(`${a.full_name} ${a.first_names} ${a.last_names} ${a.dni} ${a.codigo_legacy}`).includes(busca))
+            .sort((a, b) => entrenaHoy(b) - entrenaHoy(a)).slice(0, 40);
+        html = hallados.length ? `<ul>${hallados.map(a => filaAlumno(a, 'sede')).join('')}</ul>` : '<div class="vacio"><strong>Nadie con ese nombre</strong></div>';
+    } else {
+        const ver = base.filter(a => filtroAsist === 'todos' || (filtroAsist === 'presentes' ? a.present : !a.present || recienMarcados.has(String(a.id))));
+        if (!ver.length) {
+            const proximo = !base.length && [1, 2, 3, 4, 5, 6].map(n => (dia + n) % 7).find(d => gruposDelDia(sedeActual, d).length);
+            const texto = !base.length ? 'Hoy no entrena nadie aquí' : filtroAsist === 'ausentes' ? 'Ya llegaron todos' : 'Todavía no llega nadie';
+            html = `<div class="vacio"><strong>${texto}</strong>${proximo !== undefined && proximo !== false ? `<p>Próximo entrenamiento: ${DIAS_SEMANA[proximo].toLowerCase()}.</p>` : ''}</div>`;
+        } else if (elegido) {
+            html = `<ul>${ver.map(a => filaAlumno(a)).join('')}</ul>`;
+        } else {
+            const usados = new Set();
+            html = grupos.map(g => {
+                const suyos = ver.filter(a => igual(a.grupo, g.code));
+                suyos.forEach(a => usados.add(a));
+                if (!suyos.length) return '';
+                const todos = base.filter(a => igual(a.grupo, g.code));
+                return `<h2>${escapeCoachHtml(g.code)}<span>${rangoHoras(g)}</span><small>${todos.filter(a => a.present).length} de ${todos.length}</small></h2><ul>${suyos.map(a => filaAlumno(a)).join('')}</ul>`;
+            }).join('');
+            const otros = ver.filter(a => !usados.has(a));
+            if (otros.length) html += `${html ? '<h2>Otros</h2>' : ''}<ul>${otros.map(a => filaAlumno(a, 'grupo')).join('')}</ul>`;
+        }
     }
+    listEl.innerHTML = html;
+    if (foco) [...listEl.querySelectorAll('[data-att-id]')].find(b => b.dataset.attId === foco)?.focus({ preventScroll: true });
+}
 
-    updateCoachFilterBanner();
-    renderCoachFilterButtons();
+// ── HORARIOS ──────────────────────────────────────────────
+function aniosHtml(g, dia) {
+    const clase = c => c.opcional ? 'opcional' : c.tipo;
+    const filas = horarios.anios.filter(c => String(c.group_id) === String(g.id) && c.dia === dia);
+    return Object.keys(CATEGORIAS).flatMap(k => filas.filter(c => clase(c) === k).sort((a, b) => a.anio - b.anio)
+        .map(c => `<b class="anio ${k}" title="${CATEGORIAS[k]}">${Number(c.anio)}</b>`)).join('');
+}
+// La próxima fecha de ese día de la semana, contando hoy.
+function proximaFecha(dia) {
+    const hoy = getLimaTodayISO();
+    return shiftISODate(hoy, (dia - getDayOfWeekFromISO(hoy) + 7) % 7);
+}
 
-    if (!datos.length) {
-        listEl.innerHTML = '<div class="loading-msg">Sin alumnos para los filtros seleccionados.</div>';
+function pintarHorarios() {
+    const lista = document.getElementById('horario-lista');
+    if (!lista) return;
+    elegirAlInicio();
+    const hoy = getDayOfWeekFromISO(getLimaTodayISO());
+    document.getElementById('horario-sedes').innerHTML = chipsSedes();
+    document.getElementById('horario-dias').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => {
+        const n = gruposDelDia(sedeActual, d).length;
+        return `<button type="button" data-dia="${d}" aria-pressed="${d === diaHorario}" class="${n ? '' : 'libre'} ${d === hoy ? 'es-hoy' : ''}" aria-label="${DIAS_SEMANA[d]}${d === hoy ? ', hoy' : ''}${n ? '' : ', sin clase'}"><strong>${DIAS_SEMANA[d].slice(0, 3)}</strong><span>${d === hoy ? 'Hoy' : Number(proximaFecha(d).slice(8))}</span></button>`;
+    }).join('');
+
+    if (!horarios.grupos.length) {
+        lista.innerHTML = rosterLoaded ? '<div class="vacio"><strong>No se pudieron cargar los horarios</strong><button type="button" class="boton rojo" data-reintentar>Reintentar</button></div>' : ESQUELETO;
         return;
     }
-
-    const lastFocus = document.activeElement?.dataset?.attId;
-    renderCoachFilterButtons();
-    listEl.innerHTML = `<div class="asistencia-grid">${datos.map(a => {
-        const safeId = escapeCoachHtml(a.id);
-        const safeName = escapeCoachHtml(a.full_name);
-        const meta = [a.grupo ? `Grupo ${a.grupo}` : '', a.sede, a.turno].filter(Boolean).join(' · ');
-        const isMedir = scanMode === 'medir';
-        const hora = a.time ? new Date(a.time).toLocaleTimeString('es-PE', {timeZone:'America/Lima',hour:'2-digit',minute:'2-digit'}) : '';
-        return `<article class="alumno-card ${a.present ? 'presente' : 'pendiente'}">
-            <span class="attendance-mark" aria-hidden="true">${a.present ? '✓' : '○'}</span>
-            <div class="alumno-info"><button class="student-history-link" type="button" data-history-id="${safeId}">${safeName}<span>Racha e historial ›</span></button><div class="alumno-meta">${escapeCoachHtml(meta)}</div>${a.debe ? '<span class="payment-note">Pago por revisar</span>' : ''}${a.pending_sync ? '<span class="payment-note">Pendiente de sincronizar</span>' : ''}</div>
-            <button type="button" class="${isMedir ? 'bio-action' : 'att-action'} ${a.present ? 'is-present' : ''}" ${isMedir ? 'data-measure-id' : 'data-att-id'}="${safeId}" ${attendanceBusy.has(String(a.id)) ? 'disabled' : ''} aria-label="${isMedir ? 'Medir a ' : a.present ? 'Quitar asistencia de ' : 'Marcar asistencia de '}${safeName}" ${!isMedir ? `aria-pressed="${a.present}"` : ''}>${isMedir ? '↔ Medir' : a.present ? `✓ Presente${hora ? `<small>${hora}</small>` : ''}` : 'Marcar'}</button>
-        </article>`;
-    }).join('')}</div>`;
-    listEl.querySelectorAll('[data-att-id]').forEach(button => button.addEventListener('click', () => {
-        const student = asistenciaData.find(s => String(s.id) === button.dataset.attId);
-        if (student) student.present ? solicitarQuitarAsistencia(student.id) : marcarAsistenciaManual(student.id);
-    }));
-    listEl.querySelectorAll('[data-history-id]').forEach(button => button.addEventListener('click', () => abrirHistorialAsistencia(button.dataset.historyId)));
-    listEl.querySelectorAll('[data-measure-id]').forEach(button => button.addEventListener('click', () => {
-        const student = asistenciaData.find(s => String(s.id) === button.dataset.measureId);
-        if (student) abrirBiometria(student.id, student.full_name, student);
-    }));
-    if (lastFocus) [...listEl.querySelectorAll('[data-att-id]')].find(b => b.dataset.attId === lastFocus)?.focus({preventScroll:true});
+    const fecha = proximaFecha(diaHorario), cerrado = sinClase(fecha, sedeActual);
+    const grupos = gruposDelDia(sedeActual, diaHorario);
+    const clases = Object.keys(CATEGORIAS).filter(k => horarios.anios.some(c => c.dia === diaHorario && grupos.some(g => String(g.id) === String(c.group_id)) && (c.opcional ? 'opcional' : c.tipo) === k));
+    lista.innerHTML = (cerrado ? `<p class="sin-clase">${formatDateBanner(fecha)}: no hay clases, ${escapeCoachHtml(cerrado.motivo || 'Feriado')}</p>` : '')
+        + (grupos.length ? `<div class="tarjetas">${grupos.map(g => {
+            const n = alumnosDeGrupo(g).length;
+            return `<button type="button" class="tarjeta" data-ver-grupo="${escapeCoachHtml(g.id)}">
+                <span class="tarjeta-hora">${rangoHoras(g)}${esAhora(g, diaHorario) ? '<em>Ahora</em>' : ''}</span>
+                <strong>${escapeCoachHtml(g.code)}</strong>
+                <span class="tarjeta-n">${rosterLoaded ? `${n} ${n === 1 ? 'alumno' : 'alumnos'}` : ''}</span>
+                <span class="anios">${aniosHtml(g, diaHorario)}</span></button>`;
+        }).join('')}</div>` : `<div class="vacio"><strong>${DIAS_SEMANA[diaHorario]} sin entrenamiento</strong></div>`)
+        + (clases.length ? `<p class="leyenda">${clases.map(k => `<span><b class="anio ${k}"></b>${CATEGORIAS[k]}</span>`).join('')}</p>` : '');
 }
 
-function renderCoachFilterButtons() {
-    const container = document.getElementById('coach-filter-buttons');
-    if (!container) return;
-    container.innerHTML = ['sede', 'horario', 'turno', 'grupo'].map(key => {
-        const select = document.getElementById('filtro-ent-' + key);
-        if (!select || select.options.length < 2) return '';
-        return `<fieldset><legend>${({sede:'Sede',horario:'Días',turno:'Turno',grupo:'Grupo'})[key]}</legend><div>${[...select.options].map(o => `<button type="button" class="chip ${o.value === select.value ? 'active' : ''}" aria-pressed="${o.value === select.value}" data-filter-key="${key}" data-filter-value="${escapeCoachHtml(o.value)}">${escapeCoachHtml(o.text)}</button>`).join('')}</div></fieldset>`;
-    }).join('');
-    container.querySelectorAll('[data-filter-key]').forEach(btn => btn.addEventListener('click', () => {
-        document.getElementById('filtro-ent-' + btn.dataset.filterKey).value = btn.dataset.filterValue;
-        onManualFilterChange();
-    }));
-    document.getElementById('filter-summary').textContent = ['sede','horario','turno','grupo'].map(k => {
-        const select = document.getElementById('filtro-ent-' + k);
-        return select?.value ? select.selectedOptions[0]?.textContent : '';
-    }).filter(Boolean).join(' · ');
+function abrirGrupo(id) {
+    const g = horarios.grupos.find(x => String(x.id) === String(id));
+    if (!g) return;
+    const hoy = getDayOfWeekFromISO(getLimaTodayISO());
+    const esHoy = entrena(g.day_pattern, hoy);
+    const alumnos = alumnosDeGrupo(g);
+    document.getElementById('grupo-titulo').textContent = `Grupo ${g.code}`;
+    document.getElementById('grupo-meta').textContent = `${jrHorario.largo(g.day_pattern)} · ${rangoHoras(g)}`;
+    document.getElementById('grupo-cuerpo').innerHTML = `${esHoy ? `<button type="button" class="boton rojo ancho" data-tomar="${escapeCoachHtml(g.id)}">Tomar lista de hoy</button>` : ''}
+        <h3>${alumnos.length} ${alumnos.length === 1 ? 'alumno' : 'alumnos'}</h3>
+        <ul class="nombres">${alumnos.map(a => `<li><button type="button" data-history-id="${escapeCoachHtml(a.id)}">${escapeCoachHtml(a.full_name)}${a.present ? '<em>Llegó</em>' : ''}</button></li>`).join('')}</ul>`;
+    document.getElementById('grupo').showModal();
 }
 
+// ── FICHA DEL ALUMNO ──────────────────────────────────────
 let historyRequest = 0;
+let fichaId = null;
+function pintarFicha() {
+    const a = asistenciaData.find(s => String(s.id) === String(fichaId));
+    if (!a) return;
+    const g = grupoDe(a), boton = document.getElementById('ficha-marcar');
+    document.getElementById('history-student-name').textContent = a.full_name;
+    document.getElementById('ficha-meta').textContent = [a.grupo && `Grupo ${a.grupo}`, jrHorario.largo(a.horario), g && rangoHoras(g), aliasSede(a.sede)].filter(Boolean).join(' · ');
+    boton.textContent = a.present ? 'Quitar asistencia' : 'Marcar asistencia';
+    boton.classList.toggle('rojo', !a.present);
+    boton.disabled = attendanceBusy.has(String(a.id));
+}
+
 async function abrirHistorialAsistencia(studentId) {
     const student = asistenciaData.find(s => String(s.id) === String(studentId));
     if (!student) return;
-    const dialog = document.getElementById('attendance-history');
+    fichaId = student.id;
+    pintarFicha();
+    const dialog = document.getElementById('ficha');
     const content = document.getElementById('attendance-history-content');
-    document.getElementById('history-student-name').textContent = student.full_name;
-    content.innerHTML = '<p class="loading-msg">Cargando asistencias…</p>';
+    const bio = formatBioSummary(student.last_bio);
+    const extra = `${student.debe ? '<p class="nota-pago">Pago por revisar con la academia</p>' : ''}${bio ? `<h3>Última medición</h3><p class="ultimo-registro">${escapeCoachHtml(bio)}</p>` : ''}`;
+    content.innerHTML = `<div class="racha"><i class="esq-num"></i><span>entrenamientos<br>seguidos</span></div>${extra}`;
     if (!dialog.open) dialog.showModal();
     const request = ++historyRequest;
     try {
-        const {data,error} = await window.supabaseClient.rpc('entrenador_historial_asistencia', {p_token:token,p_student_id:student.id});
+        const { data, error } = await window.supabaseClient.rpc('entrenador_historial_asistencia', { p_token: token, p_student_id: student.id });
         if (error) throw error;
         if (request !== historyRequest || !dialog.open) return;
-        const sessions = data.sessions || [];
-        content.innerHTML = `<div class="streak-summary"><strong>${data.streak ?? '—'}</strong><span>asistencias seguidas</span></div><p class="history-explainer">Racha según su horario actual, desde su primera asistencia registrada (últimos 12 meses). Hoy no interrumpe la racha mientras la sesión está pendiente.</p><h3>Últimas sesiones</h3><ol class="session-history">${sessions.map(s => `<li><time>${escapeCoachHtml(formatDateBanner(s.date))}</time><span class="${s.present ? 'history-present' : ''}">${s.present ? '✓ Presente' : s.date === getLimaTodayISO() ? 'Por llegar' : 'Sin registro'}</span></li>`).join('') || '<li>Aún no hay asistencias registradas.</li>'}</ol><p class="history-explainer">El historial es de consulta. Solo puedes corregir la asistencia de hoy.</p>`;
+        const sessions = data?.sessions || [], hoy = getLimaTodayISO();
+        const estado = s => s.present ? ['si', 'Vino'] : s.date === hoy ? ['', 'Hoy'] : ['no', 'Faltó'];
+        content.innerHTML = `<div class="racha"><strong>${data?.streak ?? '—'}</strong><span>${data?.streak === 1 ? 'entrenamiento<br>seguido' : 'entrenamientos<br>seguidos'}</span></div>
+            <h3>Últimas clases</h3>${sessions.length ? `<ol class="clases">${sessions.map(s => `<li class="${estado(s)[0]}"><time>${escapeCoachHtml(formatDateBanner(s.date).replace(/ · .*/, ''))}</time><span>${estado(s)[1]}</span></li>`).join('')}</ol>` : '<p class="vacio">Aún no tiene asistencias</p>'}${extra}`;
     } catch {
-        if (request === historyRequest) content.innerHTML = '<p class="loading-msg">No se pudo cargar el historial. Revisa tu conexión y vuelve a abrirlo.</p>';
+        if (request === historyRequest) content.innerHTML = `<p class="vacio">No se pudo cargar su historial. Revisa tu internet.</p>${extra}`;
     }
 }
 
+// ── MARCAR Y QUITAR ───────────────────────────────────────
 function markLocalStudentAttendance(studentId, present, time = null, source = null) {
     const item = asistenciaData.find(s => String(s.id) === String(studentId));
     if (!item) return;
     item.present = present;
     item.time = present ? (time || new Date().toISOString()) : null;
     item.attendance_source = present ? (source || 'manual') : null;
-    if (document.getElementById('tab-asistencia')?.classList.contains('active')) {
-        renderAsistencia();
-    }
+    if (present) recienMarcados.add(String(item.id));
+    renderAsistencia();
 }
 
 function canEditAttendanceToday() {
     if (selectedDate === getLimaTodayISO()) return true;
-    showCoachToast('Cambió el día. Actualiza la lista para continuar.', 'error');
+    showCoachToast('Empezó otro día. Actualizando la lista.', 'error');
+    loadAsistencia();
     return false;
+}
+
+let alConfirmar = null;
+function confirmar(titulo, texto, boton, accion) {
+    document.getElementById('confirmar-titulo').textContent = titulo;
+    document.getElementById('confirmar-texto').textContent = texto;
+    document.getElementById('confirmar-si').textContent = boton;
+    alConfirmar = accion;
+    document.getElementById('confirmar').showModal();
+}
+
+// Un toque marca. Solo pregunta cuando hoy no hay clases o al alumno no le toca.
+function tocarAsistencia(studentId) {
+    const a = asistenciaData.find(s => String(s.id) === String(studentId));
+    if (!a || !canEditAttendanceToday()) return;
+    if (a.present) return confirmar('¿Quitar la asistencia?', `${a.full_name} quedará sin asistencia hoy.`, 'Quitar', () => quitarAsistenciaManual(a.id));
+    const cerrado = sinClase(selectedDate, a.sede);
+    if (cerrado) return confirmar('Hoy no hay clases', `${cerrado.motivo || 'Feriado'}. ¿Marcar igual a ${a.full_name}?`, 'Marcar', () => marcarAsistenciaManual(a.id));
+    if (!entrenaHoy(a)) return confirmar('Hoy no le toca entrenar', `¿Marcar igual a ${a.full_name}?`, 'Marcar', () => marcarAsistenciaManual(a.id));
+    marcarAsistenciaManual(a.id);
+}
+
+function ocupar(key, si) {
+    si ? attendanceBusy.add(key) : attendanceBusy.delete(key);
+    renderAsistencia();
+    pintarFicha();
 }
 
 async function marcarAsistenciaManual(studentId) {
     const student = asistenciaData.find(s => String(s.id) === String(studentId));
     const key = String(studentId);
     if (!student || student.present || attendanceBusy.has(key) || !canEditAttendanceToday()) return;
-    // Manual attendance needs a server confirmation so the admin alert is never lost.
-    if (!navigator.onLine) { showCoachToast('Conéctate para confirmar la asistencia manual y el aviso de pago.', 'error'); return; }
-    attendanceBusy.add(key);
-    renderAsistencia();
+    // La asistencia manual necesita respuesta del servidor para no perder el aviso al administrador.
+    if (!navigator.onLine) { showCoachToast('Sin internet. Usa el QR del alumno o conéctate.', 'error'); return; }
+    ocupar(key, true);
     try {
         const res = await callMarcarAsistenciaRpc(student.id, null, selectedDate, 'manual');
-        student.pending_sync = false;
-        markLocalStudentAttendance(student.id, true, res.time, 'manual');
-        showCoachToast(res.admin_notified ? '✓ Presente · aviso de pago enviado al administrador.' : '✓ Asistencia guardada.', 'success');
-    } catch (e) { showCoachToast('No se pudo marcar: ' + (e.message || 'Revisa la conexión.'), 'error'); }
-    finally { attendanceBusy.delete(key); renderAsistencia(); }
+        const actual = asistenciaData.find(s => String(s.id) === key) || student;
+        actual.pending_sync = false;
+        markLocalStudentAttendance(key, true, res.time, 'manual');
+        navigator.vibrate?.(30);
+        showCoachToast(`${student.full_name}: llegó`, 'success', res.status === 'duplicado' ? null : () => quitarAsistenciaManual(key));
+    } catch (e) { showCoachToast('No se pudo marcar. ' + (e.message || 'Revisa tu internet.'), 'error'); }
+    finally { ocupar(key, false); }
 }
 
-let undoStudentId = null;
-function solicitarQuitarAsistencia(studentId) {
-    const student = asistenciaData.find(s => String(s.id) === String(studentId));
-    if (!student || !canEditAttendanceToday()) return;
-    undoStudentId = student.id;
-    document.getElementById('undo-student-name').textContent = student.full_name;
-    document.getElementById('attendance-undo').showModal();
-}
-function confirmarQuitarAsistencia() {
-    document.getElementById('attendance-undo').close();
-    const id = undoStudentId;
-    undoStudentId = null;
-    if (id) quitarAsistenciaManual(id);
-}
 async function quitarAsistenciaManual(studentId) {
     const student = asistenciaData.find(s => String(s.id) === String(studentId));
     const key = String(studentId);
     if (!student || attendanceBusy.has(key) || !canEditAttendanceToday()) return;
-    attendanceBusy.add(key);
-    renderAsistencia();
+    ocupar(key, true);
     try {
-        const {error} = await window.supabaseClient.rpc('entrenador_quitar_asistencia', {p_token:token,p_student_id:student.id,p_fecha:selectedDate});
+        const { error } = await window.supabaseClient.rpc('entrenador_quitar_asistencia', { p_token: token, p_student_id: student.id, p_fecha: selectedDate });
         if (error) throw error;
-        markLocalStudentAttendance(student.id, false);
-        showCoachToast('Asistencia de hoy retirada.');
-    } catch (e) { showCoachToast('No se pudo quitar: ' + (e.message || 'Revisa la conexión.'), 'error'); }
-    finally { attendanceBusy.delete(key); renderAsistencia(); }
+        recienMarcados.delete(key);
+        markLocalStudentAttendance(key, false);
+        showCoachToast('Asistencia quitada');
+    } catch (e) { showCoachToast('No se pudo quitar. ' + (e.message || 'Revisa tu internet.'), 'error'); }
+    finally { ocupar(key, false); }
 }
+
+function formatBioSummary(bio) {
+    if (!bio || typeof bio !== 'object') return '';
+    const parts = [];
+    if (bio.talla != null) parts.push(`${bio.talla} m`);
+    if (bio.peso != null) parts.push(`${bio.peso} kg`);
+    if (bio.tiempo_sprint != null) parts.push(`20 m en ${bio.tiempo_sprint} s`);
+    if (!parts.length) return '';
+    return bio.fecha ? `${parts.join(' · ')} (${bio.fecha})` : parts.join(' · ');
+}
+
+// ── TOQUES ────────────────────────────────────────────────
+document.addEventListener('click', event => {
+    const b = event.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if ('cerrar' in d) b.closest('dialog').close();
+    else if (d.tab) goTab(d.tab);
+    else if (d.sede) elegirSede(d.sede);
+    else if ('grupo' in d) { grupoActual = d.grupo; recienMarcados.clear(); renderAsistencia(); }
+    else if (d.estado) setFiltroAsist(d.estado);
+    else if (d.attId) tocarAsistencia(d.attId);
+    else if (d.historyId) { document.getElementById('grupo').close(); abrirHistorialAsistencia(d.historyId); }
+    else if (d.dia) { diaHorario = Number(d.dia); pintarHorarios(); }
+    else if (d.verGrupo) abrirGrupo(d.verGrupo);
+    else if (d.tomar) { document.getElementById('grupo').close(); grupoActual = d.tomar; setFiltroAsist('todos'); goTab('asistencia'); }
+    else if ('reintentar' in d || b.id === 'btn-actualizar') loadAsistencia();
+    else if (b.id === 'ficha-marcar') tocarAsistencia(fichaId);
+    else if (b.id === 'ficha-medir') { const a = asistenciaData.find(s => String(s.id) === String(fichaId)); if (a) { document.getElementById('ficha').close(); abrirBiometria(a.id, a.full_name, a); } }
+    else if (b.id === 'confirmar-si') { document.getElementById('confirmar').close(); const hacer = alConfirmar; alConfirmar = null; hacer?.(); }
+    else if (b.id === 'mode-asistencia') setScanMode('asistencia');
+    else if (b.id === 'mode-medir') setScanMode('medir');
+    else if (b.id === 'btn-close-bio') cerrarBiometria();
+    else if (b.id === 'btn-save-bio') guardarBiometria();
+});
+document.addEventListener('click', event => { if (event.target.matches('dialog.hoja:not(#modal-biometria)')) event.target.close(); });
+document.getElementById('filtro-ent-nombre')?.addEventListener('input', renderAsistencia);
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (Date.now() - ultimaCarga > 60000 || selectedDate !== getLimaTodayISO())) loadAsistencia(selectedDate, { silent: true });
+});
 
 // ── MODAL DE BIOMETRÍA ────────────────────────────────────
 function abrirBiometria(id, nombre, studentObj = null, context = null) {
@@ -1548,23 +1140,16 @@ function abrirBiometria(id, nombre, studentObj = null, context = null) {
     lastBioContext = context ? { ...context, student: student || { id, full_name: nombre } } : null;
 
     document.getElementById('bio-student-id').value = id;
-    document.getElementById('bio-student-name').textContent = nombre || 'ALUMNO';
+    document.getElementById('bio-student-name').textContent = nombre || 'Alumno';
 
-    const metaParts = student
-        ? [student.sede, student.horario, student.grupo ? `Grupo ${student.grupo}` : ''].filter(Boolean)
-        : [];
     const metaEl = document.getElementById('bio-student-meta');
-    if (metaEl) {
-        metaEl.textContent = metaParts.length
-            ? `Pruebas físicas · ${metaParts.join(' · ')}`
-            : 'Registrar Pruebas Físicas';
-    }
+    if (metaEl) metaEl.textContent = [student?.grupo && `Grupo ${student.grupo}`, aliasSede(student?.sede)].filter(Boolean).join(' · ');
 
     const lastEl = document.getElementById('bio-last-record');
     const summary = formatBioSummary(student?.last_bio);
     if (lastEl) {
         if (summary) {
-            lastEl.textContent = `Último registro: ${summary}`;
+            lastEl.textContent = `Última: ${summary}`;
             lastEl.hidden = false;
         } else {
             lastEl.textContent = '';
@@ -1578,20 +1163,15 @@ function abrirBiometria(id, nombre, studentObj = null, context = null) {
     document.getElementById('bio-sprint').value = '';
 
     modalBioOpen = true;
-    pauseQrReader();
     if (!modal.open) modal.showModal();
-    modal.classList.add('show');
     setTimeout(() => document.getElementById('bio-talla')?.focus(), 60);
 }
 
 function cerrarBiometria() {
     const modal = document.getElementById('modal-biometria');
-    modal?.classList.remove('show');
     if (modal?.open) modal.close();
     modalBioOpen = false;
     lastBioContext = null;
-    processing = false;
-    resumeQrReader();
 }
 
 async function guardarBiometria() {
@@ -1633,7 +1213,7 @@ async function guardarBiometria() {
     const saveBtn = document.getElementById('btn-save-bio');
     if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.textContent = 'GUARDANDO...';
+        saveBtn.textContent = 'Guardando…';
     }
 
     try {
@@ -1675,30 +1255,35 @@ async function guardarBiometria() {
             });
         }
 
-        if (document.getElementById('tab-asistencia')?.classList.contains('active')) {
-            renderAsistencia();
-        }
-
         cerrarBiometria();
         playSuccess();
-        showCoachToast(`Control físico guardado: ${nombre}`, 'success');
+        showCoachToast(`Medición guardada: ${nombre}`, 'success');
     } catch (e) {
         console.error(e);
         showCoachToast('No se pudo guardar: ' + (e.message || 'problema de conexión.'), 'error');
     } finally {
         if (saveBtn) {
             saveBtn.disabled = false;
-            saveBtn.textContent = 'GUARDAR MEDICIÓN';
+            saveBtn.textContent = 'Guardar medición';
         }
     }
 }
 
 let coachToastTimer = null;
-function showCoachToast(message, type = '') {
+function showCoachToast(message, type = '', deshacer = null) {
     const toast = document.getElementById('coach-toast');
     if (!toast) return;
     clearTimeout(coachToastTimer);
     toast.textContent = message;
     toast.className = `coach-toast show ${type}`.trim();
-    coachToastTimer = setTimeout(() => { toast.className = 'coach-toast'; }, 3400);
+    if (deshacer) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Deshacer';
+        b.addEventListener('click', () => { toast.className = 'coach-toast'; deshacer(); }, { once: true });
+        toast.append(b);
+    }
+    // Encima de cualquier ventana abierta.
+    if (toast.showPopover) { toast.popover = 'manual'; try { toast.hidePopover(); } catch {} toast.showPopover(); }
+    coachToastTimer = setTimeout(() => { toast.className = 'coach-toast'; try { toast.hidePopover?.(); } catch {} }, deshacer ? 5000 : 3400);
 }

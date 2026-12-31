@@ -12,7 +12,7 @@
 //      de scanner o admin.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = '20261231c';
+const SW_VERSION = '20261231k';
 const CACHE_PREFIX = 'jr-entrenador-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -29,16 +29,22 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-48.png',
-  '../css/entrenador.css?v=20261217c',
-  '../css/login.css',
+  '../css/jr-escaner.css?v=20261231k',
+  '../css/entrenador.css?v=20261231k',
+  '../fonts/bebas-neue-latin.woff2',
+  '../fonts/inter-latin-var.woff2',
   '../js/horarios.js?v=20261231c',
-  '../js/entrenador.js?v=20261231b',
-  '../js/login.js?v=20261218a',
+  '../js/jr-escaner.js?v=20261231k',
+  '../js/entrenador.js?v=20261231k',
+  '../js/login.js?v=20261231j',
   '../js/supabaseClient.js',
   '../js/sync-worker.js?v=20261218a',
   '../js/lib/supabase-2.115.0.js',
   '../js/lib/html5-qrcode-2.3.8.min.js',
-  '../img/escudo.png'
+  '../img/escudo-128.webp',
+  '../img/escudo-400.webp',
+  '../img/trama-jr.svg',
+  '../img/jota-saludo.webp'
 ].map(assetUrl);
 
 const OFFLINE_FALLBACK = assetUrl('./index.html');

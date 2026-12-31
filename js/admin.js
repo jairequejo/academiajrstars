@@ -203,21 +203,6 @@ function getPortalCredentialUrl(code) {
   return portalUrl.href;
 }
 
-function extractQrCredential(value) {
-  let raw = String(value || '').replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim();
-  if (!raw) return '';
-  try {
-    const url = new URL(raw);
-    raw = url.searchParams.get('code') || raw;
-  } catch {
-    const match = raw.match(/[?&]code=([^&]+)/i);
-    if (match) {
-      try { raw = decodeURIComponent(match[1]); } catch { raw = match[1]; }
-    }
-  }
-  return raw.trim();
-}
-
 const ADMIN_DIAS_LARGO = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const ADMIN_MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const ADMIN_MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -532,218 +517,79 @@ async function loadStats() {
 }
 
 
-// ── SCANNER ───────────────────────────────────────────
-let _adminScanner = null;
-let _adminScannerStarted = false;
+// ── ESCÁNER: cámara, medallón NFC, lector USB o código (js/jr-escaner.js) ──
+let _adminEscaner = null;
+let _adminResultadoTimer = null;
+const ADMIN_LECTURA = {
+  ok: { tono: 'ok', titulo: 'Asistencia marcada', icono: '<path d="m5 12.5 4.5 4.5L19 7.5"/>' },
+  duplicado: { tono: 'ojo', titulo: 'Ya estaba marcado', icono: '<path d="M12 5v9M12 18.5v.01"/>' },
+  debe: { tono: 'no', titulo: 'Mensualidad vencida', detalle: 'No se marcó. Revisa su pago.', icono: '<path d="m6 6 12 12M18 6 6 18"/>' },
+  inactivo: { tono: 'no', titulo: 'Alumno inactivo', detalle: 'No se marcó.', icono: '<path d="m6 6 12 12M18 6 6 18"/>' },
+  no_encontrado: { tono: 'no', titulo: 'No encontrado', detalle: 'Búscalo por su nombre en la lista.', icono: '<path d="m6 6 12 12M18 6 6 18"/>' },
+  error: { tono: 'no', titulo: 'No se marcó', icono: '<path d="m6 6 12 12M18 6 6 18"/>' }
+};
 
 function initAdminScanner() {
-    if (_adminScannerStarted) return;
-    _adminScannerStarted = true;
-
-    const readerEl = document.getElementById('admin-reader');
-    if (!readerEl) return;
-
-    _adminScanner = new Html5Qrcode('admin-reader');
-
-    Html5Qrcode.getCameras()
-        .then(cameras => {
-            if (!cameras || cameras.length === 0) {
-                readerEl.innerHTML = '<p style="color:red;font-family:monospace">No se encontró cámara.</p>';
-                return;
-            }
-
-            // Preferir cámara trasera
-            let camId = cameras[0].id;
-            const back = cameras.find(c =>
-                c.label.toLowerCase().includes('back') ||
-                c.label.toLowerCase().includes('rear') ||
-                c.label.toLowerCase().includes('environment')
-            );
-            if (back) camId = back.id;
-
-            return _adminScanner.start(
-                camId,
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                (decodedText) => onAdminQRScanned(extractQrCredential(decodedText)),
-                () => { /* frame sin QR, ignorar */ }
-            );
-        })
-        .catch(err => {
-            console.warn('[Admin Scanner] No camera available or permissions denied. Scanner will be dormant.');
-            readerEl.innerHTML = `<div style="padding:1rem;color:var(--gray)">No camera detected. Used for QR only if connected.</div>`;
-        });
-
-    initNFC();
+  const visor = document.getElementById('admin-reader');
+  if (!visor || !window.jrEscaner) return;
+  if (!_adminEscaner) {
+    _adminEscaner = window.jrEscaner.crear({
+      visor,
+      nfc: document.getElementById('nfc-badge-admin'),
+      activo: () => document.getElementById('page-scanner').classList.contains('active') && !document.querySelector('dialog[open]'),
+      alLeer: adminMarcarLectura,
+      avisar: texto => showToast(texto)
+    });
+    document.getElementById('scan-manual-admin').addEventListener('submit', event => {
+      event.preventDefault();
+      const campo = event.target.elements.codigo;
+      if (campo.value.trim()) _adminEscaner.escribir(campo.value);
+      campo.value = '';
+    });
+  }
+  _adminEscaner.iniciar();
 }
 
 function stopAdminScanner() {
-    if (_adminScanner) {
-        try {
-            _adminScanner.stop().catch(() => {});
-        } catch(e) {}
-        _adminScanner = null;
-        _adminScannerStarted = false;
-    }
+  _adminEscaner?.detener();
+  clearTimeout(_adminResultadoTimer);
+  const caja = document.getElementById('scan-result');
+  if (caja) caja.hidden = true;
 }
 
-
-async function onAdminQRScanned(code) {
-    if (!code) return;
-
-    const resultEl = document.getElementById('scan-result');
-    const historyEl = document.getElementById('scan-history');
-
-    if (resultEl) {
-        resultEl.style.display = 'block';
-        resultEl.className = 'scan-result';
-        resultEl.textContent = 'Procesando...';
-    }
-
-    try {
-        const {data,error} = await window.supabaseClient.rpc('admin_marcar_asistencia',{p_code:extractAdminScanCode(code)});
-        if(error) throw error;
-        if(!data || !data.status) throw new Error('El servidor no confirmó la asistencia.');
-        const nombre = data.student_name || 'Desconocido';
-        const estado = data.status || 'error';
-        const mensaje = data.message || data.detail || '';
-
-        if (resultEl) {
-            resultEl.className = `scan-result ${estado}`;
-            if (estado === 'debe') {
-              resultEl.innerHTML = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> <strong>${escapeAdminHtml(nombre)}</strong><br>
-                <span style="color:#ff6ec7;font-size:.85rem">MENSUALIDAD VENCIDA</span><br>
-                <span style="font-size:.8rem;opacity:.8">${escapeAdminHtml(data.message || data.detalle || '')}</span>`;
-            } else {
-              resultEl.textContent = mensaje;
-            }
-        }
-
-        if (historyEl) {
-            const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const li = document.createElement('li');
-            li.style.cssText = 'padding:.5rem 0;border-bottom:1px solid var(--border);font-family:var(--font-cond);font-size:.9rem';
-            const color = estado === 'debe' ? '#e91e8c' : 'var(--gold)';
-            li.innerHTML = `<strong style="color:${color}">${hora}</strong> — ${escapeAdminHtml(nombre || code)}`;
-            historyEl.insertBefore(li, historyEl.firstChild);
-            if (historyEl.children.length > 10) historyEl.removeChild(historyEl.lastChild);
-        }
-
-        setTimeout(() => { if (resultEl) resultEl.style.display = 'none'; }, 3000);
-
-    } catch (e) {
-        if (resultEl) {
-            resultEl.className = 'scan-result error';
-            resultEl.innerHTML = adminIcon('error') + ' Error de conexión';
-            setTimeout(() => { resultEl.style.display = 'none'; }, 2000);
-        }
-    }
-}
-
-
-
-// ── NFC (Admin Scanner) ───────────────────────────────
-// Tabla oficial de prefijos URI del estándar NDEF
-const NDEF_URI_PREFIXES_ADMIN = [
-  '', 'http://www.', 'https://www.', 'http://', 'https://',
-  'tel:', 'mailto:', 'ftp://anonymous:anonymous@', 'ftp://ftp.',
-  'ftps://', 'sftp://', 'smb://', 'nfs://', 'ftp://', 'dav://',
-  'news:', 'telnet://', 'imap:', 'rtsp://', 'urn:', 'pop:', 'sip:',
-  'sips:', 'tftp:', 'btspp://', 'btl2cap://', 'btgoep://',
-  'tcpobex://', 'irdaobex://', 'file://', 'urn:epc:id:',
-  'urn:epc:tag:', 'urn:epc:pat:', 'urn:epc:raw:', 'urn:epc:', 'urn:nfc:',
-];
-
-function _nfcExtractCode(record) {
-  let fullText = null;
+async function adminMarcarLectura(codigo) {
   try {
-    if (record.recordType === 'url') {
-      const bytes = new Uint8Array(record.data.buffer, record.data.byteOffset, record.data.byteLength);
-      const prefix = NDEF_URI_PREFIXES_ADMIN[bytes[0]] ?? '';
-      fullText = prefix + new TextDecoder('utf-8').decode(bytes.slice(1)).trim();
-    } else if (record.recordType === 'text') {
-      const bytes = new Uint8Array(record.data.buffer, record.data.byteOffset, record.data.byteLength);
-      const langLen = bytes[0] & 0x3F;
-      const charset = (bytes[0] & 0x80) ? 'utf-16' : 'utf-8';
-      fullText = new TextDecoder(charset).decode(bytes.slice(1 + langLen)).trim();
-    } else {
-      fullText = new TextDecoder(record.encoding || 'utf-8').decode(record.data)
-        .replace(/[\x00-\x1F\x7F-\x9F]/g, '').trim();
-    }
-  } catch { return null; }
-
-  if (!fullText) return null;
-  if (fullText.startsWith('http://') || fullText.startsWith('https://')) {
-    try {
-      const url = new URL(fullText);
-      const p = url.searchParams.get('code');
-      if (p) return decodeURIComponent(p);
-    } catch { /* fallback */ }
-    const idx = fullText.indexOf('?code=');
-    if (idx !== -1) return decodeURIComponent(fullText.slice(idx + 6));
-    return null;
-  }
-  if (fullText.startsWith('JRS:') || fullText.startsWith('STU-')) return fullText;
-  if (fullText.includes('?code=')) return decodeURIComponent(fullText.split('?code=')[1]);
-  return null;
-}
-
-async function initNFC() {
-  if (!('NDEFReader' in window)) return;
-  try {
-    const ndef = new NDEFReader();
-    await ndef.scan();
-
-    // Mostrar badge NFC activo
-    const badge = document.getElementById('nfc-badge-admin');
-    if (badge) badge.style.display = 'inline-flex';
-
-    ndef.addEventListener('reading', ({ message }) => {
-      for (const record of message.records) {
-        const code = _nfcExtractCode(record);
-        if (!code) continue;
-        processAdminScan(code);
-        break; // primer record válido — detener loop
-      }
-    });
+    const { data, error } = await window.jrEscaner.conTiempo(window.supabaseClient.rpc('admin_marcar_asistencia', { p_code: codigo }));
+    if (error) throw error;
+    if (!data?.status) throw new Error('El servidor no confirmó la asistencia.');
+    mostrarLecturaAdmin(data.status, data.student_name || '');
   } catch (e) {
-    console.warn('NFC no disponible en admin:', e.message);
+    console.error(e);
+    mostrarLecturaAdmin('error', '', window.jrEscaner.fallaDeRed(e) ? 'Revisa tu internet y pásalo otra vez.' : 'Pásalo otra vez.');
   }
+  // Un respiro para que el siguiente alumno no tape este resultado.
+  await new Promise(si => setTimeout(si, 900));
 }
 
+function mostrarLecturaAdmin(estado, nombre, detalle) {
+  const v = ADMIN_LECTURA[estado] || ADMIN_LECTURA.error;
+  window.jrEscaner.sonar(v.tono);
+  const icono = `<svg viewBox="0 0 24 24" aria-hidden="true">${v.icono}</svg>`;
+  const caja = document.getElementById('scan-result');
+  caja.className = 'lectura ' + v.tono;
+  caja.innerHTML = `${icono}<strong>${escapeAdminHtml(nombre || v.titulo)}</strong><span>${escapeAdminHtml([nombre && v.titulo, detalle || v.detalle].filter(Boolean).join('. '))}</span>`;
+  caja.hidden = false;
+  clearTimeout(_adminResultadoTimer);
+  _adminResultadoTimer = setTimeout(() => { caja.hidden = true; }, v.tono === 'ok' ? 1800 : 3200);
 
-
-function extractAdminScanCode(value) {
- const raw=String(value||'').trim();
- try{const url=new URL(raw,location.origin);return url.searchParams.get('code')||url.searchParams.get('dni')||raw;}catch{return raw;}
+  const lista = document.getElementById('scan-history');
+  lista.querySelector('.vacio')?.remove();
+  const li = document.createElement('li');
+  li.className = v.tono;
+  li.innerHTML = `${icono}<div><strong>${escapeAdminHtml(nombre || v.titulo)}</strong><span>${escapeAdminHtml(nombre ? v.titulo : 'Sin alumno')}</span></div><time>${new Date().toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit', hour12: true })}</time>`;
+  lista.prepend(li);
+  while (lista.children.length > 12) lista.lastElementChild.remove();
 }
-async function processAdminScan(code) {
-  try {
-    const {data:d,error} = await window.supabaseClient.rpc('admin_marcar_asistencia',{p_code:extractAdminScanCode(code)});
-    if(error) throw error;
-    if(!d || !d.status) throw new Error('El servidor no confirmó la asistencia.');
-    const el = document.getElementById('scan-result');
-    if (el) {
-      el.style.display = 'block';
-      el.className = `scan-result ${d.status}`;
-      if (d.status === 'debe') {
-        el.innerHTML = `<svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#ban"></use></svg> <strong>${escapeAdminHtml(d.student_name)}</strong><br>
-          <span style="color:#ff6ec7;font-size:.85rem">MENSUALIDAD VENCIDA</span><br>
-          <span style="font-size:.8rem;opacity:.8">${escapeAdminHtml(d.message || d.detalle || '')}</span>`;
-      } else {
-        el.textContent = d.message || 'No se confirmó la asistencia.';
-      }
-      setTimeout(() => { el.style.display = 'none'; }, 3000);
-    }
-    const li = document.createElement('li');
-    li.style.cssText = 'padding:.5rem 0;border-bottom:1px solid var(--border);font-family:var(--font-cond);font-size:.9rem';
-    const color = d.status === 'debe' ? '#e91e8c' : 'var(--gold)';
-    li.innerHTML = `<strong style="color:${color}">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong> <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg#radio"></use></svg> — ${escapeAdminHtml(d.student_name || code)}`;
-    document.getElementById('scan-history')?.prepend(li);
-  } catch (e) {
-    showToast(e.message || 'No se pudo registrar la asistencia.', 'error');
-  }
-}
-
 
 
 // ── ALUMNOS (Registro + Cobro Inicial y Tabla Semáforo) ──
