@@ -101,7 +101,8 @@
     try { return (await libreria.scanFileV2(new File([foto], 'c.jpg', { type: 'image/jpeg' }), false)).decodedText || ''; } catch { return ''; }
   }
 
-  function crear({ visor, nfc, activo = () => true, alLeer, avisar = () => {} }) {
+  function crear({ visor, nfc, activo = () => true, alLeer, avisar = () => {}, lado: ladoInicial = 'environment', claveLado = LADO, conTeclado = true }) {
+    const escribe = conTeclado ? ' Escribe el código.' : '';
     visor.classList.add('visor');
     visor.innerHTML = `<video playsinline muted aria-label="Cámara"></video><div class="visor-marco" aria-hidden="true"><i></i></div>
       <div class="visor-estado" role="status"><p></p><button type="button" class="visor-encender">${ico(I.camara)}<span></span></button></div>
@@ -148,9 +149,9 @@
       soltar();
       const mio = turno;
       mostrar('abriendo', 'Abriendo la cámara…');
-      if (!navigator.mediaDevices?.getUserMedia) return mostrar('parada', 'Este equipo no permite usar la cámara. Escribe el código.');
+      if (!navigator.mediaDevices?.getUserMedia) return mostrar('parada', 'Este equipo no permite usar la cámara.' + escribe);
       try {
-        const lado = localStorage.getItem(LADO) || 'environment';
+        const lado = localStorage.getItem(claveLado) || ladoInicial;
         const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 960 }, ...(camaraId ? { deviceId: { exact: camaraId } } : { facingMode: { ideal: lado } }) } });
         if (mio !== turno) { s.getTracks().forEach(t => t.stop()); return; }
         flujo = s;
@@ -172,7 +173,7 @@
         if (mio !== turno) return;
         soltar();
         if (camaraId) { camaraId = null; return encender(); }
-        const que = { NotAllowedError: 'La cámara está bloqueada. Permítela en los ajustes del navegador.', NotFoundError: 'No se encontró una cámara. Escribe el código.', NotReadableError: 'Otra aplicación está usando la cámara. Ciérrala.' };
+        const que = { NotAllowedError: 'La cámara está bloqueada. Permítela en los ajustes del navegador.', NotFoundError: 'No se encontró una cámara.' + escribe, NotReadableError: 'Otra aplicación está usando la cámara. Ciérrala.' };
         mostrar('parada', que[e.name] || 'No se pudo abrir la cámara.', 'Reintentar');
       }
     }
@@ -200,7 +201,7 @@
       }
       if (b.dataset.v === 'girar' && pista) {
         const ajuste = pista.getSettings?.() || {};
-        if (ajuste.facingMode) { camaraId = null; localStorage.setItem(LADO, ajuste.facingMode === 'user' ? 'environment' : 'user'); }
+        if (ajuste.facingMode) { camaraId = null; localStorage.setItem(claveLado, ajuste.facingMode === 'user' ? 'environment' : 'user'); }
         else {
           const lista = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
           camaraId = lista[(lista.findIndex(d => d.deviceId === ajuste.deviceId) + 1) % lista.length]?.deviceId || null;

@@ -249,6 +249,8 @@ body .jr-select-trigger { min-height: 54px; font-size: 1.05rem; }
 .nfc-activo { display: inline-flex; align-items: center; gap: .45rem; flex: none; min-height: 48px; padding: 0 .9rem; border: 2px solid color-mix(in srgb, var(--azul) 30%, #FFFFFF); border-radius: 14px !important; background: #FFFFFF; color: var(--profundo); font: 700 1rem/1.1 var(--font-body); cursor: pointer; }
 .nfc-activo[data-estado='activo'] { border-color: var(--azul); background: var(--azul); color: #FFFFFF; }
 .nfc-activo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+#abrir-kiosko { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; text-decoration: none; }
+#page-scanner .page-header { gap: .8rem !important; }
 .lector { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: 1.2rem; }
 .lector-caja, .lector-ultimos { padding: 1rem; border-radius: 22px !important; background: #FFFFFF; color: var(--profundo); }
 .lector-visor { position: relative; }
@@ -360,6 +362,7 @@ body .jr-select-trigger { min-height: 54px; font-size: 1.05rem; }
   .lista-paso .lista-chips button { flex: none; }
   #page-scanner .page-header { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; margin-bottom: 1rem !important; }
   #page-scanner .page-title { font-size: 2rem !important; line-height: .95 !important; }
+  #abrir-kiosko { display: none; } /* el kiosko es para la tablet */
   #page-scanner #asistencia-modo { flex: none; width: auto; padding-inline: .8rem; font-size: .95rem !important; }
   .lista-resumen { margin: .9rem 0 .7rem; align-items: center; gap: .6rem; }
   .lista-resumen > div:first-child { flex: 1; min-width: 0; }

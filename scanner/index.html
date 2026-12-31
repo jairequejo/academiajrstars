@@ -2,110 +2,60 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <meta name="referrer" content="no-referrer">
+    <title>JR Stars — Kiosko de asistencia</title>
+    <meta name="theme-color" content="#050505">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <title>JR Stars — Scanner</title>
-
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#da1212">
-    <link rel="stylesheet" href="../css/theme.css">
-    <link rel="stylesheet" href="../css/style.css">
-    <link rel="icon" href="../img/escudo.png" type="image/png">
-
-    <script>
-        if ('serviceWorker' in navigator) {
-            let recargando = false;
-
-            navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
-                .then(reg => {
-                    reg.update();
-                    reg.addEventListener('updatefound', () => {
-                        const sw = reg.installing;
-                        if (!sw) return;
-                        sw.addEventListener('statechange', () => {
-                            if (sw.state === 'installed' && navigator.serviceWorker.controller) {
-                                sw.postMessage({ type: 'SKIP_WAITING' });
-                            }
-                        });
-                    });
-                    // Revisa si hay versión nueva cada 5 minutos y al volver a
-                    // primer plano, sin recargar si el kiosko está escaneando.
-                    setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000);
-                    document.addEventListener('visibilitychange', () => {
-                        if (document.visibilityState === 'visible') reg.update().catch(() => {});
-                    });
-                })
-                .catch(err => console.warn('[SW] Error:', err));
-
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (recargando) return;
-                recargando = true;
-                location.reload();
-            });
-        }
-    </script>
-  <link rel="stylesheet" href="../css/tailwind.css">
+    <link rel="icon" href="../img/escudo-192.png" type="image/png">
+    <link rel="stylesheet" href="../css/jr-escaner.css?v=20261231m">
+    <link rel="stylesheet" href="../css/kiosko.css?v=20261231m">
 </head>
 
 <body>
-    <div id="flash-bg"></div>
-
-    <div class="kiosko-layout">
-        <div class="left-panel">
-            <div class="brand">
-                <img src="../img/escudo.png" alt="JR Stars"
-                    style="width:60px;height:60px;object-fit:contain;"
-                    onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-                <div class="brand-logo" style="display:none">JR★</div>
-                <div class="brand-name">STARS</div>
-                <div class="brand-sub">Academia</div>
+    <main id="kiosko">
+        <section class="lado" aria-label="JR Stars">
+            <div class="marca">
+                <button type="button" id="salir" aria-label="Salir del kiosko: mantén presionado"><img src="../img/escudo-400.webp" alt="JR Stars"></button>
+                <div class="reloj"><strong id="hora"></strong><span id="fecha"></span></div>
             </div>
-            <div class="brand-divider"></div>
-            <div class="clock" id="clock">00:00</div>
-            <div class="date" id="date-display"></div>
-            <div class="brand-divider"></div>
-            <div class="status-idle" id="status-text">Acerca tu medallón</div>
-            <a id="scanner-login-link" hidden href="../entrenador/login" style="color:#d3151a;font-weight:700">Abrir acceso de entrenador</a>
-            <div class="nfc-indicator" id="nfc-indicator">
-                <div class="nfc-icon">📡</div>
-                <span class="nfc-label">NFC Activo</span>
+            <div class="guia" id="guia">
+                <h1>Marca tu asistencia</h1>
+                <p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM19 14h1M14 19h1"/></svg>Muestra tu QR</p>
+                <p class="guia-nfc"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3l4 7 4-7"/><circle cx="12" cy="16" r="5.5"/></svg>Acerca tu medallón</p>
             </div>
-        </div>
+            <img class="jota" src="../img/jota-saludo.webp" alt="Jota, mascota de JR Stars, saluda">
+            <button type="button" id="nfc" aria-live="polite"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a8 8 0 0 1 0 8M10 5.5a13 13 0 0 1 0 13M14 3a18 18 0 0 1 0 18"/></svg><span>NFC</span></button>
+        </section>
+        <section class="camara" aria-label="Cámara"><div id="reader"></div></section>
+    </main>
 
-        <div class="right-panel" id="right-panel">
-            <div class="start-screen" id="start-screen">
-                <div class="start-icon">📷</div>
-                <div class="start-title">TOCA PARA ACTIVAR</div>
-                <div class="start-sub">Se necesita permiso de cámara</div>
-            </div>
-            <div class="scanner-frame" id="scanner-frame" style="display:none">
-                <div class="corner tl"></div>
-                <div class="corner tr"></div>
-                <div class="corner bl"></div>
-                <div class="corner br"></div>
-                <div id="reader"></div>
-                <div class="scan-line"></div>
-            </div>
-        </div>
-    </div>
+    <!-- Resultado de cada lectura, a pantalla completa -->
+    <section id="resultado" role="alert" hidden>
+        <img id="r-jota" alt="">
+        <div><p id="r-titulo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg><span></span></p><h2 id="r-nombre"></h2><p id="r-detalle"></p></div>
+        <i id="r-barra" aria-hidden="true"></i>
+    </section>
 
-    <div class="result-overlay" id="result-overlay">
-        <div class="result-icon" id="result-icon"></div>
-        <div class="result-name" id="result-name"></div>
-        <div class="result-msg" id="result-msg"></div>
-    </div>
+    <!-- El equipo todavía no tiene un acceso guardado -->
+    <section id="acceso" hidden>
+        <img src="../img/escudo-400.webp" alt="JR Stars" width="130" height="130">
+        <h1>Activa el kiosko</h1>
+        <p>Inicia sesión una sola vez en este equipo.</p>
+        <a class="boton rojo" href="../admin/login">Soy administrador</a>
+        <a class="boton" href="../entrenador/login">Soy entrenador</a>
+    </section>
 
-    <div class="history-strip" id="history-strip"></div>
+    <p id="aviso" role="status" hidden></p>
 
     <script src="../js/lib/html5-qrcode-2.3.8.min.js"></script>
     <script src="../js/lib/supabase-2.115.0.js"></script>
     <script src="../js/supabaseClient.js"></script>
-    <script src="../js/scanner.js?v=20261218a"></script>
+    <script src="../js/jr-escaner.js?v=20261231m"></script>
+    <script src="../js/scanner.js?v=20261231m"></script>
 </body>
 </html>

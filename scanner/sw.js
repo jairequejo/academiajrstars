@@ -10,7 +10,7 @@
 //   4. Nada de `?_=Date.now()` para el JS: rompe el modo offline.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SW_VERSION = '20261218a';
+const SW_VERSION = '20261231m';
 const CACHE_PREFIX = 'jr-scanner-';
 const CACHE_NAME = CACHE_PREFIX + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 5000;
@@ -20,14 +20,22 @@ const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  '../css/theme.css',
-  '../css/style.css',
-  '../css/tailwind.css',
-  '../js/scanner.js?v=20261218a',
+  '../css/jr-escaner.css?v=20261231m',
+  '../css/kiosko.css?v=20261231m',
+  '../js/jr-escaner.js?v=20261231m',
+  '../js/scanner.js?v=20261231m',
   '../js/supabaseClient.js',
   '../js/lib/supabase-2.115.0.js',
   '../js/lib/html5-qrcode-2.3.8.min.js',
-  '../img/escudo.png',
+  '../fonts/inter-latin-var.woff2',
+  '../fonts/bebas-neue-latin.woff2',
+  '../img/escudo-400.webp',
+  '../img/escudo-192.png',
+  '../img/trama-jr.svg',
+  '../img/jota-saludo.webp',
+  '../img/jota-celebra.webp',
+  '../img/jota-accion.webp',
+  '../img/jota-pregunta.webp',
   '../admin/icons/red-white/icon-192.png',
   '../admin/icons/red-white/icon-512.png'
 ].map(assetUrl);
