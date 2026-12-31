@@ -833,3 +833,13 @@ span.casilla { cursor: default; }
   .hoja-impresa { display: block; }
   .hoja-impresa img { display: block; width: 210mm; height: 296mm; object-fit: contain; }
 }
+
+/* ── Grupos que le tocan por su año ── */
+#inscripcion-form .form-group[hidden] { display: none; }
+.grupo-guia { margin: 0 0 .6rem; color: var(--azul); font-weight: 700; }
+.grupo-guia[hidden], .grupo-otros[hidden] { display: none; }
+.grupo-guia.es-excepcion { padding: .5rem .8rem; border-radius: 10px; background: color-mix(in srgb, #F5A623 30%, #FFFFFF); color: var(--profundo); }
+.grupo-otros { min-height: 48px; margin-top: .6rem; padding: 0 1.1rem; border: 2px solid var(--azul); border-radius: 14px !important; background: #FFFFFF; color: var(--azul); font: 700 1rem/1.2 var(--font-body); cursor: pointer; }
+.grupo-otros:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.jr-select-titulo { padding: .7rem .8rem .3rem; color: var(--azul); font: 700 .85rem/1.2 var(--font-body); }
+.jr-select-titulo:empty { height: 0; margin: .3rem .8rem; padding: 0; border-top: 1px solid color-mix(in srgb, var(--azul) 24%, #FFFFFF); }

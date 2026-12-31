@@ -599,9 +599,8 @@
           <div class="slot-group">
             <span class="slot-day">Lun y Mié · Tarde</span>
             <div class="slot-chips">
-              <button type="button" class="slot-chip" aria-pressed="false" data-slot-sede="Sede El Bosque (La Molina)" data-slot-group="A" data-slot-short="3–4 pm" data-slot-label="Lunes y miércoles · 3:00 a 4:00 p. m.">3–4 pm</button>
-              <button type="button" class="slot-chip" aria-pressed="false" data-slot-sede="Sede El Bosque (La Molina)" data-slot-group="B" data-slot-short="4–5 pm" data-slot-label="Lunes y miércoles · 4:00 a 5:00 p. m.">4–5 pm</button>
-              <button type="button" class="slot-chip" aria-pressed="false" data-slot-sede="Sede El Bosque (La Molina)" data-slot-group="C" data-slot-short="5–6 pm" data-slot-label="Lunes y miércoles · 5:00 a 6:00 p. m.">5–6 pm</button>
+              <button type="button" class="slot-chip" aria-pressed="false" data-slot-sede="Sede El Bosque (La Molina)" data-slot-group="T4" data-slot-short="3–4 pm" data-slot-label="Lunes y miércoles · 3:00 a 4:00 p. m.">3–4 pm</button>
+              <button type="button" class="slot-chip" aria-pressed="false" data-slot-sede="Sede El Bosque (La Molina)" data-slot-group="T5" data-slot-short="4–5 pm" data-slot-label="Lunes y miércoles · 4:00 a 5:00 p. m.">4–5 pm</button>
             </div>
           </div>
 
@@ -893,8 +892,10 @@
         });
       });
 
-      picker.querySelectorAll('.slot-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
+      // Un solo oyente: los horarios se vuelven a pintar con los de la base.
+      picker.addEventListener('click', event => {
+          const chip = event.target.closest('.slot-chip');
+          if (!chip) return;
           clearChips();
           chip.classList.add('is-selected');
           chip.setAttribute('aria-pressed', 'true');
@@ -903,10 +904,12 @@
           const msg = `Hola, quiero consultar cupo para el Grupo ${slotGroup} (${slotLabel}) en ${slotSede} para mi hijo/a.`;
           waBtn.href = `https://api.whatsapp.com/send?phone=51955515693&text=${encodeURIComponent(msg)}`;
           waBtn.textContent = `Consultar ${slotShort} →`;
-        });
       });
     }
   </script>
+  <script src="./js/supabaseClient.js?v=20261231l" data-solo-datos defer></script>
+  <script src="./js/horarios.js?v=20261231l" defer></script>
+  <script src="./js/landing-horarios.js?v=20261231l" defer></script>
   <script src="./js/jota-landing.js?v=20261229a" defer></script>
   <script src="./js/landing-motion.js?v=20261229f" defer></script>
 </body>

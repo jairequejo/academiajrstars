@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="../css/admin-ux.css?v=20261229a">
   <link rel="stylesheet" href="../css/jr-motion.css?v=20261229a">
   <link rel="stylesheet" href="../css/jr-escaner.css?v=20261231k">
-  <link rel="stylesheet" href="../css/admin-sport.css?v=20261231k">
+  <link rel="stylesheet" href="../css/admin-sport.css?v=20261231l">
   <script src="../js/jr-motion.js?v=20261229a"></script>
 </head>
 
@@ -493,9 +493,9 @@
             <div class="page-title"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#users"></use></svg> <span>Alumnos</span></div>
           </div>
           <div class="alumnos-header-actions">
-            <button class="btn btn-excel desktop-only-action" id="exportar-alumnos-excel" type="button" onclick="exportarAlumnosExcelPorSede()">
+            <button class="btn btn-excel desktop-only-action" id="exportar-alumnos-excel" type="button" onclick="exportarAlumnosExcelPorGrupo()">
               <svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
-              <span>Descargar Excel por sede</span>
+              <span>Descargar Excel por grupo</span>
             </button>
             <button class="btn" id="abrir-inscripcion" type="button" data-open-inscripcion><span aria-hidden="true"><svg class="admin-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../img/admin-icons.svg?v=20261214a#plus"></use></svg></span> Registrar alumno</button>
           </div>
@@ -1818,6 +1818,18 @@
             </div>
 
             <div class="form-group inscripcion-field-wide">
+              <label class="form-label" for="a-grupo">Grupo y horario</label>
+              <select class="select-jr inscripcion-sr-control" id="a-grupo" name="grupo" tabindex="-1">
+                <option value="">Por asignar</option>
+              </select>
+              <p class="grupo-guia" id="grupo-guia" role="status">Cargando grupos…</p>
+              <div class="inscripcion-choice-grid inscripcion-choice-grid--3" role="radiogroup" aria-label="Grupo" data-sync-select="a-grupo">
+                <button type="button" class="inscripcion-choice-card is-selected" data-choice-value="" role="radio" aria-checked="true"><strong>Por asignar</strong><span>Lo defines después</span></button>
+              </div>
+              <button type="button" class="grupo-otros" id="grupo-otros" aria-expanded="false" hidden>Elegir otro grupo (excepción)</button>
+            </div>
+
+            <div class="form-group inscripcion-field-wide">
               <label class="form-label" for="a-horario">Días de entrenamiento</label>
               <select class="select-jr inscripcion-sr-control" id="a-horario" name="horario" tabindex="-1">
                 <option value="">Por asignar</option>
@@ -1862,24 +1874,6 @@
                   <strong>Por asignar</strong>
                   <span>Lo defines después</span>
                 </button>
-              </div>
-            </div>
-
-            <div class="form-group inscripcion-field-wide">
-              <label class="form-label" for="a-grupo">Grupo</label>
-              <select class="select-jr inscripcion-sr-control" id="a-grupo" name="grupo" tabindex="-1">
-                <option value="">Por asignar</option>
-                <option value="A">A</option>
-                <option value="B">B</option>
-                <option value="C">C</option>
-              </select>
-              <div class="inscripcion-choice-grid inscripcion-choice-grid--6" role="radiogroup" aria-label="Grupo" data-sync-select="a-grupo">
-                <button type="button" class="inscripcion-choice-card is-selected" data-choice-value="" role="radio" aria-checked="true"><strong>Por asignar</strong></button>
-                <button type="button" class="inscripcion-choice-card" data-choice-value="A" role="radio" aria-checked="false"><strong>Grupo A</strong></button>
-                <button type="button" class="inscripcion-choice-card" data-choice-value="B" role="radio" aria-checked="false"><strong>Grupo B</strong></button>
-                <button type="button" class="inscripcion-choice-card" data-choice-value="C" role="radio" aria-checked="false"><strong>Grupo C</strong></button>
-                <button type="button" class="inscripcion-choice-card" data-choice-value="D" role="radio" aria-checked="false"><strong>Grupo D</strong></button>
-                <button type="button" class="inscripcion-choice-card" data-choice-value="E" role="radio" aria-checked="false"><strong>Grupo E</strong></button>
               </div>
             </div>
 
@@ -2339,18 +2333,18 @@
 
   <script src="../js/admin-icons.js?v=20261230a"></script>
   <script src="../js/horarios.js?v=20261231c"></script>
-  <script src="../js/inscripcion-catalogo.js?v=20261231c"></script>
+  <script src="../js/inscripcion-catalogo.js?v=20261231l"></script>
   <script src="../js/admin-sedes.js?v=20261210a"></script>
-  <script src="../js/admin-select.js?v=20261210a"></script>
-  <script src="../js/admin-excel.js?v=20261210a"></script>
+  <script src="../js/admin-select.js?v=20261231l"></script>
+  <script src="../js/admin-excel.js?v=20261231l"></script>
   <script src="../js/lib/qrcode-generator-1.4.4.js"></script>
   <script src="../js/qr-local.js?v=20261218a"></script>
   <script src="../js/jr-escaner.js?v=20261231k"></script>
-  <script src="../js/admin.js?v=20261231k"></script>
+  <script src="../js/admin.js?v=20261231l"></script>
   <script src="../js/alumno-ficha.js?v=20261231c"></script>
   <script src="../js/inscripcion-foto.js?v=20261210a"></script>
   <script src="../js/inscripcion-boleta.js?v=20261231c"></script>
-  <script src="../js/inscripcion.js?v=20261231c"></script>
+  <script src="../js/inscripcion.js?v=20261231l"></script>
   <script src="../js/admin-configuracion.js?v=20261231c"></script>
   <script src="../js/admin-cobranzas.js?v=20261230a"></script>
   <script src="../js/admin-uniformes.js?v=20261231b"></script>

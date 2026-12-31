@@ -18,14 +18,13 @@
   ];
 
   const FALLBACK_GROUPS = [
-    { id: '', sede_nombre: 'La Molina', code: 'A', day_pattern: 'LXS', turno: 'tarde', label: 'Lunes y miércoles · 3 a 4 p. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'B', day_pattern: 'LXS', turno: 'tarde', label: 'Lunes y miércoles · 4 a 5 p. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'C', day_pattern: 'LXS', turno: 'tarde', label: 'Lunes y miércoles · 5 a 6 p. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'M1', day_pattern: 'MJS', turno: 'mañana', label: 'Martes y jueves · 8 a 9 a. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'M2', day_pattern: 'MJS', turno: 'mañana', label: 'Martes y jueves · 9 a 10 a. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'T1', day_pattern: 'MJS', turno: 'tarde', label: 'Martes y jueves · 3 a 4 p. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'T2', day_pattern: 'MJS', turno: 'tarde', label: 'Martes y jueves · 4 a 5 p. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
-    { id: '', sede_nombre: 'La Molina', code: 'T3', day_pattern: 'MJS', turno: 'tarde', label: 'Martes y jueves · 5 a 6 p. m.', saturday_note: 'Sábado: 8 a. m. a 12 p. m. · Partidos de práctica.' },
+    { id: '', sede_nombre: 'La Molina', code: 'M1', day_pattern: 'MJS', turno: 'mañana', label: 'Martes y jueves · 8 a 9 a. m.', saturday_note: 'Sábado: partidos de práctica por año de nacimiento.' },
+    { id: '', sede_nombre: 'La Molina', code: 'M2', day_pattern: 'MJS', turno: 'mañana', label: 'Martes y jueves · 9 a 10 a. m.', saturday_note: 'Sábado: partidos de práctica por año de nacimiento.' },
+    { id: '', sede_nombre: 'La Molina', code: 'T4', day_pattern: 'Lu-Mi', turno: 'tarde', label: 'Lunes y miércoles · 3 a 4 p. m.', saturday_note: null },
+    { id: '', sede_nombre: 'La Molina', code: 'T1', day_pattern: 'MJS', turno: 'tarde', label: 'Martes y jueves · 3 a 4 p. m.', saturday_note: 'Sábado: partidos de práctica por año de nacimiento.' },
+    { id: '', sede_nombre: 'La Molina', code: 'T5', day_pattern: 'Lu-Mi', turno: 'tarde', label: 'Lunes y miércoles · 4 a 5 p. m.', saturday_note: null },
+    { id: '', sede_nombre: 'La Molina', code: 'T2', day_pattern: 'MJS', turno: 'tarde', label: 'Martes y jueves · 4 a 5 p. m.', saturday_note: 'Sábado: partidos de práctica por año de nacimiento.' },
+    { id: '', sede_nombre: 'La Molina', code: 'T3', day_pattern: 'Ma-Ju', turno: 'tarde', label: 'Martes y jueves · 5 a 6 p. m.', saturday_note: null },
     { id: '', sede_nombre: 'Las Torrecitas', code: 'Y1', day_pattern: 'LMV', turno: 'tarde', label: 'Lunes, miércoles y viernes · 5 a 6 p. m.', saturday_note: null },
     { id: '', sede_nombre: 'Las Torrecitas', code: 'Y2', day_pattern: 'LMV', turno: 'tarde', label: 'Lunes, miércoles y viernes · 6 a 7 p. m.', saturday_note: null }
   ];
@@ -694,7 +693,14 @@
       const { data, error } = await window.supabaseClient.rpc('public_catalogo_inscripcion');
       if (error || !data) return;
       if (Array.isArray(data.sedes) && data.sedes.length) sedes = data.sedes;
-      if (Array.isArray(data.groups) && data.groups.length) groups = data.groups;
+      if (Array.isArray(data.groups) && data.groups.length) {
+        groups = data.groups;
+        // Un borrador viejo puede traer un grupo que ya cambió de nombre o se cerró.
+        const code = el('pre-grupo').value;
+        if (code && !groups.some(g => g.code === code && g.sede_nombre === el('pre-sede').value)) {
+          ['pre-grupo', 'pre-grupo-id', 'pre-horario', 'pre-turno'].forEach(id => { el(id).value = ''; });
+        }
+      }
       if (Array.isArray(data.promotions)) promotions = data.promotions;
       renderSedes();
       renderPromotions();

@@ -90,39 +90,88 @@
   });
   el('a-fecha-inicio').addEventListener('change', () => renderEmpieza());
 
+  // ── Qué grupos le tocan a un niño según los años cargados en «Horarios» ──
+  let anios = new Map(); // id del grupo → sus años
+  const anioDe = (fecha, categoria) => Number((/^\d{4}-/.test(fecha) && fecha.slice(0, 4)) || (/^\d{4}$/.test(categoria) && categoria)) || 0;
+  // Sin año, o si la sede aún no tiene años cargados, «propios» queda en null: no se sugiere nada.
+  function porAnio(lista, anio) {
+    if (!anio || !lista.some((g) => anios.has(g.id))) return { propios: null, otros: lista };
+    const toca = (g) => anios.get(g.id)?.has(anio);
+    return { propios: lista.filter(toca), otros: lista.filter((g) => !toca(g)) };
+  }
+  function esExcepcion(g, anio) {
+    const suyos = [...(anios.get(g.id) || [])].sort((a, b) => a - b);
+    if (!suyos.length) return `Excepción: el grupo ${g.code} no tiene años asignados.`;
+    const seguidos = suyos.length > 2 && suyos.at(-1) - suyos[0] === suyos.length - 1;
+    const texto = seguidos ? `${suyos[0]} a ${suyos.at(-1)}` : new Intl.ListFormat('es').format(suyos.map(String));
+    return `Excepción: el grupo ${g.code} es para ${texto} y el alumno es ${anio}.`;
+  }
+
+  // Inscripción: si solo un grupo le corresponde, queda elegido; lo que la persona toca siempre manda.
+  let automatico = '', decidido = false, verOtros = false, anioVisto = 0;
+  const anioInscripcion = () => anioDe(el('a-fecha-nacimiento').value || (el('a-nac-anio').value && `${el('a-nac-anio').value}-`), el('a-categoria').value);
+  const ponerGrupo = (g) => { el('a-grupo').value = g?.code || ''; el('a-horario').value = g?.day_pattern || ''; el('a-turno').value = g?.turno || ''; };
   function renderGroups() {
-    const sede = el('a-sede').value;
+    const sede = el('a-sede').value, anio = anioInscripcion();
     const available = groups.filter((g) => g.sede_nombre === sede);
     const days = [...new Set(available.map((g) => g.day_pattern))];
-    const horario = el('a-horario'), turno = el('a-turno'), select = el('a-grupo');
+    const horario = el('a-horario'), select = el('a-grupo');
     if (horario.value && !days.includes(horario.value)) horario.value = '';
     horario.querySelectorAll('option').forEach((o) => { o.disabled = Boolean(o.value && !days.includes(o.value)); });
     form.querySelectorAll('[data-sync-select="a-horario"] [data-choice-value]').forEach((card) => {
       card.hidden = Boolean(card.dataset.choiceValue && !days.includes(card.dataset.choiceValue));
     });
-    const filtered = available.filter((g) => (!horario.value || g.day_pattern === horario.value) && (!turno.value || g.turno === turno.value));
+    const { propios, otros } = porAnio(available, anio);
     const selected = select.value;
-    select.replaceChildren(new Option('Por asignar', ''));
+    select.replaceChildren(new Option('Por asignar', ''), ...available.map((g) => new Option(`Grupo ${g.code} · ${g.label}`, g.code)));
+    select.value = available.some((g) => g.code === selected) ? selected : '';
+    if (!decidido && (!select.value || select.value === automatico)) {
+      const unico = propios?.length === 1 ? propios[0] : null;
+      if (unico || automatico) ponerGrupo(unico);
+      automatico = unico?.code || '';
+    }
+    const elegido = available.find((g) => g.code === select.value) || null;
+    const excepcion = Boolean(propios && elegido && !propios.includes(elegido));
+    const todos = !propios?.length || verOtros || excepcion;
     const cards = form.querySelector('[data-sync-select="a-grupo"]');
     cards.replaceChildren();
-    for (const g of [null, ...filtered]) {
-      const value = g?.code || '';
-      if (g) select.add(new Option(`Grupo ${g.code} · ${g.label}`, value));
+    for (const g of [...(propios || []), ...(todos ? otros : []), null]) {
       const card = document.createElement('button');
-      card.type = 'button'; card.className = 'inscripcion-choice-card'; card.dataset.choiceValue = value;
+      card.type = 'button'; card.className = 'inscripcion-choice-card'; card.dataset.choiceValue = g?.code || '';
       card.setAttribute('role', 'radio');
-      const strong = document.createElement('strong'); strong.textContent = g ? `Grupo ${g.code}` : 'Por asignar'; card.append(strong);
-      if (g) { const span = document.createElement('span'); span.textContent = g.label; card.append(span); }
+      const strong = document.createElement('strong'); strong.textContent = g ? `Grupo ${g.code}` : 'Por asignar';
+      const span = document.createElement('span'); span.textContent = g ? g.label : 'Lo defines después';
+      card.append(strong, span);
       cards.append(card);
     }
-    select.value = filtered.some((g) => g.code === selected) ? selected : '';
     ['a-horario','a-turno','a-grupo'].forEach(syncCards);
+    // Con grupo elegido, sus días y su turno ya vienen puestos: no hace falta preguntarlos.
+    ['a-horario','a-turno'].forEach((id) => { el(id).closest('.form-group').hidden = Boolean(elegido) || !available.length; });
+    const guia = el('grupo-guia');
+    guia.textContent = !sede ? 'Elige primero la sede.'
+      : excepcion ? esExcepcion(elegido, anio)
+      : !propios ? ''
+      : propios.length ? `${propios.length === 1 ? 'Le corresponde' : 'Le corresponden'} por su año (${anio})`
+      : `Ningún grupo de esta sede es para ${anio}. Puedes elegir uno como excepción.`;
+    guia.hidden = !guia.textContent;
+    guia.classList.toggle('es-excepcion', excepcion || Boolean(propios && !propios.length));
+    const mas = el('grupo-otros');
+    mas.hidden = !propios?.length || !otros.length || excepcion;
+    mas.textContent = verOtros ? 'Ocultar los otros grupos' : 'Elegir otro grupo (excepción)';
+    mas.setAttribute('aria-expanded', String(verOtros));
     renderEmpieza();
     let note = el('inscripcion-saturday-note');
-    if (!note) { note = document.createElement('p'); note.id = 'inscripcion-saturday-note'; note.className = 'inscripcion-field-hint'; cards.after(note); }
-    note.textContent = available.find((g) => g.saturday_note)?.saturday_note || '';
+    if (!note) { note = document.createElement('p'); note.id = 'inscripcion-saturday-note'; note.className = 'inscripcion-field-hint'; mas.after(note); }
+    note.textContent = elegido?.saturday_note || '';
     note.hidden = !note.textContent;
   }
+  // La inscripción avisa cuando cambia la fecha de nacimiento o la categoría.
+  function sugerir() {
+    if (!loaded || anioInscripcion() === anioVisto) return;
+    anioVisto = anioInscripcion(); verOtros = false;
+    renderGroups();
+  }
+  el('grupo-otros').addEventListener('click', () => { verOtros = !verOtros; renderGroups(); });
   const fechaLarga = { day: 'numeric', month: 'long', year: 'numeric' };
   function applyPromotion() {
     const p = promotion();
@@ -156,6 +205,7 @@
   function reset() {
     el('a-promocion').value = '';
     for (const id of ['a-uniforme-quiere','a-uniforme-tipo']) form.querySelectorAll(`[data-sync-select="${id}"] button`).forEach((b) => { b.disabled = false; });
+    automatico = ''; decidido = false; verOtros = false; anioVisto = 0;
     applyPromotion();
     if (loaded) renderGroups();
   }
@@ -175,24 +225,31 @@
     }
     form.dispatchEvent(new Event('jr:plan-change'));
   });
-  ['a-sede','a-horario','a-turno'].forEach((id) => el(id).addEventListener('change', () => {
-    // Un turno incompatible se limpia al cambiar de sede o días.
-    if (id !== 'a-turno' && !groups.some((g) => g.sede_nombre === el('a-sede').value && (!el('a-horario').value || g.day_pattern === el('a-horario').value) && g.turno === el('a-turno').value)) el('a-turno').value = '';
+  el('a-sede').addEventListener('change', () => { verOtros = false; renderGroups(); });
+  // Días o turno distintos a los del grupo: se queda «Por asignar» con esa preferencia.
+  ['a-horario','a-turno'].forEach((id) => el(id).addEventListener('change', () => {
+    const g = groups.find((g) => g.sede_nombre === el('a-sede').value && g.code === el('a-grupo').value);
+    if (g && (g.day_pattern !== el('a-horario').value || g.turno !== el('a-turno').value)) el('a-grupo').value = '';
+    decidido = true; automatico = '';
     renderGroups();
   }));
   el('a-grupo').addEventListener('change', () => {
     const g = groups.find((g) => g.sede_nombre === el('a-sede').value && g.code === el('a-grupo').value);
-    if (g) { el('a-horario').value = g.day_pattern; el('a-turno').value = g.turno; }
+    decidido = true; automatico = '';
+    ponerGrupo(g);
     renderGroups();
   });
   async function load() {
     await window.supabaseClient.auth.getSession();
-    const [g, p] = await Promise.all([
+    const [g, p, c] = await Promise.all([
       window.supabaseClient.from('training_groups').select('*, sedes!inner(nombre)').eq('is_active', true).eq('sedes.is_active', true).order('starts_at'),
-      window.supabaseClient.from('enrollment_promotions').select('*').eq('is_active', true).lte('available_from', today()).gte('available_until', today()).order('amount')
+      window.supabaseClient.from('enrollment_promotions').select('*').eq('is_active', true).lte('available_from', today()).gte('available_until', today()).order('amount'),
+      window.supabaseClient.from('grupo_categorias').select('group_id, anio').limit(1000)
     ]);
     if (g.error || p.error) throw g.error || p.error;
     groups = (g.data || []).map((g) => ({ ...g, sede_nombre: g.sedes.nombre })); promotions = p.data || []; loaded = true;
+    anios = new Map(); // sin esa tabla simplemente no se sugiere nada
+    for (const { group_id: id, anio } of c.data || []) anios.set(id, (anios.get(id) || new Set()).add(Number(anio)));
     ofrecerHorarios();
     const selected = el('a-promocion').value;
     el('a-promocion').replaceChildren(new Option('Mensualidad regular', ''));
@@ -205,6 +262,7 @@
 
   // ── Editar alumno: un solo selector con los grupos que de verdad hay en su sede ──
   let editando = null;
+  const anioEditar = () => anioDe(el('edit-fecha-nacimiento').value, el('edit-categoria').value);
   const conDias = (a) => a.horario && a.horario !== 'Por asignar' ? a.horario : '';
   const grupoReal = (a) => groups.find((g) => g.id === a.training_group_id && g.sede_nombre === a.sede)
     || (a.grupo ? findGroup(a.sede, a.grupo, conDias(a)) : null);
@@ -217,15 +275,21 @@
     // Lo que tenía y ya no calza con un grupo se conserva hasta que elijan otro.
     if (suelto) select.add(new Option(`Ahora: ${[editando.grupo && `Grupo ${editando.grupo}`, jrHorario.corto(conDias(editando))].filter(Boolean).join(' · ')}`, 'igual'));
     if (!mismaSede && sede) select.add(new Option('Elige su grupo', ''));
-    for (const g of groups.filter((g) => g.sede_nombre === sede)) select.add(new Option(`${g.code} · ${g.label}`, g.id));
+    const anio = anioEditar(), { propios, otros } = porAnio(groups.filter((g) => g.sede_nombre === sede), anio);
+    const opcion = (g) => new Option(`${g.code} · ${g.label}`, g.id);
+    const lista = (titulo, suyos) => { if (!suyos.length) return; const o = document.createElement('optgroup'); o.label = titulo; o.append(...suyos.map(opcion)); select.append(o); };
+    if (propios) { lista(`Por su año (${anio})`, propios); lista('Otros grupos (excepción)', otros); } else select.append(...otros.map(opcion));
     select.add(new Option('Sin grupo', 'ninguno'));
-    select.value = real?.id || (suelto ? 'igual' : mismaSede || !sede ? 'ninguno' : '');
+    select.value = real?.id || (suelto ? 'igual' : mismaSede || !sede ? 'ninguno' : propios?.length === 1 ? propios[0].id : '');
     if (conservar && antes && antes !== 'igual' && [...select.options].some((o) => o.value === antes)) select.value = antes;
     avisoGrupo();
   }
   function avisoGrupo() {
+    const g = groups.find((g) => String(g.id) === el('edit-grupo').value), anio = anioEditar();
+    const propios = g && porAnio(groups.filter((x) => x.sede_nombre === g.sede_nombre), anio).propios;
     const texto = !loaded ? 'No se pudieron cargar los grupos.' : !el('edit-sede').value ? 'Elige primero la sede.'
-      : el('edit-grupo').value === 'igual' ? 'Ese grupo no está en su sede. Elige uno de la lista.' : '';
+      : el('edit-grupo').value === 'igual' ? 'Ese grupo no está en su sede. Elige uno de la lista.'
+      : propios && !propios.includes(g) ? esExcepcion(g, anio) : '';
     el('edit-grupo-aviso').textContent = texto;
     el('edit-grupo-aviso').hidden = !texto;
   }
@@ -243,8 +307,9 @@
     return valor === 'ninguno' && tenia ? { grupo: null, horario: null, turno: null, training_group_id: null } : {};
   }
   el('edit-sede').addEventListener('change', () => { if (editando) pintarGruposEditar(); });
+  ['edit-fecha-nacimiento','edit-categoria'].forEach((id) => el(id).addEventListener('change', () => { if (editando) pintarGruposEditar(true); }));
   el('edit-grupo').addEventListener('change', avisoGrupo);
 
-  window.inscripcionCatalogo = { getPromotion: promotion, getGroup: group, findGroup, applyPromotion, renderEmpieza, reset, load, meses, editarGrupo, leerGrupoEditado };
+  window.inscripcionCatalogo = { sugerir, getPromotion: promotion, getGroup: group, findGroup, applyPromotion, renderEmpieza, reset, load, meses, editarGrupo, leerGrupoEditado };
   load().catch(() => { el('a-promocion-detalle').textContent = 'No se pudieron cargar los grupos y planes. Vuelve a abrir el formulario para reintentar.'; });
 })();

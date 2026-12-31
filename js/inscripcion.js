@@ -253,6 +253,7 @@
       categoriaChangeBtn.textContent = categoriaPickerOpen ? 'Ocultar' : (catVal ? 'Cambiar' : 'Elegir');
       categoriaChangeBtn.setAttribute('aria-expanded', String(categoriaPickerOpen));
     }
+    window.inscripcionCatalogo?.sugerir?.();
   }
 
   function autoSelectCategoriaFromYear(yearNum) {

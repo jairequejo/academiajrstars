@@ -1,4 +1,4 @@
-// js/admin-excel.js — Exportador Excel (.xlsx) multi-hoja por sede (solo escritorio, cero dependencias)
+// js/admin-excel.js — Exportador Excel (.xlsx) con una hoja por grupo (solo escritorio, cero dependencias)
 (() => {
   'use strict';
 
@@ -303,7 +303,7 @@
     return createZipBlob(entries);
   }
 
-  async function exportarAlumnosExcelPorSede() {
+  async function exportarAlumnosExcelPorGrupo() {
     if (window.innerWidth <= 768) {
       window.showToast?.('La descarga de Excel está disponible solo en computadora.');
       return;
@@ -332,18 +332,25 @@
         return;
       }
 
-      const grouped = new Map();
-      for (const alumno of students) {
-        const sedeName = String(alumno?.sede || '').trim() || 'Sin sede';
-        if (!grouped.has(sedeName)) grouped.set(sedeName, []);
-        grouped.get(sedeName).push(alumno);
+      if (!alumnosGrupos.length) {
+        window.showToast?.('No se cargaron los grupos. Actualiza la página e inténtalo de nuevo.', 'error');
+        return;
       }
 
-      const sortedSedes = Array.from(grouped.keys()).sort((a, b) => {
-        if (a === 'Sin sede') return 1;
-        if (b === 'Sin sede') return -1;
-        return a.localeCompare(b, 'es', { sensitivity: 'base' });
-      });
+      // Mismo grupo que muestra el filtro de Alumnos; los que no tienen van en la última hoja.
+      const grouped = new Map();
+      for (const alumno of students) {
+        const grupo = grupoDeAlumno(alumno) || null;
+        if (!grouped.has(grupo)) grouped.set(grupo, []);
+        grouped.get(grupo).push(alumno);
+      }
+
+      const texto = v => String(v || '');
+      const grupos = Array.from(grouped.keys()).sort((a, b) => (!a) - (!b) || (a && (
+        texto(a.sede).localeCompare(texto(b.sede), 'es', { sensitivity: 'base' })
+        || texto(a.starts_at).localeCompare(texto(b.starts_at))
+        || texto(a.code).localeCompare(texto(b.code), 'es', { numeric: true })
+      )));
 
       const hoy = new Date();
       const headers = [
@@ -366,8 +373,8 @@
         'Observaciones',
       ];
 
-      const sheets = sortedSedes.map(sedeName => {
-        const list = (grouped.get(sedeName) || []).slice().sort((a, b) =>
+      const sheets = grupos.map(grupo => {
+        const list = grouped.get(grupo).slice().sort((a, b) =>
           String(a?.full_name || '').localeCompare(String(b?.full_name || ''), 'es', { sensitivity: 'base' })
         );
         const rows = list.map((a, idx) => {
@@ -383,7 +390,7 @@
             a.sede || 'Sin sede',
             a.horario || '',
             a.turno || '',
-            a.grupo || '',
+            grupo?.code || a.grupo || '',
             a.categoria || '',
             formatDatePe(a.fecha_nacimiento),
             resolveVenceTexto(a),
@@ -394,12 +401,13 @@
             a.notes || '',
           ];
         });
-        return { name: sedeName, headers, rows };
+        const sede = grupo && (window.adminSedes?.getAlias?.(grupo.sede) || grupo.sede).replace(/^sede\s+/i, '');
+        return { name: grupo ? `${grupo.code} - ${sede}` : 'Sin grupo', headers, rows };
       });
 
       const blob = buildWorkbookXlsxBlob(sheets);
-      const todayStamp = new Date().toISOString().slice(0, 10);
-      const fileName = `JR_Stars_Alumnos_por_Sede_${todayStamp}.xlsx`;
+      const todayStamp = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+      const fileName = `JR_Stars_Alumnos_por_Grupo_${todayStamp}.xlsx`;
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -410,14 +418,14 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-      window.showToast?.(`Excel descargado: ${students.length} alumnos en ${sheets.length} hoja(s) por sede.`);
+      window.showToast?.(`Excel descargado: ${students.length} alumnos en ${sheets.length} ${sheets.length === 1 ? 'hoja' : 'hojas'}.`);
     } catch (err) {
-      console.error('Error exportando Excel por sede:', err);
+      console.error('Error exportando Excel por grupo:', err);
       window.showToast?.('No se pudo generar el archivo Excel.', 'error');
     } finally {
       if (btn) btn.disabled = false;
     }
   }
 
-  window.exportarAlumnosExcelPorSede = exportarAlumnosExcelPorSede;
+  window.exportarAlumnosExcelPorGrupo = exportarAlumnosExcelPorGrupo;
 })();

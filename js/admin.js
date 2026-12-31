@@ -1243,11 +1243,11 @@ async function abrirModalEdicion(student_id) {
   document.getElementById('edit-parent-phone-secondary').value = a.parent_phone_secondary || '';
   document.getElementById('edit-notes').value = a.notes || '';
   window.adminSedes.setValue('edit-sede', a.sede || '');
-  window.inscripcionCatalogo?.editarGrupo(a);
   // La fecha solo aparece cuando la base ya la guarda.
   document.getElementById('edit-fecha-inicio-campo').hidden = !('fecha_inicio' in a);
   document.getElementById('edit-fecha-inicio').value = a.fecha_inicio || '';
   document.getElementById('edit-categoria').value = a.categoria || '';
+  window.inscripcionCatalogo?.editarGrupo(a);
   // tarifa_mensual: '' vacío → null (reset a default), número → valor (0 = becado)
   const tarifaRaw = a.tarifa_mensual;
   document.getElementById('edit-tarifa').value = tarifaRaw !== null && tarifaRaw !== undefined ? tarifaRaw : '';

@@ -71,7 +71,17 @@
 
     function rebuildOptions() {
       menu.replaceChildren();
+      let titulo = null;
       [...select.options].forEach((opt) => {
+        const grupo = opt.parentElement.tagName === 'OPTGROUP' ? opt.parentElement : null;
+        if (grupo !== titulo) {
+          titulo = grupo;
+          const cabeza = document.createElement('div');
+          cabeza.className = 'jr-select-titulo';
+          cabeza.setAttribute('role', 'presentation');
+          cabeza.textContent = grupo?.label || '';
+          menu.appendChild(cabeza);
+        }
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'jr-select-option';
