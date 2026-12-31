@@ -195,6 +195,104 @@
     caja.showModal();
   }
 
+  // ── Compartir: el horario como imagen para redes o para una hoja A4 ──
+  function abrirCompartir() {
+    const caja = el('horarios-dialogo');
+    const conAnios = g => categorias.some(c => c.group_id === g.id);
+    const faltan = deSede().filter(g => !conAnios(g)).map(g => g.code);
+    const tablas = hojas().map(h => {
+      const lista = h.grupos.filter(conAnios);
+      const dias = h.dias.filter(d => lista.some(g => diasDe(g).includes(d)));
+      return { titulo: nombres(dias), dias: dias.map(d => DIAS[d]), filas: lista.map(g => ({
+        turno: g.de < 720 ? 'Mañana' : 'Tarde', code: g.code, hora: `${exacta(g.de)} – ${exacta(g.a)}`, parte: parte(g.a),
+        celdas: dias.map(d => diasDe(g).includes(d) ? deCelda(g, d).map(c => ({ anio: c.anio, clase: claseDe(c) })) : null)
+      })) };
+    }).filter(t => t.filas.length);
+    if (!tablas.length) return showToast('Primero agrega los años de nacimiento de esta sede', 'error');
+    const partes = tablas.length > 1 ? [{ titulo: 'Todos los horarios', boton: 'Toda la sede', tablas }] : [];
+    tablas.forEach(t => partes.push({ titulo: t.titulo, boton: t.titulo, tablas: [t] }));
+
+    caja.innerHTML = `<form method="dialog" class="hoja-compartir" novalidate><h2>Compartir horario</h2>
+      <p class="asis-dia">${esc(alias(sede))}</p>
+      <fieldset><legend>Días</legend>${partes.map((p, i) => `<label><input type="radio" name="parte" value="${i}" ${i ? '' : 'checked'}><span>${p.boton}</span></label>`).join('')}</fieldset>
+      <fieldset><legend>Formato</legend><label><input type="radio" name="formato" value="redes" checked><span>Redes sociales</span></label><label><input type="radio" name="formato" value="a4"><span>Hoja A4</span></label></fieldset>
+      ${faltan.length ? `<p class="asis-alerta">No ${faltan.length === 1 ? 'aparece el grupo' : 'aparecen los grupos'} ${esc(juntar(faltan))}: falta agregar sus años.</p>` : ''}
+      <div class="hoja-previa" aria-busy="true"><img alt="" hidden></div>
+      <p class="hs-error" role="alert" hidden></p>
+      <div class="asis-botones hoja-acciones"><button type="button" class="principal" data-hacer="compartir" hidden>Compartir</button><button type="button" data-hacer="imprimir" hidden>Imprimir</button><button type="button" data-hacer="descargar">Descargar</button><button value="no">Cerrar</button></div></form>`;
+    const form = caja.querySelector('form'), previa = caja.querySelector('.hoja-previa'), img = previa.querySelector('img');
+    const boton = que => caja.querySelector(`[data-hacer="${que}"]`);
+    const error = texto => { const p = caja.querySelector('.hs-error'); p.textContent = texto; p.hidden = !texto; };
+    let pedido = 0, url = '', archivo = null;
+
+    async function preparar() {
+      const mio = ++pedido, elegida = partes[form.elements.parte.value], formato = form.elements.formato.value;
+      archivo = null;
+      error('');
+      previa.setAttribute('aria-busy', 'true');
+      previa.dataset.formato = formato;
+      caja.querySelectorAll('[data-hacer]').forEach(b => { b.disabled = true; });
+      try {
+        const blob = await jrHorarioImagen({ sede: alias(sede), titulo: elegida.titulo, tablas: elegida.tablas }, formato);
+        if (mio !== pedido) return;
+        const nombre = `horario ${alias(sede)} ${elegida.boton} ${formato}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        archivo = new File([blob], `${nombre}.png`, { type: 'image/png' });
+        if (url) URL.revokeObjectURL(url);
+        url = img.src = URL.createObjectURL(blob);
+        img.alt = `Horario de ${alias(sede)}: ${elegida.titulo}`;
+        img.hidden = false;
+        let puede = false;
+        try { puede = Boolean(navigator.canShare?.({ files: [archivo] })); } catch { /* sin menú de compartir */ }
+        boton('compartir').hidden = !puede;
+        boton('imprimir').hidden = formato !== 'a4';
+        boton('imprimir').classList.toggle('principal', formato === 'a4');
+        boton('compartir').classList.toggle('principal', formato !== 'a4');
+        boton('descargar').classList.toggle('principal', formato !== 'a4' && !puede);
+        previa.setAttribute('aria-busy', 'false');
+        caja.querySelectorAll('[data-hacer]').forEach(b => { b.disabled = false; });
+      } catch (fallo) {
+        if (mio !== pedido) return;
+        console.error('Imagen del horario:', fallo);
+        previa.setAttribute('aria-busy', 'false');
+        error('No se pudo crear la imagen. Elige otra vez el formato.');
+      }
+    }
+    form.addEventListener('change', preparar);
+    form.addEventListener('click', async event => {
+      const que = event.target.closest('[data-hacer]')?.dataset.hacer;
+      if (!que || !archivo) return;
+      if (que === 'compartir') {
+        try { await navigator.share({ files: [archivo] }); }
+        catch (fallo) { if (fallo?.name !== 'AbortError') error('No se pudo compartir. Usa «Descargar».'); }
+      } else if (que === 'descargar') {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = archivo.name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        showToast('Imagen descargada');
+      } else {
+        document.querySelector('.hoja-impresa')?.remove();
+        const hoja = document.createElement('div');
+        hoja.className = 'hoja-impresa';
+        // La hoja vive mientras la ventana está abierta: en Android la impresión sigue después de print().
+        hoja.innerHTML = '<style>@page { size: A4 portrait; margin: 0; }</style><img alt="">';
+        document.body.append(hoja);
+        const copia = hoja.querySelector('img');
+        copia.src = url;
+        try { await copia.decode(); window.print(); } catch { error('No se pudo abrir la impresión. Usa «Descargar».'); }
+      }
+    });
+    caja.addEventListener('close', () => {
+      pedido++;
+      document.querySelector('.hoja-impresa')?.remove();
+      if (url) URL.revokeObjectURL(url);
+    }, { once: true });
+    preparar();
+    caja.showModal();
+  }
+
   // ── Crear o editar ────────────────────────────────────
   function sugerirNombre(nombreSede) {
     const usados = grupos.filter(g => g.sede === nombreSede).map(g => g.code.toUpperCase());
@@ -307,6 +405,7 @@
     else if (b.dataset.grupo) abrir(grupos.find(g => String(g.id) === b.dataset.grupo));
     else if (b.dataset.cuadro) abrirCuadro(grupos.find(g => String(g.id) === b.dataset.cuadro), Number(b.dataset.dia));
     else if (b.id === 'horarios-nuevo' && sede) abrir(null);
+    else if (b.id === 'horarios-compartir' && grupos.length) abrirCompartir();
     else if ('horariosReintentar' in b.dataset) cargar();
   });
 
